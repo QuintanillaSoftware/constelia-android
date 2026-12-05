@@ -8,6 +8,7 @@
 - Verificar ahora dice "Vas bien: nada está mal. Faltan N estrellas".
 - Los jugadores nuevos (menos de 3 cielos) reciben un cielo del día de 6×6 Fácil; el calendario semanal ya no llega a Experto.
 - **Actualizar sin desinstalar:** desde esta versión todos los APK de prueba llevan la misma firma (llave de depuración fija en `app/debug.keystore`) y un número de versión que sube solo. Hay que desinstalar UNA última vez la versión anterior; después cada APK nuevo se instala encima.
+- **v0.2.1:** corregido el cierre al abrir la app por primera vez. Cada compilación de GitHub ahora abre la app en un emulador y falla si se cierra sola.
 - Para volver a ver el tutorial: Ajustes del teléfono → Apps → Constelia → Borrar datos.
 
 
