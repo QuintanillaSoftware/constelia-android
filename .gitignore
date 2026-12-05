@@ -10,3 +10,6 @@
 .cxx/
 *.jks
 *.keystore
+
+# Excepción: llave de DEPURACIÓN compartida (no sirve para Google Play)
+!app/debug.keystore

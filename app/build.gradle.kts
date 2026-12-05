@@ -21,11 +21,28 @@ android {
         applicationId = "com.tuestudio.constelia"
         minSdk = 24          // Android 7.0: teléfonos de gama baja
         targetSdk = 36       // exigido por Google Play
-        versionCode = 2
+        // En GitHub cada compilación sube el número de versión solo, para que
+        // el APK nuevo se instale ENCIMA del anterior sin desinstalar.
+        versionCode = System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull()?.plus(100) ?: 2
         versionName = "0.2.0"
     }
 
+    // Llave de DEPURACIÓN fija (app/debug.keystore). Así todos los APK de prueba,
+    // compilados en GitHub o en tu computadora, llevan la misma firma y se
+    // actualizan sin desinstalar. NO es la llave para Google Play.
+    signingConfigs {
+        getByName("debug") {
+            storeFile = file("debug.keystore")
+            storePassword = "android"
+            keyAlias = "androiddebugkey"
+            keyPassword = "android"
+        }
+    }
+
     buildTypes {
+        debug {
+            signingConfig = signingConfigs.getByName("debug")
+        }
         release {
             isMinifyEnabled = true
             isShrinkResources = true
