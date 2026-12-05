@@ -28,6 +28,29 @@ jobs:
         run: ./gradlew testDebugUnitTest
       - name: Compilar APK debug
         run: ./gradlew assembleDebug
+      # Prueba de humo: instala el APK en un emulador, lo abre como un jugador
+      # nuevo y falla si la app se cierra sola.
+      - name: Activar KVM para el emulador
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Abrir la app en un emulador
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          disable-animations: true
+          script: |
+            adb install -r app/build/outputs/apk/debug/app-debug.apk
+            adb logcat -c
+            adb shell am start -W -n com.tuestudio.constelia/.MainActivity
+            sleep 20
+            adb logcat -d -b crash > crash.txt || true
+            cat crash.txt
+            adb shell pidof com.tuestudio.constelia || (echo "LA APP SE CERRÓ AL ABRIR" && exit 1)
+            test ! -s crash.txt || (echo "HUBO UN CIERRE INESPERADO" && exit 1)
       - uses: actions/upload-artifact@v4
         with:
           name: constelia-debug-apk

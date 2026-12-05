@@ -85,8 +85,6 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
                 if (!s.solved) { session = s; sessionKey = key }
             }
         }
-        // Tutorial obligatorio la primera vez.
-        if (!data.tutorialDone) startTutorial()
     }
 
     // ---------------- Tutorial ----------------
@@ -101,6 +99,14 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
     var tutMessage by mutableStateOf<String?>(null)
     var tutVersion by mutableIntStateOf(0)
         private set
+
+    // OJO: este bloque va DESPUÉS de declarar el estado del tutorial. Kotlin
+    // inicializa en orden de arriba abajo; si se llama antes, la app se cierra
+    // al abrirse por primera vez (error de la v0.2.0).
+    init {
+        // Tutorial obligatorio la primera vez.
+        if (!data.tutorialDone) startTutorial()
+    }
 
     fun startTutorial() {
         tutPhase = 0
