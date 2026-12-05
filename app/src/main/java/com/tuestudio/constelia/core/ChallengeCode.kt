@@ -47,12 +47,12 @@ object DailySky {
         val seed = (h and ChallengeCode.SEED_MASK.toLong()).toInt()
         val (n, d) = when (dayOfWeek) {
             1 -> 6 to Difficulty.FACIL
-            2 -> 7 to Difficulty.MEDIO
+            2 -> 6 to Difficulty.MEDIO
             3 -> 7 to Difficulty.MEDIO
-            4 -> 8 to Difficulty.MEDIO
-            5 -> 8 to Difficulty.DIFICIL
-            6 -> 9 to Difficulty.DIFICIL
-            else -> 9 to Difficulty.EXPERTO
+            4 -> 7 to Difficulty.MEDIO
+            5 -> 8 to Difficulty.MEDIO
+            6 -> 8 to Difficulty.DIFICIL
+            else -> 9 to Difficulty.DIFICIL
         }
         return Triple(n, d, seed)
     }

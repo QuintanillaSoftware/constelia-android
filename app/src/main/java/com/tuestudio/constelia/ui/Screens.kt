@@ -97,6 +97,8 @@ fun AppRoot(vm: GameViewModel, ads: AdService) {
             Screen.REVEAL -> RevealScreen(vm)
             Screen.ARCHIVE -> ArchiveScreen(vm, ads)
             Screen.SETTINGS -> SettingsScreen(vm, ads)
+            Screen.TUTORIAL -> TutorialScreen(vm)
+            Screen.HOWTO -> HowToScreen(vm)
         }
         if (vm.loading) {
             Box(Modifier.fillMaxSize().background(Color(0xAA0B1026)), contentAlignment = Alignment.Center) {
@@ -123,8 +125,9 @@ fun HomeScreen(vm: GameViewModel, ads: AdService) {
     val (dn, dd, _) = vm.dailyParams(today)
     val dailyDone = today in d.dailySolved
     val dailyInProgress = d.sessions["daily:$today"]?.let { !it.solved } ?: false
-    var size by remember { mutableIntStateOf(7) }
-    var diff by remember { mutableStateOf(Difficulty.MEDIO) }
+    val newbie = d.totalSolved < 3
+    var size by remember { mutableIntStateOf(if (newbie) 5 else 7) }
+    var diff by remember { mutableStateOf(if (newbie) Difficulty.FACIL else Difficulty.MEDIO) }
     var code by remember { mutableStateOf("") }
     var codeError by remember { mutableStateOf(false) }
     var info by remember { mutableStateOf<String?>(null) }
@@ -136,11 +139,15 @@ fun HomeScreen(vm: GameViewModel, ads: AdService) {
         Spacer(Modifier.height(16.dp))
         Text("CONSTELIA", fontFamily = Serif, fontSize = 34.sp, letterSpacing = 6.sp, color = Night.Text)
         Text("Puzle de estrellas", color = Night.Mist)
-        Spacer(Modifier.height(24.dp))
+        Spacer(Modifier.height(12.dp))
+        OutlinedButton(onClick = { vm.openHowTo() }) { Text("¿Cómo se juega?", color = Night.Gold) }
+        Spacer(Modifier.height(16.dp))
 
         Card {
             Text("CIELO DEL DÍA", fontFamily = Serif, letterSpacing = 3.sp, color = Night.Gold)
-            Text("${vm.formatDate(today)} · ${dn}×${dn} · ${dd.label}", color = Night.Mist)
+            val todaySize = d.sessions["daily:$today"]?.n ?: if (newbie) 6 else dn
+            val todayDiff = d.sessions["daily:$today"]?.puzzle?.difficulty ?: if (newbie) Difficulty.FACIL else dd
+            Text("${vm.formatDate(today)} · ${todaySize}×${todaySize} · ${todayDiff.label}", color = Night.Mist)
             Text("Racha: ${d.streak} ✦   (mejor: ${d.bestStreak})", color = Night.Text)
             Spacer(Modifier.height(10.dp))
             GoldButton(
@@ -259,6 +266,7 @@ fun GameScreen(vm: GameViewModel, ads: AdService) {
             TextButton(onClick = { vm.goHome() }) { Text("‹", fontSize = 26.sp, color = Night.Text) }
             Text(title, fontFamily = Serif, letterSpacing = 4.sp, fontSize = 18.sp, color = Night.Text, modifier = Modifier.weight(1f))
             if (!vm.data.settings.zen) Text(timeText, color = Night.Mist, fontSize = 16.sp)
+            TextButton(onClick = { vm.openHowTo() }) { Text("?", fontSize = 20.sp, color = Night.Gold) }
         }
         val sub = buildString {
             if (key.startsWith("daily:")) append(vm.formatDate(key.removePrefix("daily:").toInt())).append(" · ")
@@ -301,20 +309,41 @@ fun GameScreen(vm: GameViewModel, ads: AdService) {
                 }
             }
         } else {
+            val placed = s.cells.count { it == com.tuestudio.constelia.core.Cell.STAR }
+            val clash = s.conflicts().isNotEmpty()
             Text(
-                vm.message ?: "Una estrella por fila, columna y región · sin tocarse",
-                color = Night.Mist, fontSize = 13.sp, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth(),
+                "✦ $placed de ${s.n} estrellas",
+                color = Night.Gold, fontSize = 16.sp, fontWeight = FontWeight.SemiBold,
+                textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth(),
+            )
+            Text(
+                when {
+                    vm.message != null -> vm.message!!
+                    clash -> "Las estrellas en rojo rompen una regla: comparten fila, columna o zona, o se tocan."
+                    else -> "Falta${if (s.n - placed == 1) "" else "n"} ${s.n - placed}: una por fila, columna y zona, sin tocarse."
+                },
+                color = if (clash && vm.message == null) Night.Alert else Night.Mist,
+                fontSize = 13.sp, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth(),
             )
         }
         Spacer(Modifier.height(8.dp))
 
         // Selector de modo explícito (ficha v2.1): evita marcar una cosa por otra.
+        Text("¿Qué hace tu toque?", color = Night.Mist, fontSize = 12.sp, modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center)
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
-            Chip("Ciclo", vm.mode == InputMode.CYCLE) { vm.mode = InputMode.CYCLE }
             Chip("✦ Estrella", vm.mode == InputMode.STAR) { vm.mode = InputMode.STAR }
-            Chip("✕ X", vm.mode == InputMode.X) { vm.mode = InputMode.X }
-            Chip("✎ Lápiz", vm.mode == InputMode.PENCIL) { vm.mode = InputMode.PENCIL }
+            Chip("✕ Marca X", vm.mode == InputMode.X) { vm.mode = InputMode.X }
+            Chip("✎ Nota", vm.mode == InputMode.PENCIL) { vm.mode = InputMode.PENCIL }
         }
+        Text(
+            when (vm.mode) {
+                InputMode.STAR -> "Toca una celda para poner o quitar una estrella."
+                InputMode.X -> "Marca con X donde seguro NO va estrella. Arrastra el dedo para marcar varias."
+                InputMode.PENCIL -> "Pon un puntito de \"quizá aquí\". Es solo una nota: no cuenta."
+                InputMode.CYCLE -> "Cada toque cambia: vacía → X → estrella."
+            },
+            color = Night.Text, fontSize = 12.sp, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth(),
+        )
         Spacer(Modifier.height(6.dp))
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
             RoundTool("↶", "Deshacer", s.canUndo()) { vm.undo() }
@@ -324,7 +353,7 @@ fun GameScreen(vm: GameViewModel, ads: AdService) {
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
             TextButton(onClick = { vm.clearX() }) { Text("Borrar mis X", color = Night.Mist, fontSize = 13.sp) }
-            TextButton(onClick = { vm.clearPencil() }) { Text("Borrar lápiz", color = Night.Mist, fontSize = 13.sp) }
+            TextButton(onClick = { vm.clearPencil() }) { Text("Borrar notas", color = Night.Mist, fontSize = 13.sp) }
         }
         Text(
             "Sin anuncios en esta pantalla · tu progreso se guarda en cada toque",
@@ -493,7 +522,6 @@ fun SettingsScreen(vm: GameViewModel, ads: AdService) {
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 20.dp)) {
             Toggle("Auto-X al poner una estrella", st.autoX) { v -> vm.updateSettings { it.autoX = v } }
             Toggle("Resaltar fila, columna y región", st.highlight) { v -> vm.updateSettings { it.highlight = v } }
-            Toggle("Estrella solo con pulsación larga (evita estrellas por accidente)", st.starByLongPress) { v -> vm.updateSettings { it.starByLongPress = v } }
             Toggle("Modo Zen (sin cronómetro)", st.zen) { v -> vm.updateSettings { it.zen = v } }
             Toggle("Anuncios en silencio", st.adsMuted) { v -> vm.updateSettings { it.adsMuted = v }; ads.setMuted(v) }
 

@@ -51,7 +51,7 @@ class LogicSolver(val n: Int, val regions: IntArray) {
     fun unitName(u: Unit): String = when (u.kind) {
         Kind.ROW -> "la fila ${u.index + 1}"
         Kind.COL -> "la columna ${u.index + 1}"
-        Kind.REGION -> "la región ${RegionNames.name(u.index)}"
+        Kind.REGION -> "la zona ${RegionNames.name(u.index)}"
     }
 
     private fun hasStar(u: Unit, stars: BooleanArray) = u.cells.any { stars[it] }
@@ -97,8 +97,8 @@ class LogicSolver(val n: Int, val regions: IntArray) {
                 return Step(
                     1, "Alrededor de una estrella", emptyList(), elim, seen[i].toList() + i,
                     "Ya hay una estrella en la fila ${i / n + 1}, columna ${i % n + 1}. " +
-                        "Su fila, su columna y su región ya están completas, y ninguna estrella puede tocarla: " +
-                        "esas celdas llevan X."
+                        "Su fila, su columna y su zona ya tienen estrella, y ninguna estrella puede tocarla: " +
+                        "en esas celdas no puede ir otra estrella (llevan X)."
                 )
             }
         }
@@ -196,7 +196,7 @@ class LogicSolver(val n: Int, val regions: IntArray) {
                         "Esa estrella saldrá de ahí, así que el resto de ${tgtNames[0]} lleva X."
                 } else {
                     "Las celdas posibles de ${srcNames.joinToString(", ")} caen todas dentro de " +
-                        "${tgtNames.joinToString(", ")}. Son $k estrellas para $k líneas o regiones, " +
+                        "${tgtNames.joinToString(", ")}. Son $k estrellas para $k líneas o zonas, " +
                         "así que las demás celdas de esa zona llevan X."
                 }
                 return Step(tech, name, emptyList(), elim.distinct(), focus.distinct(), expl)

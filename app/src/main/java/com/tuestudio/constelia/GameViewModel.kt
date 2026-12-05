@@ -17,6 +17,7 @@ import com.tuestudio.constelia.core.GameSession
 import com.tuestudio.constelia.core.Generator
 import com.tuestudio.constelia.core.HintEngine
 import com.tuestudio.constelia.core.InputMode
+import com.tuestudio.constelia.core.LogicSolver
 import com.tuestudio.constelia.core.Verifier
 import com.tuestudio.constelia.data.AppData
 import com.tuestudio.constelia.data.SaveStore
@@ -29,7 +30,7 @@ import kotlinx.coroutines.withContext
 import java.util.Calendar
 import kotlin.random.Random
 
-enum class Screen { HOME, GAME, REVEAL, ARCHIVE, SETTINGS }
+enum class Screen { HOME, GAME, REVEAL, ARCHIVE, SETTINGS, TUTORIAL, HOWTO }
 
 /** Estado de la pista gradual que se está mostrando. */
 class HintState(val hint: HintEngine.Hint, val level: Int)
@@ -54,7 +55,7 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
     /** Cambia cuando cambian estadísticas o ajustes. */
     var dataVersion by mutableIntStateOf(0)
         private set
-    var mode by mutableStateOf(InputMode.CYCLE)
+    var mode by mutableStateOf(InputMode.STAR)
     var loading by mutableStateOf(false)
         private set
     var selectedCell by mutableIntStateOf(-1)
@@ -84,6 +85,79 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
                 if (!s.solved) { session = s; sessionKey = key }
             }
         }
+        // Tutorial obligatorio la primera vez.
+        if (!data.tutorialDone) startTutorial()
+    }
+
+    // ---------------- Tutorial ----------------
+
+    /** Pantalla a la que vuelve "¿Cómo se juega?". */
+    var howtoReturn = Screen.HOME
+    var tutSession by mutableStateOf<GameSession?>(null)
+        private set
+    var tutStep by mutableStateOf<LogicSolver.Step?>(null)
+        private set
+    var tutPhase by mutableIntStateOf(0) // 0 = reglas, 1 = cielo guiado, 2 = terminado
+    var tutMessage by mutableStateOf<String?>(null)
+    var tutVersion by mutableIntStateOf(0)
+        private set
+
+    fun startTutorial() {
+        tutPhase = 0
+        tutSession = GameSession(Generator.generate(5, Difficulty.FACIL, 2026))
+        tutStep = null
+        tutMessage = null
+        screen = Screen.TUTORIAL
+    }
+
+    fun openHowTo() { howtoReturn = screen; screen = Screen.HOWTO }
+    fun closeHowTo() { screen = howtoReturn }
+
+    fun startGuidedSky() {
+        tutPhase = 1
+        computeTutStep()
+    }
+
+    private fun computeTutStep() {
+        val s = tutSession ?: return
+        if (s.checkSolved()) { tutStep = null; tutPhase = 2; tutVersion++; return }
+        val solver = LogicSolver(s.n, s.puzzle.regions)
+        val cand = BooleanArray(s.n * s.n) { s.cells[it] != com.tuestudio.constelia.core.Cell.X }
+        tutStep = solver.nextStep(cand, s.stars())
+        tutVersion++
+    }
+
+    /** En el cielo guiado solo vale tocar la celda que indica el paso. */
+    fun tutorialTap(i: Int) {
+        val s = tutSession ?: return
+        val step = tutStep ?: return
+        val target = step.placeStars.firstOrNull()
+        if (target == null) { tutMessage = "Ahora pulsa \"Marcar las X\" para anotar dónde NO va estrella."; return }
+        if (i == target) {
+            s.cells[i] = com.tuestudio.constelia.core.Cell.STAR
+            tutMessage = "¡Bien! ✦"
+            computeTutStep()
+        } else {
+            tutMessage = "Esa no. Busca la celda con el borde dorado."
+            tutVersion++
+        }
+    }
+
+    fun tutorialApplyX() {
+        val s = tutSession ?: return
+        val step = tutStep ?: return
+        for (i in step.eliminate) s.cells[i] = com.tuestudio.constelia.core.Cell.X
+        tutMessage = null
+        computeTutStep()
+    }
+
+    fun finishTutorial() {
+        data.tutorialDone = true
+        persist()
+        tutSession = null
+        tutStep = null
+        screen = Screen.HOME
+        dataVersion++
     }
 
     // ---------------- Fechas locales ----------------
@@ -118,7 +192,9 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
         val key = "daily:$dateKey"
         val existing = data.sessions[key]
         if (existing != null) { startSession(key, existing); return }
-        val (n, d, seed) = dailyParams(dateKey)
+        var (n, d, seed) = dailyParams(dateKey)
+        // Para jugadores nuevos, el cielo del día empieza suave (6×6 Fácil).
+        if (data.totalSolved < 3) { n = 6; d = Difficulty.FACIL }
         generateAndStart(key) { Generator.generate(n, d, seed) }
     }
 
@@ -250,7 +326,9 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
         val s = session ?: return
         val report = Verifier.check(s)
         if (report.ok) {
-            message = "Todo correcto hasta ahora ✦"
+            val placed = s.stars().count { it }
+            message = if (placed < s.n) "Vas bien: nada está mal. Faltan ${s.n - placed} estrellas. Sigue buscando ✦"
+            else "Todo correcto ✦"
             verifyArmed = false
             errorCell = -1
         } else if (!verifyArmed) {

@@ -33,6 +33,7 @@ class AppData {
     val rewardFallbackDay = HashMap<String, Int>() // tipo de recompensa -> AAAAMMDD
     val history = LinkedHashSet<String>() // claves canónicas de cielos jugados
     var freeHintsTodayKey = 0
+    var tutorialDone = false
     /** Partidas en curso: "daily:20261205", "free", "challenge". */
     val sessions = HashMap<String, GameSession>()
     var activeKey: String? = null
@@ -103,6 +104,7 @@ class SaveStore(context: Context) {
         put("bestStreak", d.bestStreak)
         put("lastDailySolved", d.lastDailySolved)
         put("freeHintsTodayKey", d.freeHintsTodayKey)
+        put("tutorialDone", d.tutorialDone)
         put("dailySolved", JSONArray(d.dailySolved.toList()))
         put("bestTimes", JSONObject().apply { d.bestTimes.forEach { (k, v) -> put(k.toString(), v) } })
         put("rewardFallbackDay", JSONObject().apply { d.rewardFallbackDay.forEach { (k, v) -> put(k, v) } })
@@ -127,6 +129,7 @@ class SaveStore(context: Context) {
         d.bestStreak = o.optInt("bestStreak")
         d.lastDailySolved = o.optInt("lastDailySolved")
         d.freeHintsTodayKey = o.optInt("freeHintsTodayKey")
+        d.tutorialDone = o.optBoolean("tutorialDone", false)
         o.optJSONArray("dailySolved")?.let { a -> for (i in 0 until a.length()) d.dailySolved += a.getInt(i) }
         o.optJSONObject("bestTimes")?.let { b -> b.keys().forEach { k -> d.bestTimes[k.toInt()] = b.getLong(k) } }
         o.optJSONObject("rewardFallbackDay")?.let { b -> b.keys().forEach { k -> d.rewardFallbackDay[k] = b.getInt(k) } }

@@ -1,4 +1,14 @@
-# Constelia: Puzle de Estrellas · primer corte jugable (v0.1.0)
+# Constelia: Puzle de Estrellas · v0.2.0
+
+**Novedades de la v0.2.0 (para que el juego se entienda):**
+- **Tutorial obligatorio la primera vez:** 7 pantallas con dibujos que enseñan una regla a la vez, y después un **cielo 5×5 guiado paso a paso** (el juego te dice dónde va cada estrella y por qué).
+- Botón **"¿Cómo se juega?"** en la portada y **"?"** en la pantalla de juego.
+- Contador **"✦ 3 de 9 estrellas"** y un mensaje que dice qué falta o qué regla se rompe.
+- Controles más simples: se quitó "Ciclo". Quedan **✦ Estrella**, **✕ Marca X** ("aquí NO va estrella") y **✎ Nota** ("quizá aquí"), con una frase que explica el modo elegido.
+- Verificar ahora dice "Vas bien: nada está mal. Faltan N estrellas".
+- Los jugadores nuevos (menos de 3 cielos) reciben un cielo del día de 6×6 Fácil; el calendario semanal ya no llega a Experto.
+- Para volver a ver el tutorial: Ajustes del teléfono → Apps → Constelia → Borrar datos.
+
 
 Proyecto Android nativo en **Kotlin + Jetpack Compose**, listo para abrir en **Android Studio**.
 

@@ -21,8 +21,8 @@ android {
         applicationId = "com.tuestudio.constelia"
         minSdk = 24          // Android 7.0: teléfonos de gama baja
         targetSdk = 36       // exigido por Google Play
-        versionCode = 1
-        versionName = "0.1.0"
+        versionCode = 2
+        versionName = "0.2.0"
     }
 
     buildTypes {
