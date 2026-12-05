@@ -7,6 +7,7 @@
 - Controles más simples: se quitó "Ciclo". Quedan **✦ Estrella**, **✕ Marca X** ("aquí NO va estrella") y **✎ Nota** ("quizá aquí"), con una frase que explica el modo elegido.
 - Verificar ahora dice "Vas bien: nada está mal. Faltan N estrellas".
 - Los jugadores nuevos (menos de 3 cielos) reciben un cielo del día de 6×6 Fácil; el calendario semanal ya no llega a Experto.
+- **Actualizar sin desinstalar:** desde esta versión todos los APK de prueba llevan la misma firma (llave de depuración fija en `app/debug.keystore`) y un número de versión que sube solo. Hay que desinstalar UNA última vez la versión anterior; después cada APK nuevo se instala encima.
 - Para volver a ver el tutorial: Ajustes del teléfono → Apps → Constelia → Borrar datos.
 
 
