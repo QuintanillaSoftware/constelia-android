@@ -1,0 +1,179 @@
+package com.tuestudio.constelia.data
+
+import android.content.Context
+import com.tuestudio.constelia.core.Difficulty
+import com.tuestudio.constelia.core.GameSession
+import com.tuestudio.constelia.core.Puzzle
+import org.json.JSONArray
+import org.json.JSONObject
+import java.io.File
+import java.util.concurrent.Executors
+
+/** Ajustes del jugador. Ningún cambio visual se impone (sección 7.3). */
+data class Settings(
+    var autoX: Boolean = false,
+    var highlight: Boolean = true,
+    var starByLongPress: Boolean = false,
+    var zen: Boolean = false,
+    var adsMuted: Boolean = false,
+)
+
+/** Todo lo que se guarda en el teléfono. Sin servidor y sin cuentas. */
+class AppData {
+    val settings = Settings()
+    var totalSolved = 0
+    var solvedSinceLastAd = 0
+    var lastInterstitialAt = 0L
+    var clearSkyUntil = 0L
+    var streak = 0
+    var bestStreak = 0
+    var lastDailySolved = 0 // AAAAMMDD
+    val dailySolved = HashSet<Int>()
+    val bestTimes = HashMap<Int, Long>() // tamaño -> ms
+    val rewardFallbackDay = HashMap<String, Int>() // tipo de recompensa -> AAAAMMDD
+    val history = LinkedHashSet<String>() // claves canónicas de cielos jugados
+    var freeHintsTodayKey = 0
+    /** Partidas en curso: "daily:20261205", "free", "challenge". */
+    val sessions = HashMap<String, GameSession>()
+    var activeKey: String? = null
+}
+
+/**
+ * Guardado automático en un archivo JSON interno.
+ *
+ * - Se escribe en cada toque (en un hilo aparte para no trabar la pantalla).
+ * - Escritura atómica: primero a un archivo temporal y luego se renombra, así
+ *   un cierre a mitad de escritura nunca corrompe la partida.
+ * - Como todo vive en el archivo, la partida sobrevive a que Android cierre
+ *   la app por memoria ("No conservar actividades").
+ * - El archivo entra en la copia de seguridad automática de Android.
+ */
+class SaveStore(context: Context) {
+    private val file = File(context.filesDir, "save.json")
+    private val tmp = File(context.filesDir, "save.json.tmp")
+    private val writer = Executors.newSingleThreadExecutor()
+
+    fun load(): AppData {
+        val data = AppData()
+        val text = runCatching { file.readText() }.getOrNull() ?: return data
+        runCatching { fromJson(JSONObject(text), data) }
+        return data
+    }
+
+    /** Serializa en el hilo actual (rápido) y escribe en segundo plano. */
+    fun save(data: AppData) {
+        val json = toJson(data).toString()
+        writer.execute { writeAtomic(json) }
+    }
+
+    /** Guardado inmediato y bloqueante: antes de mostrar un anuncio (sección 6.1). */
+    fun saveNow(data: AppData) {
+        val json = toJson(data).toString()
+        val f = writer.submit { writeAtomic(json) }
+        runCatching { f.get() }
+    }
+
+    @Synchronized
+    private fun writeAtomic(json: String) {
+        runCatching {
+            tmp.writeText(json)
+            if (!tmp.renameTo(file)) {
+                file.writeText(json)
+                tmp.delete()
+            }
+        }
+    }
+
+    // ---------------- JSON ----------------
+
+    private fun toJson(d: AppData): JSONObject = JSONObject().apply {
+        put("version", 1)
+        put("settings", JSONObject().apply {
+            put("autoX", d.settings.autoX)
+            put("highlight", d.settings.highlight)
+            put("starByLongPress", d.settings.starByLongPress)
+            put("zen", d.settings.zen)
+            put("adsMuted", d.settings.adsMuted)
+        })
+        put("totalSolved", d.totalSolved)
+        put("solvedSinceLastAd", d.solvedSinceLastAd)
+        put("lastInterstitialAt", d.lastInterstitialAt)
+        put("clearSkyUntil", d.clearSkyUntil)
+        put("streak", d.streak)
+        put("bestStreak", d.bestStreak)
+        put("lastDailySolved", d.lastDailySolved)
+        put("freeHintsTodayKey", d.freeHintsTodayKey)
+        put("dailySolved", JSONArray(d.dailySolved.toList()))
+        put("bestTimes", JSONObject().apply { d.bestTimes.forEach { (k, v) -> put(k.toString(), v) } })
+        put("rewardFallbackDay", JSONObject().apply { d.rewardFallbackDay.forEach { (k, v) -> put(k, v) } })
+        put("history", JSONArray(d.history.toList().takeLast(3000)))
+        put("activeKey", d.activeKey ?: "")
+        put("sessions", JSONObject().apply { d.sessions.forEach { (k, s) -> put(k, sessionToJson(s)) } })
+    }
+
+    private fun fromJson(o: JSONObject, d: AppData) {
+        o.optJSONObject("settings")?.let { s ->
+            d.settings.autoX = s.optBoolean("autoX", false)
+            d.settings.highlight = s.optBoolean("highlight", true)
+            d.settings.starByLongPress = s.optBoolean("starByLongPress", false)
+            d.settings.zen = s.optBoolean("zen", false)
+            d.settings.adsMuted = s.optBoolean("adsMuted", false)
+        }
+        d.totalSolved = o.optInt("totalSolved")
+        d.solvedSinceLastAd = o.optInt("solvedSinceLastAd")
+        d.lastInterstitialAt = o.optLong("lastInterstitialAt")
+        d.clearSkyUntil = o.optLong("clearSkyUntil")
+        d.streak = o.optInt("streak")
+        d.bestStreak = o.optInt("bestStreak")
+        d.lastDailySolved = o.optInt("lastDailySolved")
+        d.freeHintsTodayKey = o.optInt("freeHintsTodayKey")
+        o.optJSONArray("dailySolved")?.let { a -> for (i in 0 until a.length()) d.dailySolved += a.getInt(i) }
+        o.optJSONObject("bestTimes")?.let { b -> b.keys().forEach { k -> d.bestTimes[k.toInt()] = b.getLong(k) } }
+        o.optJSONObject("rewardFallbackDay")?.let { b -> b.keys().forEach { k -> d.rewardFallbackDay[k] = b.getInt(k) } }
+        o.optJSONArray("history")?.let { a -> for (i in 0 until a.length()) d.history += a.getString(i) }
+        d.activeKey = o.optString("activeKey").ifEmpty { null }
+        o.optJSONObject("sessions")?.let { ss ->
+            ss.keys().forEach { k -> runCatching { d.sessions[k] = sessionFromJson(ss.getJSONObject(k)) } }
+        }
+    }
+
+    private fun sessionToJson(s: GameSession) = JSONObject().apply {
+        val p = s.puzzle
+        // Se guarda el tablero completo (no solo la semilla): si una versión
+        // futura cambia el generador, la partida guardada sigue igual.
+        put("n", p.n)
+        put("regions", p.regions.joinToString(","))
+        put("solution", p.solution.joinToString(","))
+        put("code", p.code)
+        put("difficulty", p.difficulty.name)
+        put("maxTechnique", p.maxTechnique)
+        put("state", s.snapshot())
+        put("elapsedMs", s.elapsedMs)
+        put("hintsUsed", s.hintsUsed)
+        put("solved", s.solved)
+        put("undo", JSONArray(s.undoStack.toList()))
+        put("redo", JSONArray(s.redoStack.toList()))
+    }
+
+    private fun sessionFromJson(o: JSONObject): GameSession {
+        val n = o.getInt("n")
+        val p = Puzzle(
+            n = n,
+            regions = o.getString("regions").split(",").map { it.toInt() }.toIntArray(),
+            solution = o.getString("solution").split(",").map { it.toInt() }.toIntArray(),
+            code = o.getString("code"),
+            difficulty = Difficulty.valueOf(o.getString("difficulty")),
+            maxTechnique = o.getInt("maxTechnique"),
+        )
+        val s = GameSession(
+            puzzle = p,
+            elapsedMs = o.optLong("elapsedMs"),
+            hintsUsed = o.optInt("hintsUsed"),
+            solved = o.optBoolean("solved"),
+        )
+        s.restore(o.getString("state"))
+        o.optJSONArray("undo")?.let { a -> for (i in 0 until a.length()) s.undoStack.addLast(a.getString(i)) }
+        o.optJSONArray("redo")?.let { a -> for (i in 0 until a.length()) s.redoStack.addLast(a.getString(i)) }
+        return s
+    }
+}

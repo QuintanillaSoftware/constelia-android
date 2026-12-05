@@ -1,0 +1,65 @@
+import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+
+plugins {
+    alias(libs.plugins.android.application)
+    // AGP 9 compila Kotlin por sí mismo; solo hace falta el plugin del compilador de Compose.
+    alias(libs.plugins.kotlin.compose)
+}
+
+android {
+    namespace = "com.tuestudio.constelia"
+    // Compose 1.13 exige compilar con la API 37.1 (Android Studio la descarga sola).
+    compileSdk {
+        version = release(37) {
+            minorApiLevel = 1
+        }
+    }
+
+    defaultConfig {
+        // TODO: cambia "tuestudio" por el nombre de tu estudio ANTES de subir a Play.
+        // Una vez publicado, el applicationId no se puede cambiar nunca.
+        applicationId = "com.tuestudio.constelia"
+        minSdk = 24          // Android 7.0: teléfonos de gama baja
+        targetSdk = 36       // exigido por Google Play
+        versionCode = 1
+        versionName = "0.1.0"
+    }
+
+    buildTypes {
+        release {
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+        }
+    }
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+    buildFeatures {
+        compose = true
+    }
+}
+
+kotlin {
+    compilerOptions {
+        jvmTarget.set(JvmTarget.JVM_17)
+    }
+}
+
+dependencies {
+    implementation(platform(libs.androidx.compose.bom))
+    implementation(libs.androidx.ui)
+    implementation(libs.androidx.ui.graphics)
+    implementation(libs.androidx.foundation)
+    implementation(libs.androidx.material3)
+    implementation(libs.androidx.ui.tooling.preview)
+    implementation(libs.androidx.activity.compose)
+    implementation(libs.androidx.lifecycle.viewmodel.ktx)
+    implementation(libs.androidx.lifecycle.runtime.ktx)
+    implementation(libs.ads.mobile.sdk)
+    implementation(libs.ump)
+    debugImplementation(libs.androidx.ui.tooling)
+
+    testImplementation(libs.junit)
+}

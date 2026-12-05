@@ -1,0 +1,48 @@
+package com.tuestudio.constelia
+
+import android.app.Application
+import android.os.Bundle
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.activity.viewModels
+import com.tuestudio.constelia.ads.AdService
+import com.tuestudio.constelia.core.AdPolicy
+import com.tuestudio.constelia.ui.AppRoot
+import com.tuestudio.constelia.ui.ConsteliaTheme
+
+/** La aplicación: guarda un único AdService para toda la vida del proceso. */
+class ConsteliaApp : Application() {
+    val ads: AdService by lazy { AdService(this) }
+}
+
+class MainActivity : ComponentActivity() {
+    private val vm: GameViewModel by viewModels()
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        enableEdgeToEdge()
+        val ads = (application as ConsteliaApp).ads
+        // Nunca se muestra un anuncio al abrir (contrato, punto 6). Si el jugador
+        // ya pasó sus 5 cielos gratis, solo se precargan en silencio, sin aviso
+        // de consentimiento: ese aviso solo aparece al terminar un cielo.
+        if (AdPolicy.adsAllowed(vm.data.totalSolved)) {
+            ads.prepare(this, allowConsentForm = false, mutedAds = vm.data.settings.adsMuted)
+        }
+        setContent {
+            ConsteliaTheme { AppRoot(vm, ads) }
+        }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        vm.onResume()
+    }
+
+    override fun onPause() {
+        // Guardado inmediato: la partida sobrevive a llamadas, mensajes o a que
+        // Android cierre la app por memoria.
+        vm.onPause()
+        super.onPause()
+    }
+}

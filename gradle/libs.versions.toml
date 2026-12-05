@@ -1,0 +1,29 @@
+# Versiones verificadas el 5-dic-2026 (últimas estables).
+[versions]
+agp = "9.5.3"                 # Android Gradle Plugin (trae Kotlin integrado, KGP 2.2.10)
+kotlin = "2.2.10"             # Debe coincidir con el Kotlin que usa AGP
+composeBom = "2026.11.01"     # Jetpack Compose (UI 1.13.x)
+activityCompose = "1.13.0"
+lifecycle = "2.11.1"
+adsNextGen = "1.7.0"          # Google Mobile Ads, SDK "Next-Gen" (el preferido desde julio de 2026)
+ump = "4.0.0"                 # Aviso de consentimiento (User Messaging Platform)
+junit = "4.13.2"
+
+[libraries]
+androidx-compose-bom = { group = "androidx.compose", name = "compose-bom", version.ref = "composeBom" }
+androidx-ui = { group = "androidx.compose.ui", name = "ui" }
+androidx-ui-graphics = { group = "androidx.compose.ui", name = "ui-graphics" }
+androidx-ui-tooling = { group = "androidx.compose.ui", name = "ui-tooling" }
+androidx-ui-tooling-preview = { group = "androidx.compose.ui", name = "ui-tooling-preview" }
+androidx-foundation = { group = "androidx.compose.foundation", name = "foundation" }
+androidx-material3 = { group = "androidx.compose.material3", name = "material3" }
+androidx-activity-compose = { group = "androidx.activity", name = "activity-compose", version.ref = "activityCompose" }
+androidx-lifecycle-viewmodel-ktx = { group = "androidx.lifecycle", name = "lifecycle-viewmodel-ktx", version.ref = "lifecycle" }
+androidx-lifecycle-runtime-ktx = { group = "androidx.lifecycle", name = "lifecycle-runtime-ktx", version.ref = "lifecycle" }
+ads-mobile-sdk = { group = "com.google.android.libraries.ads.mobile.sdk", name = "ads-mobile-sdk", version.ref = "adsNextGen" }
+ump = { group = "com.google.android.ump", name = "user-messaging-platform", version.ref = "ump" }
+junit = { group = "junit", name = "junit", version.ref = "junit" }
+
+[plugins]
+android-application = { id = "com.android.application", version.ref = "agp" }
+kotlin-compose = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }

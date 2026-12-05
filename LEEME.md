@@ -1,0 +1,109 @@
+# Constelia: Puzle de Estrellas · primer corte jugable (v0.1.0)
+
+Proyecto Android nativo en **Kotlin + Jetpack Compose**, listo para abrir en **Android Studio**.
+
+## 1. Qué incluye este corte
+
+| Área | Estado |
+|---|---|
+| Tablero 5×5 a 10×10, reglas 1★ | ✔ |
+| **Validación por reglas** (nunca contra una respuesta guardada; el orden no importa) | ✔ |
+| Generador con **solución única** + **Garantía de lógica** (solver humano T1-T5, sin adivinar) | ✔ |
+| Dificultad real medida por técnica (Fácil, Medio, Difícil, Experto) | ✔ |
+| Ningún cielo libre se repite, ni girado ni en espejo (8 simetrías) | ✔ |
+| Controles: ciclo vacía→X→estrella, **selector de modo** (estrella / X / lápiz), arrastrar para marcar o borrar X, **deshacer/rehacer ilimitados**, borrar mis X, borrar lápiz, auto-X opcional, estrella con pulsación larga opcional | ✔ |
+| **Modo lápiz** (notas) | ✔ |
+| Resaltado de fila, columna y región | ✔ |
+| **Verificar** gratis (1.er toque cuenta errores; 2.º toque señala la celda) | ✔ |
+| **Pistas graduales** (zona → técnica → celda con explicación), nunca automáticas | ✔ |
+| **Guardado automático** en cada toque, escritura atómica; sobrevive al cierre de la app | ✔ |
+| Cielo del día con **fecha local**, racha, **archivo de 30 días** | ✔ |
+| Cielo libre y **reto a un amigo por código** (`CNST-XXXX-XX`), compartir resultado | ✔ |
+| Revelación animada de la constelación (10 constelaciones con forma aproximada) | ✔ (provisional) |
+| Tema **Noche**, regiones con color + textura (apto para daltonismo), icono | ✔ |
+| **AdMob con IDs de prueba** y el **contrato de 9 puntos** | ✔ |
+| "Cielo despejado", recompensa garantizada, anuncios en silencio, consentimiento UMP tras el cielo 5 | ✔ |
+| Atlas de 88, "¿Dónde está esta noche?", temas Alba y Alto contraste, inglés, código de respaldo, Academia, sonidos | Siguientes cortes |
+
+## 2. Qué necesitas
+
+- **Android Studio** actualizado (la versión estable de diciembre de 2026 o más nueva). Descarga: <https://developer.android.com/studio>
+- Unos 8 GB de RAM en la computadora y conexión a internet la primera vez (Android Studio descarga Gradle y las librerías).
+- Un teléfono Android 7.0 o superior con cable USB, **o** el emulador de Android Studio.
+
+## 3. Abrir el proyecto (paso a paso)
+
+1. Descomprime `constelia-android.zip` en una carpeta sin acentos ni espacios, por ejemplo `C:\proyectos\constelia-android`.
+2. Abre Android Studio → **Open** (Abrir) → elige la carpeta `constelia-android` (la que contiene `settings.gradle.kts`).
+3. Si pregunta **"Trust project?"**, elige **Trust Project**.
+4. Espera a que termine la **sincronización de Gradle** (barra inferior). La primera vez tarda entre 5 y 15 minutos.
+5. Si aparece un aviso de que falta el **SDK de Android 37.1** (o "Android 17.1"), haz clic en el enlace **Install** del propio aviso. Jetpack Compose 1.13 lo exige para compilar; el juego sigue funcionando en teléfonos desde Android 7.0.
+
+## 4. Ejecutar el juego
+
+**En tu teléfono (recomendado, es lo más fiel):**
+
+1. En el teléfono: Ajustes → Acerca del teléfono → toca 7 veces **Número de compilación** para activar las **Opciones de desarrollador**.
+2. En Opciones de desarrollador, activa **Depuración por USB**.
+3. Conecta el teléfono por cable y acepta el aviso "¿Permitir depuración USB?".
+4. En Android Studio, elige tu teléfono en la lista de dispositivos (arriba) y pulsa el botón verde **▶ Run 'app'**.
+
+**En el emulador:** Device Manager → **Create Virtual Device** → un teléfono (por ejemplo, Pixel 6) con una imagen de sistema reciente → **▶ Run**.
+
+## 4 bis. Generar el APK para instalarlo en tu celular
+
+**Opción A, en Android Studio (la más simple):** menú **Build → Build App Bundle(s) / APK(s) → Build APK(s)**. Al terminar, pulsa **locate** en el aviso. El archivo es `app/build/outputs/apk/debug/app-debug.apk`. Pásalo al celular (por cable, Drive o WhatsApp a ti mismo), ábrelo y permite "instalar apps desconocidas" cuando lo pida.
+
+**Opción B, en GitHub y gratis, sin tu computadora:** sube esta carpeta a un repositorio de GitHub (puede ser privado). El archivo `.github/workflows/build-apk.yml` compila el APK solo en cada subida. Lo descargas en la pestaña **Actions** → la última ejecución → **Artifacts** → `constelia-debug-apk`.
+
+El APK "debug" sirve solo para pruebas. Para Google Play se usa un AAB firmado (lo veremos al publicar).
+
+## 5. Probar la lógica sin teléfono
+
+Abre `app/src/test/java/com/tuestudio/constelia/core/CoreTest.kt`, haz clic derecho sobre la clase y elige **Run 'CoreTest'**. Son 11 pruebas: solución única y garantía de lógica en 90 cielos de 5×5 a 10×10, validación en cualquier orden, conflictos, deshacer y arrastre, pistas que llegan hasta el final, verificación, códigos de reto, simetrías, contrato de anuncios y cielo del día.
+
+## 6. Cómo probar los puntos delicados
+
+| Qué probar | Cómo |
+|---|---|
+| **Anuncios de prueba** | Resuelve 5 cielos (los de 5×5 Fácil son rápidos). Al terminar el 5.º se pide el consentimiento solo si la ley lo exige; desde El Salvador normalmente no aparece. Los anuncios de prueba llevan la etiqueta "Test Ad". El primer intersticial llega 3 cielos después (cielo 8), y luego como máximo 1 cada 3 cielos y cada 3 minutos. |
+| **Sin anuncios en el juego** | Ni la pantalla de juego ni la portada al abrir muestran anuncios; el banner solo aparece en Archivo y Ajustes. |
+| **Vídeo con recompensa** | Pide una 2.ª pista en un mismo cielo (después de 5 cielos), o usa "Cielo despejado" en la portada. Con modo avión, la recompensa se concede igual una vez al día: "El anuncio falló; la recompensa va por nuestra cuenta". |
+| **Guardado que sobrevive** | Opciones de desarrollador → activa **"No conservar actividades"**. Juega, sal con el botón Inicio y vuelve: la partida debe seguir igual. También: cierra la app desde Recientes y vuelve a abrirla. |
+| **Sin internet** | Modo avión: el juego entero funciona; simplemente no hay anuncios. |
+
+Para volver al estado inicial, borra los datos de la app (Ajustes del teléfono → Apps → Constelia → Almacenamiento → Borrar datos).
+
+## 7. Antes de publicar (no lo hagas aún)
+
+1. **Nombre del paquete:** en `app/build.gradle.kts`, cambia `com.tuestudio.constelia` por el tuyo (por ejemplo, `com.<tu_estudio>.constelia`). Después de publicar ya no se puede cambiar.
+2. **IDs de AdMob reales:** cámbialos en `app/src/main/AndroidManifest.xml` y en `app/src/main/java/.../ads/AdService.kt`. Nunca toques tus propios anuncios mientras pruebas (AdMob puede suspender la cuenta): para probar con IDs reales, registra tu teléfono como dispositivo de prueba en AdMob.
+3. En la consola de AdMob: clasificación máxima de anuncios **G**, bloqueo de categorías sensibles y mensaje de privacidad (UMP) para el EEE, el Reino Unido y Suiza.
+4. Cambia el correo `soporte@tuestudio.com` en `ui/Screens.kt` (botón "Reportar cielo o anuncio").
+5. Sustituye las formas aproximadas de `ui/Constellations.kt` por datos reales del catálogo (sección 8.1 de la ficha).
+
+## 8. Mapa del código
+
+```
+app/src/main/java/com/tuestudio/constelia/
+  MainActivity.kt        Actividad única; guarda al pausar
+  GameViewModel.kt       Estado del juego, racha, pistas, flujo al resolver
+  core/                  Lógica pura (sin Android, con pruebas)
+    Rules.kt             Validación por reglas y conflictos
+    Solver.kt            Cuenta soluciones (unicidad)
+    LogicSolver.kt       Solver humano T1-T5 (dificultad y pistas)
+    Generator.kt         Generador determinista con solución única
+    ChallengeCode.kt     Código de reto, cielo del día y clave de simetrías
+    GameSession.kt       Toques, lápiz, arrastre, deshacer/rehacer
+    Hints.kt             Verificar y pistas graduales
+    AdPolicy.kt          Contrato de anuncios en código
+  data/SaveStore.kt      Guardado automático (JSON atómico)
+  ads/AdService.kt       AdMob Next-Gen + consentimiento UMP
+  ui/                    Pantallas Compose, tablero, tema Noche, revelación
+```
+
+## 9. Versiones usadas (verificadas el 5-dic-2026)
+
+Android Gradle Plugin 9.5.3 · Gradle 9.6.0 · Kotlin 2.2.10 (integrado en AGP 9) · Compose BOM 2026.11.01 · Activity 1.13.0 · Lifecycle 2.11.1 · Google Mobile Ads **Next-Gen SDK 1.7.0** · UMP 4.0.0 · minSdk 24 · targetSdk 36 · compileSdk 37.1.
+
+**Si la sincronización falla:** lee el primer error en la pestaña **Build**. Si Android Studio sugiere actualizar el plugin o instalar un SDK, acepta la sugerencia. Si el error menciona la versión de Kotlin del plugin de Compose, cambia `kotlin = "2.2.10"` en `gradle/libs.versions.toml` por la versión que indique el mensaje. Y si no sale, cópiame el mensaje completo.

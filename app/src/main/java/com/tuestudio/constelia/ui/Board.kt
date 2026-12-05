@@ -1,0 +1,205 @@
+package com.tuestudio.constelia.ui
+
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.unit.dp
+import com.tuestudio.constelia.core.Cell
+import com.tuestudio.constelia.core.GameSession
+import kotlin.math.PI
+import kotlin.math.sin
+
+/**
+ * Tablero dibujado a mano con Canvas: regiones con color + TEXTURA (nadie
+ * depende solo del color), bordes de región en oro, estrella de 4 puntas,
+ * X fina, notas de lápiz, resaltado y conflictos en coral.
+ */
+@Composable
+fun Board(
+    session: GameSession,
+    version: Int,
+    selectedCell: Int,
+    highlight: Boolean,
+    hintFocus: List<Int>,
+    hintCell: Int,
+    errorCell: Int,
+    onTap: (Int, Boolean) -> Unit,
+    onDragStart: (Int) -> Unit,
+    onDragOver: (Int) -> Unit,
+    onDragEnd: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val n = session.n
+    val tap by rememberUpdatedState(onTap)
+    val dStart by rememberUpdatedState(onDragStart)
+    val dOver by rememberUpdatedState(onDragOver)
+    val dEnd by rememberUpdatedState(onDragEnd)
+
+    fun cellAt(o: Offset, w: Float): Int {
+        val cs = w / n
+        val c = (o.x / cs).toInt().coerceIn(0, n - 1)
+        val r = (o.y / cs).toInt().coerceIn(0, n - 1)
+        return r * n + c
+    }
+
+    Canvas(
+        modifier = modifier
+            .aspectRatio(1f)
+            .pointerInput(n) {
+                detectTapGestures(
+                    onTap = { tap(cellAt(it, size.width.toFloat()), false) },
+                    onLongPress = { tap(cellAt(it, size.width.toFloat()), true) },
+                )
+            }
+            .pointerInput(n) {
+                var last = -1
+                detectDragGestures(
+                    onDragStart = { o -> last = cellAt(o, size.width.toFloat()); dStart(last) },
+                    onDrag = { change, _ ->
+                        val c = cellAt(change.position, size.width.toFloat())
+                        if (c != last) { last = c; dOver(c) }
+                    },
+                    onDragEnd = { dEnd() },
+                    onDragCancel = { dEnd() },
+                )
+            },
+    ) {
+        if (version < 0) return@Canvas // leer "version" fuerza el redibujado cuando cambia el tablero
+        val cs = size.width / n
+        val gap = 2.dp.toPx()
+        val p = session.puzzle
+        val conflicts = session.conflicts()
+        val selRow = if (selectedCell >= 0) selectedCell / n else -1
+        val selCol = if (selectedCell >= 0) selectedCell % n else -1
+        val selReg = if (selectedCell >= 0) p.regions[selectedCell] else -1
+        val focus = hintFocus.toHashSet()
+
+        drawRoundRect(Night.BgBottom, cornerRadius = CornerRadius(12.dp.toPx()))
+
+        for (i in 0 until n * n) {
+            val r = i / n; val c = i % n
+            val tl = Offset(c * cs + gap / 2, r * cs + gap / 2)
+            val sz = Size(cs - gap, cs - gap)
+            val g = p.regions[i]
+            val base = Night.regionColors[g % Night.regionColors.size]
+            drawRoundRect(base.copy(alpha = 0.42f), tl, sz, CornerRadius(5.dp.toPx()))
+            clipRect(tl.x, tl.y, tl.x + sz.width, tl.y + sz.height) {
+                drawTexture(g, tl, sz, base.copy(alpha = 0.55f))
+            }
+            if (highlight && selectedCell >= 0 && (r == selRow || c == selCol || g == selReg)) {
+                drawRoundRect(Color.White.copy(alpha = 0.10f), tl, sz, CornerRadius(5.dp.toPx()))
+            }
+            if (i in focus) drawRoundRect(Night.Gold.copy(alpha = 0.22f), tl, sz, CornerRadius(5.dp.toPx()))
+        }
+
+        // Bordes de región gruesos en oro, como fronteras de un mapa antiguo.
+        val thick = 2.5.dp.toPx()
+        for (i in 0 until n * n) {
+            val r = i / n; val c = i % n
+            val x0 = c * cs; val y0 = r * cs; val x1 = x0 + cs; val y1 = y0 + cs
+            val g = p.regions[i]
+            if (c == n - 1 || p.regions[i + 1] != g) drawLine(Night.Line, Offset(x1, y0), Offset(x1, y1), thick, StrokeCap.Round)
+            if (r == n - 1 || p.regions[i + n] != g) drawLine(Night.Line, Offset(x0, y1), Offset(x1, y1), thick, StrokeCap.Round)
+            if (c == 0) drawLine(Night.Line, Offset(x0, y0), Offset(x0, y1), thick, StrokeCap.Round)
+            if (r == 0) drawLine(Night.Line, Offset(x0, y0), Offset(x1, y0), thick, StrokeCap.Round)
+        }
+
+        // Contenido de las celdas.
+        for (i in 0 until n * n) {
+            val r = i / n; val c = i % n
+            val center = Offset(c * cs + cs / 2, r * cs + cs / 2)
+            when (session.cells[i]) {
+                Cell.STAR -> drawStar(center, cs * 0.36f, if (i in conflicts) Night.Alert else Night.Gold)
+                Cell.X -> {
+                    val d = cs * 0.16f
+                    val w = 1.8.dp.toPx()
+                    drawLine(Night.Mist, center + Offset(-d, -d), center + Offset(d, d), w, StrokeCap.Round)
+                    drawLine(Night.Mist, center + Offset(-d, d), center + Offset(d, -d), w, StrokeCap.Round)
+                }
+                else -> if (session.pencil[i]) {
+                    drawCircle(Night.Gold.copy(alpha = 0.85f), cs * 0.09f, center, style = Stroke(1.6.dp.toPx()))
+                }
+            }
+            if (i == hintCell) {
+                drawRoundRect(Night.Gold, Offset(c * cs + 3, r * cs + 3), Size(cs - 6, cs - 6),
+                    CornerRadius(6.dp.toPx()), style = Stroke(3.dp.toPx()))
+            }
+            if (i == errorCell) {
+                drawRoundRect(Night.Alert, Offset(c * cs + 3, r * cs + 3), Size(cs - 6, cs - 6),
+                    CornerRadius(6.dp.toPx()), style = Stroke(3.dp.toPx()))
+            }
+        }
+    }
+}
+
+/** Destello de 4 puntas con halo suave (sección 7.4). */
+fun DrawScope.drawStar(center: Offset, radius: Float, color: Color, glow: Boolean = true) {
+    if (glow) {
+        drawCircle(
+            Brush.radialGradient(listOf(color.copy(alpha = 0.45f), Color.Transparent), center, radius * 1.5f),
+            radius * 1.5f, center,
+        )
+    }
+    val inner = radius * 0.28f
+    val path = Path().apply {
+        moveTo(center.x, center.y - radius)
+        lineTo(center.x + inner, center.y - inner)
+        lineTo(center.x + radius, center.y)
+        lineTo(center.x + inner, center.y + inner)
+        lineTo(center.x, center.y + radius)
+        lineTo(center.x - inner, center.y + inner)
+        lineTo(center.x - radius, center.y)
+        lineTo(center.x - inner, center.y - inner)
+        close()
+    }
+    drawPath(path, color)
+}
+
+/** 10 texturas: puntos, diagonales, cruces, ondas, líneas, anillos, cuadros, triángulos, estrellitas, liso. */
+private fun DrawScope.drawTexture(region: Int, tl: Offset, sz: Size, color: Color) {
+    val step = sz.width / 4f
+    val w = 1.1f * density
+    when (region % 10) {
+        0 -> forGrid(tl, sz, step) { o -> drawCircle(color, w * 1.3f, o) }
+        1 -> { var x = -sz.height; while (x < sz.width) { drawLine(color, Offset(tl.x + x, tl.y + sz.height), Offset(tl.x + x + sz.height, tl.y), w); x += step } }
+        2 -> forGrid(tl, sz, step) { o -> val d = step * 0.18f
+            drawLine(color, o + Offset(-d, 0f), o + Offset(d, 0f), w); drawLine(color, o + Offset(0f, -d), o + Offset(0f, d), w) }
+        3 -> { var y = step / 2; while (y < sz.height) {
+            val path = Path(); path.moveTo(tl.x, tl.y + y)
+            var x = 0f; while (x <= sz.width) { path.lineTo(tl.x + x, tl.y + y + sin(x / step * 2 * PI).toFloat() * step * 0.15f); x += 2f }
+            drawPath(path, color, style = Stroke(w)); y += step } }
+        4 -> { var x = step / 2; while (x < sz.width) { drawLine(color, Offset(tl.x + x, tl.y), Offset(tl.x + x, tl.y + sz.height), w); x += step } }
+        5 -> forGrid(tl, sz, step) { o -> drawCircle(color, step * 0.2f, o, style = Stroke(w)) }
+        6 -> forGrid(tl, sz, step) { o -> val d = step * 0.18f; drawRect(color, o - Offset(d, d), Size(2 * d, 2 * d), style = Stroke(w)) }
+        7 -> forGrid(tl, sz, step) { o -> val d = step * 0.2f
+            val t = Path().apply { moveTo(o.x, o.y - d); lineTo(o.x + d, o.y + d); lineTo(o.x - d, o.y + d); close() }
+            drawPath(t, color, style = Stroke(w)) }
+        8 -> forGrid(tl, sz, step) { o -> drawStar(o, step * 0.2f, color, glow = false) }
+        else -> Unit // liso
+    }
+}
+
+private inline fun forGrid(tl: Offset, sz: Size, step: Float, f: (Offset) -> Unit) {
+    var y = step / 2
+    while (y < sz.height) {
+        var x = step / 2
+        while (x < sz.width) { f(Offset(tl.x + x, tl.y + y)); x += step }
+        y += step
+    }
+}

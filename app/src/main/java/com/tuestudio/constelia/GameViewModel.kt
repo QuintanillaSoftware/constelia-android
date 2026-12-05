@@ -1,0 +1,415 @@
+package com.tuestudio.constelia
+
+import android.app.Application
+import android.os.SystemClock
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.viewModelScope
+import com.tuestudio.constelia.core.AdPolicy
+import com.tuestudio.constelia.core.BoardKey
+import com.tuestudio.constelia.core.ChallengeCode
+import com.tuestudio.constelia.core.DailySky
+import com.tuestudio.constelia.core.Difficulty
+import com.tuestudio.constelia.core.GameSession
+import com.tuestudio.constelia.core.Generator
+import com.tuestudio.constelia.core.HintEngine
+import com.tuestudio.constelia.core.InputMode
+import com.tuestudio.constelia.core.Verifier
+import com.tuestudio.constelia.data.AppData
+import com.tuestudio.constelia.data.SaveStore
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.util.Calendar
+import kotlin.random.Random
+
+enum class Screen { HOME, GAME, REVEAL, ARCHIVE, SETTINGS }
+
+/** Estado de la pista gradual que se está mostrando. */
+class HintState(val hint: HintEngine.Hint, val level: Int)
+
+/**
+ * Cerebro de la app. Sobrevive a giros de pantalla; y como todo se guarda en
+ * disco en cada toque, también sobrevive a que Android cierre la app.
+ */
+class GameViewModel(app: Application) : AndroidViewModel(app) {
+
+    private val store = SaveStore(app)
+    val data: AppData = store.load()
+
+    var screen by mutableStateOf(Screen.HOME)
+    var session by mutableStateOf<GameSession?>(null)
+        private set
+    var sessionKey by mutableStateOf<String?>(null)
+        private set
+    /** Cambia en cada toque para que el tablero se vuelva a dibujar. */
+    var boardVersion by mutableIntStateOf(0)
+        private set
+    /** Cambia cuando cambian estadísticas o ajustes. */
+    var dataVersion by mutableIntStateOf(0)
+        private set
+    var mode by mutableStateOf(InputMode.CYCLE)
+    var loading by mutableStateOf(false)
+        private set
+    var selectedCell by mutableIntStateOf(-1)
+    var message by mutableStateOf<String?>(null)
+    var errorCell by mutableIntStateOf(-1)
+        private set
+    var hintState by mutableStateOf<HintState?>(null)
+        private set
+    /** Se activa cuando el jugador pide una pista que necesita vídeo opcional. */
+    var offerRewardedHint by mutableStateOf(false)
+    /** Número que cambia cada vez que se resuelve un cielo (la UI reacciona). */
+    var solvedEvent by mutableIntStateOf(0)
+        private set
+    /** La revelación espera a que se cierre el intersticial, si lo hubo. */
+    var revealReady by mutableStateOf(true)
+    var lastSolveWasDaily = false
+        private set
+
+    private var verifyArmed = false
+    private var running = false
+    private var tickJob: Job? = null
+
+    init {
+        // Recuperar la partida que estaba abierta cuando se cerró la app.
+        data.activeKey?.let { key ->
+            data.sessions[key]?.let { s ->
+                if (!s.solved) { session = s; sessionKey = key }
+            }
+        }
+    }
+
+    // ---------------- Fechas locales ----------------
+
+    fun todayKey(offsetDays: Int = 0): Int {
+        val c = Calendar.getInstance()
+        c.add(Calendar.DAY_OF_YEAR, -offsetDays)
+        return dateKeyOf(c)
+    }
+
+    private fun dateKeyOf(c: Calendar) =
+        c.get(Calendar.YEAR) * 10000 + (c.get(Calendar.MONTH) + 1) * 100 + c.get(Calendar.DAY_OF_MONTH)
+
+    private fun dayOfWeek(dateKey: Int): Int {
+        val c = Calendar.getInstance()
+        c.set(dateKey / 10000, (dateKey / 100) % 100 - 1, dateKey % 100)
+        val d = c.get(Calendar.DAY_OF_WEEK) // domingo = 1
+        return if (d == Calendar.SUNDAY) 7 else d - 1
+    }
+
+    fun dailyParams(dateKey: Int) = DailySky.params(dateKey, dayOfWeek(dateKey))
+
+    fun formatDate(dateKey: Int): String {
+        val months = listOf("enero", "febrero", "marzo", "abril", "mayo", "junio", "julio",
+            "agosto", "septiembre", "octubre", "noviembre", "diciembre")
+        return "${dateKey % 100} de ${months[(dateKey / 100) % 100 - 1]}"
+    }
+
+    // ---------------- Abrir partidas ----------------
+
+    fun openDaily(dateKey: Int = todayKey()) {
+        val key = "daily:$dateKey"
+        val existing = data.sessions[key]
+        if (existing != null) { startSession(key, existing); return }
+        val (n, d, seed) = dailyParams(dateKey)
+        generateAndStart(key) { Generator.generate(n, d, seed) }
+    }
+
+    fun openFree(n: Int, d: Difficulty) {
+        generateAndStart("free") {
+            // Ningún cielo se repite, ni girado ni en espejo (ficha v2.2, punto 14).
+            var p = Generator.generate(n, d, Random.nextInt(ChallengeCode.SEED_MASK))
+            var tries = 0
+            while (BoardKey.canonical(p.n, p.regions) in data.history && tries++ < 20) {
+                p = Generator.generate(n, d, Random.nextInt(ChallengeCode.SEED_MASK))
+            }
+            p
+        }
+    }
+
+    /** @return false si el código no es válido. */
+    fun openChallenge(code: String): Boolean {
+        val dec = ChallengeCode.decode(code) ?: return false
+        generateAndStart("challenge") { Generator.generate(dec.n, dec.difficulty, dec.seed) }
+        return true
+    }
+
+    fun continueActive() {
+        val key = sessionKey ?: return
+        val s = session ?: return
+        startSession(key, s)
+    }
+
+    private fun generateAndStart(key: String, gen: () -> com.tuestudio.constelia.core.Puzzle) {
+        if (loading) return
+        loading = true
+        viewModelScope.launch {
+            val puzzle = withContext(Dispatchers.Default) { gen() }
+            loading = false
+            startSession(key, GameSession(puzzle))
+        }
+    }
+
+    private fun startSession(key: String, s: GameSession) {
+        data.sessions[key] = s
+        data.activeKey = key
+        session = s
+        sessionKey = key
+        selectedCell = -1
+        clearTransient()
+        boardVersion++
+        screen = if (s.solved) Screen.REVEAL else Screen.GAME
+        revealReady = true
+        persist()
+        startTicker()
+    }
+
+    fun goHome() {
+        persist()
+        screen = Screen.HOME
+        dataVersion++
+    }
+
+    // ---------------- Cronómetro ----------------
+
+    fun onResume() { running = true; startTicker() }
+
+    fun onPause() {
+        running = false
+        // Guardado inmediato al salir de la app (llamada, mensaje, etc.).
+        store.saveNow(data)
+    }
+
+    private fun startTicker() {
+        if (tickJob?.isActive == true) return
+        tickJob = viewModelScope.launch {
+            var last = SystemClock.elapsedRealtime()
+            var sinceSave = 0L
+            while (isActive) {
+                delay(1000)
+                val now = SystemClock.elapsedRealtime()
+                val s = session
+                if (running && screen == Screen.GAME && s != null && !s.solved) {
+                    val dt = (now - last).coerceIn(0, 2000)
+                    s.elapsedMs += dt
+                    sinceSave += dt
+                    if (sinceSave >= 10_000) { persist(); sinceSave = 0 }
+                }
+                last = now
+            }
+        }
+    }
+
+    // ---------------- Toques ----------------
+
+    fun onCellTap(i: Int, longPress: Boolean) {
+        val s = session ?: return
+        selectedCell = i
+        val changed = s.tap(i, mode, data.settings.autoX, data.settings.starByLongPress, longPress)
+        if (changed) afterChange() else boardVersion++
+    }
+
+    fun onDragStart(i: Int) { session?.dragStart(i); selectedCell = i; boardVersion++ }
+    fun onDragOver(i: Int) { session?.dragOver(i); boardVersion++ }
+    fun onDragEnd() { if (session?.dragEnd() == true) afterChange() }
+
+    fun undo() { if (session?.undo() == true) afterChange() }
+    fun redo() { if (session?.redo() == true) afterChange() }
+    fun clearX() { if (session?.clearAllX() == true) afterChange() }
+    fun clearPencil() { if (session?.clearPencil() == true) afterChange() }
+
+    private fun clearTransient() {
+        errorCell = -1
+        verifyArmed = false
+        hintState = null
+        offerRewardedHint = false
+    }
+
+    private fun afterChange() {
+        clearTransient()
+        message = null
+        boardVersion++
+        val s = session ?: return
+        if (s.checkSolved()) onSolved(s)
+        persist()
+    }
+
+    fun persist() = store.save(data)
+
+    // ---------------- Verificar ----------------
+
+    /** Primer toque: cuántos errores. Segundo toque: señala la celda. */
+    fun verify() {
+        val s = session ?: return
+        val report = Verifier.check(s)
+        if (report.ok) {
+            message = "Todo correcto hasta ahora ✦"
+            verifyArmed = false
+            errorCell = -1
+        } else if (!verifyArmed) {
+            val k = report.errors.size
+            message = if (k == 1) "Hay 1 marca que no encaja. Toca Verificar otra vez para verla."
+            else "Hay $k marcas que no encajan. Toca Verificar otra vez para ver una."
+            verifyArmed = true
+        } else {
+            errorCell = report.errors.first()
+            message = "Esta marca no encaja con el cielo."
+        }
+        boardVersion++
+    }
+
+    // ---------------- Pistas graduales ----------------
+
+    /** El jugador pide una pista (nunca se muestran solas). */
+    fun requestHint() {
+        val s = session ?: return
+        val current = hintState
+        if (current != null && current.level < 3) {
+            hintState = HintState(current.hint, current.level + 1)
+            boardVersion++
+            return
+        }
+        val freeHint = s.hintsUsed == 0 || !AdPolicy.adsAllowed(data.totalSolved)
+        if (freeHint) giveNewHint() else offerRewardedHint = true
+    }
+
+    fun giveNewHint() {
+        val s = session ?: return
+        offerRewardedHint = false
+        val h = HintEngine.hint(s) ?: return
+        s.hintsUsed++
+        hintState = HintState(h, 1)
+        boardVersion++
+        persist()
+    }
+
+    fun dismissHint() { hintState = null; boardVersion++ }
+
+    /**
+     * Recompensa garantizada (sección 6.1): si el vídeo no carga o falla, se
+     * concede igual una vez al día por tipo de recompensa.
+     * @return true si se concede por nuestra cuenta.
+     */
+    fun tryFallbackReward(type: String): Boolean {
+        val today = todayKey()
+        if (data.rewardFallbackDay[type] == today) return false
+        data.rewardFallbackDay[type] = today
+        persist()
+        return true
+    }
+
+    fun grantClearSky(ms: Long) {
+        val now = System.currentTimeMillis()
+        data.clearSkyUntil = maxOf(data.clearSkyUntil, now) + ms
+        dataVersion++
+        persist()
+    }
+
+    // ---------------- Cielo resuelto ----------------
+
+    private fun onSolved(s: GameSession) {
+        hintState = null
+        data.totalSolved++
+        // Los cielos gratis no cuentan para el intervalo: el primer intersticial
+        // posible llega 3 cielos DESPUÉS de los 5 primeros.
+        if (data.totalSolved > AdPolicy.FREE_SKIES) data.solvedSinceLastAd++
+        val key = sessionKey ?: ""
+        data.history += BoardKey.canonical(s.n, s.puzzle.regions)
+        val best = data.bestTimes[s.n]
+        if (best == null || s.elapsedMs < best) data.bestTimes[s.n] = s.elapsedMs
+        lastSolveWasDaily = false
+        if (key.startsWith("daily:")) {
+            val dk = key.removePrefix("daily:").toInt()
+            data.dailySolved += dk
+            if (dk == todayKey()) {
+                lastSolveWasDaily = true
+                // La racha se calcula por fechas locales: un cierre o un anuncio colgado no la rompe.
+                data.streak = when (data.lastDailySolved) {
+                    todayKey() -> data.streak
+                    todayKey(1) -> data.streak + 1
+                    else -> 1
+                }
+                data.lastDailySolved = dk
+                data.bestStreak = maxOf(data.bestStreak, data.streak)
+                // Cielo del día sin pistas = 30 min de "Cielo despejado".
+                if (s.hintsUsed == 0) grantClearSky(AdPolicy.CLEAR_SKY_DAILY_NO_HINTS_MS)
+            }
+        }
+        // Guardar TODO antes de cualquier anuncio (contrato, punto 7).
+        store.saveNow(data)
+        dataVersion++
+        revealReady = false
+        solveFlowPending = true
+        solvedEvent++
+    }
+
+    /** Evita repetir el flujo (y el anuncio) si la pantalla se recrea, por ejemplo al girar. */
+    private var solveFlowPending = false
+    fun consumeSolveFlow(): Boolean {
+        val p = solveFlowPending
+        solveFlowPending = false
+        return p
+    }
+
+    /** ¿Toca intersticial según el contrato? */
+    fun interstitialAllowedNow(): Boolean = AdPolicy.canShowInterstitial(
+        totalSolved = data.totalSolved,
+        solvedSinceLastAd = data.solvedSinceLastAd,
+        lastInterstitialAtMs = data.lastInterstitialAt,
+        nowMs = System.currentTimeMillis(),
+        clearSkyUntilMs = data.clearSkyUntil,
+    )
+
+    fun onInterstitialFinished(impression: Boolean) {
+        // Solo cuenta como "anuncio visto" si hubo impresión real.
+        if (impression) {
+            data.solvedSinceLastAd = 0
+            data.lastInterstitialAt = System.currentTimeMillis()
+            persist()
+        }
+        revealReady = true
+    }
+
+    fun showReveal() { screen = Screen.REVEAL }
+
+    fun nextAfterReveal() {
+        val s = session
+        if (sessionKey == "free" && s != null) openFree(s.n, s.puzzle.difficulty) else goHome()
+    }
+
+    // ---------------- Ajustes ----------------
+
+    fun updateSettings(block: (com.tuestudio.constelia.data.Settings) -> Unit) {
+        block(data.settings)
+        dataVersion++
+        boardVersion++
+        persist()
+    }
+
+    fun formatTime(ms: Long): String {
+        val t = ms / 1000
+        return "%02d:%02d".format(t / 60, t % 60)
+    }
+
+    fun shareText(): String {
+        val s = session ?: return ""
+        val p = s.puzzle
+        val what = when {
+            sessionKey?.startsWith("daily:") == true ->
+                "Cielo del día · ${formatDate(sessionKey!!.removePrefix("daily:").toInt())}"
+            sessionKey == "challenge" -> "Reto"
+            else -> "Cielo libre"
+        }
+        val hints = if (s.hintsUsed == 0) "sin pistas ✨" else "${s.hintsUsed} pista(s)"
+        val stars = "✦".repeat(p.n)
+        return "Constelia · $what\n${p.n}×${p.n} ${p.difficulty.label} · ${formatTime(s.elapsedMs)} · $hints\n$stars\n" +
+            "¿Te atreves? Código de reto: ${p.code}"
+    }
+}
