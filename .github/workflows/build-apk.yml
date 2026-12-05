@@ -1,14 +1,19 @@
 # Compila el APK de prueba (debug) gratis en GitHub cada vez que subes cambios,
 # o a mano desde la pestaña Actions -> "Compilar APK" -> Run workflow.
-# El APK queda en la ejecución, sección "Artifacts" -> constelia-debug-apk.
+# El APK queda en la rama "apk" como constelia-vX.Y.Z.apk.
 name: Compilar APK
 
 on:
   push:
+    branches: [main]
   workflow_dispatch:
 
 permissions:
   contents: write
+
+concurrency:
+  group: compilar-apk
+  cancel-in-progress: false
 
 jobs:
   build:
@@ -24,18 +29,29 @@ jobs:
           SDKM=$(ls -d "$ANDROID_HOME"/cmdline-tools/*/bin | sort -V | tail -1)/sdkmanager
           yes | "$SDKM" --licenses > /dev/null || true
       - uses: gradle/actions/setup-gradle@v4
+      - name: Leer la versión
+        run: echo "VN=$(grep -oP 'versionName = "\K[^"]+' app/build.gradle.kts)" >> "$GITHUB_ENV"
       - name: Pruebas de la lógica
         run: ./gradlew testDebugUnitTest
       - name: Compilar APK debug
         run: ./gradlew assembleDebug
-      # Prueba de humo: instala el APK en un emulador, lo abre como un jugador
-      # nuevo y falla si la app se cierra sola.
+      - name: Bajar el APK publicado anterior (para probar que actualiza encima)
+        run: |
+          if git fetch --depth=1 origin apk 2>/dev/null; then
+            git show FETCH_HEAD:constelia-latest.apk > /tmp/prev.apk 2>/dev/null \
+              || git show FETCH_HEAD:constelia-debug.apk > /tmp/prev.apk 2>/dev/null \
+              || rm -f /tmp/prev.apk
+          fi
+          ls -la /tmp/prev.apk 2>/dev/null || echo "No hay APK anterior"
       - name: Activar KVM para el emulador
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
-      - name: Abrir la app en un emulador
+      # Prueba en un teléfono virtual:
+      #  1) instala la versión publicada anterior y ENCIMA la nueva (falla si no actualiza);
+      #  2) borra datos y abre la app como jugador nuevo (falla si se cierra sola).
+      - name: Probar en un emulador
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 34
@@ -43,7 +59,10 @@ jobs:
           target: google_apis
           disable-animations: true
           script: |
-            adb install -r app/build/outputs/apk/debug/app-debug.apk
+            if [ -s /tmp/prev.apk ]; then adb install /tmp/prev.apk && echo "Instalada la versión anterior"; fi
+            adb install -r app/build/outputs/apk/debug/app-debug.apk || (echo "EL APK NUEVO NO SE INSTALA ENCIMA DEL ANTERIOR" && exit 1)
+            adb shell dumpsys package com.tuestudio.constelia | grep -E "versionCode|versionName"
+            adb shell pm clear com.tuestudio.constelia
             adb logcat -c
             adb shell am start -W -n com.tuestudio.constelia/.MainActivity
             sleep 20
@@ -53,16 +72,17 @@ jobs:
             test ! -s crash.txt || (echo "HUBO UN CIERRE INESPERADO" && exit 1)
       - uses: actions/upload-artifact@v4
         with:
-          name: constelia-debug-apk
+          name: constelia-v${{ env.VN }}-apk
           path: app/build/outputs/apk/debug/*.apk
       - name: Publicar el APK en la rama "apk" (descarga directa desde GitHub)
-        if: github.ref == 'refs/heads/main'
         run: |
-          mkdir /tmp/out && cp app/build/outputs/apk/debug/app-debug.apk /tmp/out/constelia-debug.apk
+          mkdir /tmp/out
+          cp app/build/outputs/apk/debug/app-debug.apk "/tmp/out/constelia-v${VN}.apk"
+          cp app/build/outputs/apk/debug/app-debug.apk /tmp/out/constelia-latest.apk
           cd /tmp/out
           git init -q -b apk
           git config user.name "github-actions"
           git config user.email "github-actions@users.noreply.github.com"
-          git add constelia-debug.apk
-          git commit -qm "APK debug de ${GITHUB_SHA::7}"
+          git add .
+          git commit -qm "constelia-v${VN} (${GITHUB_SHA::7}, build ${GITHUB_RUN_NUMBER})"
           git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}" apk

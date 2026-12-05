@@ -229,6 +229,7 @@ fun HomeScreen(vm: GameViewModel, ads: AdService) {
         Spacer(Modifier.height(20.dp))
         Text("Sin vidas · Funciona sin internet · Garantía de lógica", color = Night.Mist, fontSize = 12.sp, textAlign = TextAlign.Center)
         Text("Cielos resueltos: ${d.totalSolved}", color = Night.Mist, fontSize = 12.sp)
+        Text("Versión ${com.tuestudio.constelia.BuildConfig.VERSION_NAME}", color = Night.Mist, fontSize = 12.sp)
     }
 
     info?.let { msg ->

@@ -1,4 +1,11 @@
-# Constelia: Puzle de Estrellas · v0.2.0
+# Constelia: Puzle de Estrellas · v0.2.2
+
+**Novedades de la v0.2.2:**
+- Cada entrega lleva la versión en el nombre: `constelia-vX.Y.Z.apk`, `constelia-vX.Y.Z.zip` y `LEEME-vX.Y.Z.md`. La versión también se ve al pie de la portada.
+- GitHub ahora comprueba en un teléfono virtual que el APK nuevo **se instala encima** del anterior y que la app abre sin cerrarse.
+- Si vienes de la 0.2.0 o de una versión anterior, desinstálala una última vez (tenía otra firma). Desde la 0.2.2, cada APK se instala encima.
+
+**Novedades de la v0.2.0:**
 
 **Novedades de la v0.2.0 (para que el juego se entienda):**
 - **Tutorial obligatorio la primera vez:** 7 pantallas con dibujos que enseñan una regla a la vez, y después un **cielo 5×5 guiado paso a paso** (el juego te dice dónde va cada estrella y por qué).
