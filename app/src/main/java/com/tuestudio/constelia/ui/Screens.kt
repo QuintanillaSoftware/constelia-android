@@ -20,6 +20,10 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -287,10 +291,15 @@ fun GameScreen(vm: GameViewModel, ads: AdService) {
     LaunchedEffect(s) { while (true) { timeText = vm.formatTime(s.elapsedMs); delay(500) } }
     val hint = vm.hintState
 
-    Column(Modifier.fillMaxSize().systemBarsPadding().padding(horizontal = 14.dp, vertical = 8.dp)) {
+    BoxWithConstraints(Modifier.fillMaxSize().systemBarsPadding()) {
+    // El tablero manda: el panel de abajo nunca ocupa más del 42 % de la pantalla
+    // (si no cabe, se desliza), así la letra grande no achica el tablero.
+    val panelMax = maxHeight * 0.42f
+    Column(Modifier.fillMaxSize().padding(horizontal = 14.dp, vertical = 8.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             TextButton(onClick = { vm.goHome() }) { Text("‹", fontSize = 26.sp, color = Night.Text) }
-            Text(title, fontFamily = Serif, letterSpacing = 2.sp, fontSize = 20.sp, maxLines = 1, color = Night.Text, modifier = Modifier.weight(1f))
+            Text(title, fontFamily = Serif, letterSpacing = 1.sp, fontSize = 19.sp, maxLines = 1, softWrap = false,
+                overflow = TextOverflow.Ellipsis, color = Night.Text, modifier = Modifier.weight(1f))
             if (!vm.data.settings.zen) Text("⏱ $timeText", color = Night.Gold, fontSize = 20.sp)
             TextButton(onClick = { vm.openHowTo() }) { Text("?", fontSize = 20.sp, color = Night.Gold) }
         }
@@ -300,10 +309,10 @@ fun GameScreen(vm: GameViewModel, ads: AdService) {
             if (key.startsWith("daily:")) append(" · racha ${vm.data.streak} ✦")
             val rec = vm.data.bestTimes[s.n]
             if (!vm.data.settings.zen) {
-                if (rec != null) append(" · récord ${vm.formatTime(rec)}") else append(" · ¡hazlo lo más rápido posible!")
+                if (rec != null) append(" · récord ${vm.formatTime(rec)}") else append(" · ¡lo más rápido posible!")
             }
         }
-        Text(sub, color = Night.Mist, fontSize = 16.sp, modifier = Modifier.padding(start = 12.dp))
+        Text(sub, color = Night.Mist, fontSize = 16.sp, maxLines = 2, modifier = Modifier.padding(start = 12.dp))
 
         Box(Modifier.weight(1f).fillMaxWidth().padding(vertical = 8.dp), contentAlignment = Alignment.Center) {
             Board(
@@ -321,6 +330,7 @@ fun GameScreen(vm: GameViewModel, ads: AdService) {
             )
         }
 
+        Column(Modifier.fillMaxWidth().heightIn(max = panelMax).verticalScroll(rememberScrollState())) {
         if (hint != null) {
             Surface(color = Night.Surface, shape = RoundedCornerShape(12.dp), modifier = Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(12.dp)) {
@@ -359,10 +369,10 @@ fun GameScreen(vm: GameViewModel, ads: AdService) {
         Spacer(Modifier.height(8.dp))
 
         // Selector de modo explícito (ficha v2.1): evita marcar una cosa por otra.
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally)) {
-            Chip("✦ Estrella", vm.mode == InputMode.STAR) { vm.mode = InputMode.STAR }
-            Chip("✕ Marca X", vm.mode == InputMode.X) { vm.mode = InputMode.X }
-            Chip("✎ Nota", vm.mode == InputMode.PENCIL) { vm.mode = InputMode.PENCIL }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            ModeButton("✦ Estrella", vm.mode == InputMode.STAR, Modifier.weight(1.1f)) { vm.mode = InputMode.STAR }
+            ModeButton("✕ Marca X", vm.mode == InputMode.X, Modifier.weight(1.1f)) { vm.mode = InputMode.X }
+            ModeButton("✎ Nota", vm.mode == InputMode.PENCIL, Modifier.weight(0.9f)) { vm.mode = InputMode.PENCIL }
         }
         Text(
             when (vm.mode) {
@@ -385,9 +395,11 @@ fun GameScreen(vm: GameViewModel, ads: AdService) {
             TextButton(onClick = { vm.clearPencil() }) { Text("Borrar notas", color = Night.Mist, fontSize = 16.sp) }
         }
         Text(
-            "Sin anuncios en esta pantalla · tu progreso se guarda en cada toque",
-            color = Night.Mist.copy(alpha = 0.7f), fontSize = 14.sp, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth(),
+            "Sin anuncios aquí · se guarda en cada toque",
+            color = Night.Mist, fontSize = 14.sp, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth(),
         )
+        }
+    }
     }
 
     if (vm.offerRewardedHint) {
@@ -689,6 +701,25 @@ private fun Chip(text: String, selected: Boolean, onClick: () -> Unit) {
             selectedContainerColor = Night.Gold, selectedLabelColor = Night.BgBottom, labelColor = Night.Text,
         ),
     )
+}
+
+/** Botón de modo (Estrella / Marca X / Nota): se reparten el ancho y el texto nunca se parte. */
+@Composable
+private fun ModeButton(text: String, selected: Boolean, modifier: Modifier, onClick: () -> Unit) {
+    Box(
+        modifier
+            .height(46.dp)
+            .background(if (selected) Night.Gold else Night.Surface.copy(alpha = 0.8f), RoundedCornerShape(12.dp))
+            .border(1.dp, if (selected) Night.Gold else Night.Mist.copy(alpha = 0.6f), RoundedCornerShape(12.dp))
+            .clickable(onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            text, color = if (selected) Night.BgBottom else Night.Text, fontSize = 17.sp,
+            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+            maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis,
+        )
+    }
 }
 
 @Composable
