@@ -140,7 +140,8 @@ fun RulesPager(onFinish: () -> Unit, finishLabel: String, onSkip: (() -> Unit)? 
     LaunchedEffect(page) {
         when {
             p.move != null -> while (true) {
-                delay(((WRONG_S + MOVE_S) * 1000).toLong()); SoundPlayer.chime(7, 0.28)
+                delay(150); SoundPlayer.error() // "así no": suena el error
+                delay(((WRONG_S + MOVE_S) * 1000).toLong() - 150); SoundPlayer.chime(7, 0.28) // "así sí"
                 delay(((CYCLE_S - WRONG_S - MOVE_S) * 1000).toLong())
             }
             p.timer -> while (true) {

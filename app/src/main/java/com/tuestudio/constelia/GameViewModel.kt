@@ -20,6 +20,7 @@ import com.tuestudio.constelia.core.Generator
 import com.tuestudio.constelia.core.HintEngine
 import com.tuestudio.constelia.core.InputMode
 import com.tuestudio.constelia.core.LogicSolver
+import com.tuestudio.constelia.core.Rules
 import com.tuestudio.constelia.core.Verifier
 import com.tuestudio.constelia.data.AppData
 import com.tuestudio.constelia.data.SaveStore
@@ -369,8 +370,14 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
         val wasStar = s.cells[i] == Cell.STAR
         val changed = s.tap(i, mode, data.settings.autoX, data.settings.starByLongPress, longPress)
         if (changed && !wasStar && s.cells[i] == Cell.STAR) {
-            // Cada estrella colocada suena como una campanita (nota según cuántas van).
-            SoundPlayer.chime((s.stars().count { it } - 1).coerceIn(0, 9), 0.22)
+            val stars = s.stars()
+            if (i in Rules.conflicts(s.n, s.puzzle.regions, stars)) {
+                // Estrella en un lugar donde no puede ir (queda roja): sonido de error.
+                SoundPlayer.error()
+            } else {
+                // Estrella bien puesta: campanita (nota según cuántas van).
+                SoundPlayer.chime((stars.count { it } - 1).coerceIn(0, 9), 0.22)
+            }
         }
         if (changed) afterChange() else boardVersion++
     }

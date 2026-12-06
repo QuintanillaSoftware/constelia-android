@@ -1,4 +1,8 @@
-# Constelia: Puzle de Estrellas · v0.4.0
+# Constelia: Puzle de Estrellas · v0.4.1
+
+**Novedades de la v0.4.1:**
+- **Sonido de error:** si pones una estrella donde no puede ir (queda en rojo), ya no suena la campanita: suena un zumbido grave que cae, como una estrella que se apaga. La campanita queda solo para las estrellas bien puestas.
+- En el tutorial, el "✗ Así no" también suena con el error y el "✓ Así sí" con la campanita.
 
 **Novedades de la v0.4.0 (más movimiento y sonido):**
 - **Cielo vivo en todas las pantallas:** tres capas de estrellas que se desplazan a distinta velocidad (sensación de profundidad), nebulosas que respiran, la Vía Láctea que ondula, constelaciones tenues que cruzan el cielo girando despacio y estrellas fugaces cada pocos segundos. En el tablero y en la constelación final el cielo va más tranquilo para no distraer. El título "CONSTELIA" tiene un brillo que lo recorre.

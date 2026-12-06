@@ -22,12 +22,14 @@ object SoundPlayer {
     private val lock = Object()
     private val cache = HashMap<Int, FloatArray>()
     private val activationSound: FloatArray by lazy { Synth.activation() }
+    private val errorSound: FloatArray by lazy { Synth.error() }
 
     /** Prepara los sonidos en segundo plano para que el primero no tarde. */
     fun warmUp() {
         Thread({
             runCatching {
                 activationSound
+                errorSound
                 for (s in 0..9) chime(s, 0.45, -1)
             }
         }, "constelia-audio-warmup").apply { isDaemon = true; start() }
@@ -46,6 +48,12 @@ object SoundPlayer {
             cache.getOrPut(key) { Synth.chime(Synth.pentatonic(step), 1.6, volume) }
         }
         if (delayMs >= 0) add(data, delayMs)
+    }
+
+    /** Sonido de error: la estrella quedó en un lugar donde no puede ir. */
+    fun error() {
+        if (!enabled) return
+        add(errorSound, 0)
     }
 
     /** Sonido de "activación": las estrellas despiertan. */

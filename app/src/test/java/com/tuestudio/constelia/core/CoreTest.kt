@@ -165,7 +165,7 @@ class ShareTest {
 class SynthTest {
     @org.junit.Test
     fun soundsAreAudibleAndDoNotClip() {
-        val sounds = listOf(Synth.chime(440.0), Synth.activation(), Synth.Ambient(3).render(Synth.SR * 6))
+        val sounds = listOf(Synth.chime(440.0), Synth.activation(), Synth.error(), Synth.Ambient(3).render(Synth.SR * 6))
         for (s in sounds) {
             val peak = s.maxOf { kotlin.math.abs(it) }
             org.junit.Assert.assertTrue("pico=$peak", peak in 0.05f..0.96f)
