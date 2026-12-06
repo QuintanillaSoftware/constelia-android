@@ -170,7 +170,7 @@ fun HomeScreen(vm: GameViewModel, ads: AdService) {
             val todaySize = d.sessions["daily:$today"]?.n ?: if (newbie) 6 else dn
             val todayDiff = d.sessions["daily:$today"]?.puzzle?.difficulty ?: if (newbie) Difficulty.FACIL else dd
             Text("${vm.formatDate(today)} · ${todaySize}×${todaySize} · ${todayDiff.label}", color = Night.Mist)
-            Text("Racha diaria: ${d.streak} ✦   (mejor: ${d.bestStreak})", color = Night.Text)
+            Text("Racha diaria: ${d.streak} ✦ · mejor: ${d.bestStreak}", color = Night.Text)
             Text("La racha sube al resolver el Cielo del día en días seguidos. Los cielos libres suman a tus cielos resueltos y a tus récords.",
                 color = Night.Mist, fontSize = 15.sp)
             Spacer(Modifier.height(10.dp))

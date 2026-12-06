@@ -2,6 +2,7 @@
 # Recorre la app en el emulador y saca capturas de pantalla (para revisar el diseño).
 # Nunca hace fallar la compilación: si algo no se encuentra, sigue.
 mkdir -p capturas
+read W H < <(adb shell wm size | grep -o '[0-9]*x[0-9]*' | tail -1 | tr 'x' ' ')
 shot() { sleep 2; adb exec-out screencap -p > "capturas/$1.png"; echo "captura $1"; }
 tap_text() {
   for intento in 1 2 3; do
@@ -13,7 +14,7 @@ tap_text() {
       adb shell input tap $(( ($1 + $3) / 2 )) $(( ($2 + $4) / 2 ))
       return 0
     fi
-    adb shell input swipe 500 1600 500 800 300
+    adb shell input swipe $((W/2)) $((H*75/100)) $((W/2)) $((H*40/100)) 300
     sleep 1
   done
   echo "no encontré: $1"
@@ -30,10 +31,9 @@ shot 03-tutorial-regla1
 tap_text "‹ Atrás" || true
 tap_text "Ya sé jugar" || true
 shot 04-inicio
-tap_text "Nuevo cielo" || true
+tap_text "Jugar" || true
 sleep 4
 shot 05-juego
-read W H < <(adb shell wm size | grep -o '[0-9]*x[0-9]*' | tail -1 | tr 'x' ' ')
 tap_text "✕ Marca X" || true
 adb shell input tap $((W*20/100)) $((H*25/100))
 adb shell input tap $((W*40/100)) $((H*25/100))
