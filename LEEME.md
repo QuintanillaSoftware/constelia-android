@@ -1,4 +1,10 @@
-# Constelia: Puzle de Estrellas · v0.5.1
+# Constelia: Puzle de Estrellas · v0.5.2
+
+**Novedades de la v0.5.2 (botones que caben y se tocan fácil):**
+- **Accesos rápidos en cuadrícula 2×2** (Cómo se juega, Mejores tiempos, Archivo y Ajustes): botones grandes del mismo tamaño, con ícono. Están arriba de la portada y también al final, así no hay que volver a subir. Antes el tercer botón ("Ajustes") quedaba aplastado con una letra por línea.
+- **Áreas de toque más grandes:** los botones principales miden al menos 54 dp de alto; en el juego, todo el bloque de Deshacer / Rehacer / Pista / Verificar (círculo y nombre) responde al toque, y "Borrar mis X" / "Borrar notas" ocupan media fila cada uno.
+- Al final de la portada hay aire extra para que lo último no quede pegado al borde.
+- En la constelación final, "Compartir / Retar" y "Siguiente cielo" tienen el mismo ancho y no se aplastan.
 
 **Novedades de la v0.5.1 (textos más grandes y legibles):**
 - **Fuentes nuevas incluidas en la app** (licencia libre SIL OFL, archivos en `app/src/main/res/font`, licencias en `assets/`):

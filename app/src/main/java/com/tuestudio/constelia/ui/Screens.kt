@@ -60,6 +60,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
@@ -166,7 +167,7 @@ fun HomeScreen(vm: GameViewModel, ads: AdService) {
             StatBox(d.bestTimes.values.minOrNull()?.let { vm.formatTime(it) } ?: "—", "mejor tiempo", Modifier.weight(1f).fillMaxHeight())
         }
         Spacer(Modifier.height(12.dp))
-        OutlinedButton(onClick = { vm.openHowTo() }) { Text("¿Cómo se juega?", color = Night.Gold) }
+        QuickLinks(vm)
         Spacer(Modifier.height(16.dp))
 
         Card {
@@ -186,7 +187,7 @@ fun HomeScreen(vm: GameViewModel, ads: AdService) {
         val active = vm.session
         if (active != null && !active.solved && vm.sessionKey?.startsWith("daily:") == false) {
             Spacer(Modifier.height(12.dp))
-            OutlinedButton(onClick = { vm.continueActive() }, modifier = Modifier.fillMaxWidth()) {
+            OutlinedButton(onClick = { vm.continueActive() }, modifier = Modifier.fillMaxWidth().heightIn(min = 54.dp)) {
                 Text("Continuar ${if (vm.sessionKey == "free") "cielo libre" else "reto"} (${active.n}×${active.n})", color = Night.Text)
             }
         }
@@ -245,20 +246,18 @@ fun HomeScreen(vm: GameViewModel, ads: AdService) {
                                 } else info = "Ahora no hay vídeo disponible. Inténtalo más tarde."
                         }
                     }
-                }, modifier = Modifier.fillMaxWidth()) { Text("Ver vídeo opcional: 1 h sin anuncios", color = Night.Text) }
+                }, modifier = Modifier.fillMaxWidth()) { Text("Ver vídeo opcional: 1 h sin anuncios", color = Night.Text, textAlign = TextAlign.Center) }
             }
         }
 
         Spacer(Modifier.height(16.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            OutlinedButton(onClick = { vm.screen = Screen.RECORDS }) { Text("Mejores tiempos", color = Night.Text) }
-            OutlinedButton(onClick = { vm.screen = Screen.ARCHIVE }) { Text("Archivo", color = Night.Text) }
-            OutlinedButton(onClick = { vm.screen = Screen.SETTINGS }) { Text("Ajustes", color = Night.Text) }
-        }
+        // Los mismos accesos también al final, para no tener que volver arriba.
+        QuickLinks(vm)
         Spacer(Modifier.height(20.dp))
         Text("Sin vidas · Funciona sin internet · Garantía de lógica", color = Night.Mist, fontSize = 15.sp, textAlign = TextAlign.Center)
         Text("Cielos resueltos: ${d.totalSolved}", color = Night.Mist, fontSize = 15.sp)
         Text("Versión ${com.tuestudio.constelia.BuildConfig.VERSION_NAME}", color = Night.Mist, fontSize = 15.sp)
+        Spacer(Modifier.height(32.dp)) // aire al final: lo último no queda pegado al borde
     }
 
     info?.let { msg ->
@@ -384,15 +383,15 @@ fun GameScreen(vm: GameViewModel, ads: AdService) {
             color = Night.Text, fontSize = 15.sp, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth(),
         )
         Spacer(Modifier.height(6.dp))
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
-            RoundTool("↶", "Deshacer", s.canUndo()) { vm.undo() }
-            RoundTool("↷", "Rehacer", s.canRedo()) { vm.redo() }
-            RoundTool("?", "Pista") { vm.message = null; vm.requestHint() }
-            RoundTool("✓", "Verificar") { vm.verify() }
+        Row(Modifier.fillMaxWidth()) {
+            RoundTool("↶", "Deshacer", s.canUndo(), Modifier.weight(1f)) { vm.undo() }
+            RoundTool("↷", "Rehacer", s.canRedo(), Modifier.weight(1f)) { vm.redo() }
+            RoundTool("?", "Pista", modifier = Modifier.weight(1f)) { vm.message = null; vm.requestHint() }
+            RoundTool("✓", "Verificar", modifier = Modifier.weight(1f)) { vm.verify() }
         }
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
-            TextButton(onClick = { vm.clearX() }) { Text("Borrar mis X", color = Night.Mist, fontSize = 16.sp) }
-            TextButton(onClick = { vm.clearPencil() }) { Text("Borrar notas", color = Night.Mist, fontSize = 16.sp) }
+        Row(Modifier.fillMaxWidth()) {
+            TextButton(onClick = { vm.clearX() }, modifier = Modifier.weight(1f).heightIn(min = 48.dp)) { Text("Borrar mis X", color = Night.Mist, fontSize = 16.sp, maxLines = 1) }
+            TextButton(onClick = { vm.clearPencil() }, modifier = Modifier.weight(1f).heightIn(min = 48.dp)) { Text("Borrar notas", color = Night.Mist, fontSize = 16.sp, maxLines = 1) }
         }
         Text(
             "Sin anuncios aquí · se guarda en cada toque",
@@ -544,12 +543,13 @@ fun RevealScreen(vm: GameViewModel) {
                 Text("Toca el cielo para saltar la animación", color = Night.Mist, fontSize = 15.sp)
             }
             Spacer(Modifier.weight(1f))
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            // Dos botones del mismo ancho: con letra grande ninguno se aplasta.
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 OutlinedButton(onClick = {
                     val send = Intent(Intent.ACTION_SEND).apply { type = "text/plain"; putExtra(Intent.EXTRA_TEXT, vm.shareText()) }
                     activity?.startActivity(Intent.createChooser(send, "Compartir o retar a un amigo"))
-                }) { Text("Compartir / Retar", color = Night.Text) }
-                GoldButton(if (vm.sessionKey == "free") "Siguiente cielo" else "Inicio", Modifier.width(160.dp)) { vm.nextAfterReveal() }
+                }, modifier = Modifier.weight(1f).heightIn(min = 54.dp)) { Text("Compartir / Retar", color = Night.Text, textAlign = TextAlign.Center) }
+                GoldButton(if (vm.sessionKey == "free") "Siguiente cielo" else "Inicio", Modifier.weight(1f)) { vm.nextAfterReveal() }
             }
         }
     }
@@ -688,9 +688,9 @@ private fun Card(content: @Composable () -> Unit) {
 @Composable
 private fun GoldButton(text: String, modifier: Modifier = Modifier.fillMaxWidth(), onClick: () -> Unit) {
     Button(
-        onClick = onClick, modifier = modifier,
+        onClick = onClick, modifier = modifier.heightIn(min = 54.dp),
         colors = ButtonDefaults.buttonColors(containerColor = Night.Gold, contentColor = Night.BgBottom),
-    ) { Text(text, fontWeight = FontWeight.SemiBold) }
+    ) { Text(text, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center) }
 }
 
 @Composable
@@ -701,6 +701,37 @@ private fun Chip(text: String, selected: Boolean, onClick: () -> Unit) {
             selectedContainerColor = Night.Gold, selectedLabelColor = Night.BgBottom, labelColor = Night.Text,
         ),
     )
+}
+
+/** Accesos rápidos en cuadrícula 2×2: botones grandes, del mismo tamaño, fáciles de tocar. */
+@Composable
+private fun QuickLinks(vm: GameViewModel) {
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            LinkTile("📖", "Cómo se juega", Modifier.weight(1f)) { vm.openHowTo() }
+            LinkTile("🏆", "Mejores tiempos", Modifier.weight(1f)) { vm.screen = Screen.RECORDS }
+        }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            LinkTile("🗓", "Archivo", Modifier.weight(1f)) { vm.screen = Screen.ARCHIVE }
+            LinkTile("⚙", "Ajustes", Modifier.weight(1f)) { vm.screen = Screen.SETTINGS }
+        }
+    }
+}
+
+@Composable
+private fun LinkTile(icon: String, label: String, modifier: Modifier, onClick: () -> Unit) {
+    Surface(
+        onClick = onClick, modifier = modifier.heightIn(min = 60.dp),
+        shape = RoundedCornerShape(14.dp), color = Night.Surface.copy(alpha = 0.85f),
+        border = androidx.compose.foundation.BorderStroke(1.dp, Night.Gold.copy(alpha = 0.55f)),
+    ) {
+        Row(Modifier.padding(horizontal = 10.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.Center) {
+            Text(icon, fontSize = 22.sp)
+            Spacer(Modifier.width(8.dp))
+            Text(label, color = Night.Text, fontSize = 17.sp, fontWeight = FontWeight.Medium, lineHeight = 20.sp, maxLines = 2)
+        }
+    }
 }
 
 /** Botón de modo (Estrella / Marca X / Nota): se reparten el ancho y el texto nunca se parte. */
@@ -723,13 +754,16 @@ private fun ModeButton(text: String, selected: Boolean, modifier: Modifier, onCl
 }
 
 @Composable
-private fun RoundTool(symbol: String, label: String, enabled: Boolean = true, onClick: () -> Unit) {
-    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        Box(
-            Modifier.size(50.dp).background(Night.Surface, CircleShape).clickable(enabled = enabled, onClick = onClick),
-            contentAlignment = Alignment.Center,
-        ) { Text(symbol, color = if (enabled) Night.Gold else Night.Mist.copy(alpha = 0.4f), fontSize = 24.sp, fontWeight = FontWeight.Bold) }
-        Text(label, color = Night.Text, fontSize = 15.sp)
+private fun RoundTool(symbol: String, label: String, enabled: Boolean = true, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    // Toda la columna (círculo + nombre) responde al toque: más fácil de acertar.
+    Column(
+        modifier.clip(RoundedCornerShape(14.dp)).clickable(enabled = enabled, onClick = onClick).padding(vertical = 4.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Box(Modifier.size(50.dp).background(Night.Surface, CircleShape), contentAlignment = Alignment.Center) {
+            Text(symbol, color = if (enabled) Night.Gold else Night.Mist.copy(alpha = 0.4f), fontSize = 24.sp, fontWeight = FontWeight.Bold)
+        }
+        Text(label, color = Night.Text, fontSize = 15.sp, maxLines = 1)
     }
 }
 

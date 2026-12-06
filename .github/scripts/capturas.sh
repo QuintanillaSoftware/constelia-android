@@ -31,6 +31,10 @@ shot 03-tutorial-regla1
 tap_text "‹ Atrás" || true
 tap_text "Ya sé jugar" || true
 shot 04-inicio
+for k in 1 2 3 4 5; do adb shell input swipe $((W/2)) $((H*80/100)) $((W/2)) $((H*25/100)) 250; sleep 0.5; done
+shot 04b-inicio-abajo
+tap_text "Ajustes" && shot 04c-ajustes && adb shell input keyevent 4 && sleep 1
+for k in 1 2 3 4 5 6; do adb shell input swipe $((W/2)) $((H*25/100)) $((W/2)) $((H*80/100)) 250; sleep 0.5; done
 tap_text "Jugar" || true
 sleep 4
 shot 05-juego
