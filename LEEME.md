@@ -6,7 +6,8 @@
   - **Cinzel** para los títulos: letras clásicas, como las de los mapas antiguos del cielo.
 - **Todo más grande:** los textos pequeños subieron entre 2 y 3 puntos (por ejemplo, de 12 a 15 y de 13 a 16). El texto normal pasa de 16 a 18 y los botones de 14 a 17.
 - **Más contraste:** el gris azulado de los textos secundarios ahora es mucho más claro.
-- En el juego se quitó la línea "¿Qué hace tu toque?" (los botones ya lo dicen) para que el tablero no se achique por los textos más grandes.
+- En el juego, el tablero conserva su tamaño: el panel de abajo ocupa como máximo el 42 % de la pantalla (en teléfonos muy pequeños se desliza). Los botones Estrella / Marca X / Nota se reparten el ancho y su texto ya no se parte. Se quitó la línea "¿Qué hace tu toque?" (los botones ya lo dicen).
+- En la portada, las tres cajas (cielos, racha y mejor tiempo) se reparten el ancho y no se desbordan con letra grande.
 - GitHub ahora recorre la app en el emulador y guarda capturas de pantalla en la rama `apk` (carpeta `capturas/`) para revisar el diseño en cada versión.
 
 **Novedades de la v0.5.0:**
