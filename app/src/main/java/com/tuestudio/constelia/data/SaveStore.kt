@@ -42,6 +42,8 @@ class AppData {
     var bestStreak = 0
     var lastDailySolved = 0 // AAAAMMDD
     val dailySolved = HashSet<Int>()
+    /** Culturas desbloqueadas en los Cielos ancestrales ("azteca", "egipcia"...). */
+    val unlockedCultures = LinkedHashSet<String>()
     val bestTimes = HashMap<Int, Long>() // tamaño -> ms
     val rewardFallbackDay = HashMap<String, Int>() // tipo de recompensa -> AAAAMMDD
     val history = LinkedHashSet<String>() // claves canónicas de cielos jugados
@@ -49,7 +51,7 @@ class AppData {
     var tutorialDone = false
     var playerName = ""
     val records = ArrayList<SolveRecord>()
-    /** Partidas en curso: "daily:20261205", "free", "challenge". */
+    /** Partidas en curso: "daily:20261205", "free", "challenge", "ancestral:azteca". */
     val sessions = HashMap<String, GameSession>()
     var activeKey: String? = null
 }
@@ -131,6 +133,7 @@ class SaveStore(context: Context) {
             }
         })
         put("dailySolved", JSONArray(d.dailySolved.toList()))
+        put("unlockedCultures", JSONArray(d.unlockedCultures.toList()))
         put("bestTimes", JSONObject().apply { d.bestTimes.forEach { (k, v) -> put(k.toString(), v) } })
         put("rewardFallbackDay", JSONObject().apply { d.rewardFallbackDay.forEach { (k, v) -> put(k, v) } })
         put("history", JSONArray(d.history.toList().takeLast(3000)))
@@ -167,6 +170,7 @@ class SaveStore(context: Context) {
             }
         }
         o.optJSONArray("dailySolved")?.let { a -> for (i in 0 until a.length()) d.dailySolved += a.getInt(i) }
+        o.optJSONArray("unlockedCultures")?.let { a -> for (i in 0 until a.length()) d.unlockedCultures += a.getString(i) }
         o.optJSONObject("bestTimes")?.let { b -> b.keys().forEach { k -> d.bestTimes[k.toInt()] = b.getLong(k) } }
         o.optJSONObject("rewardFallbackDay")?.let { b -> b.keys().forEach { k -> d.rewardFallbackDay[k] = b.getInt(k) } }
         o.optJSONArray("history")?.let { a -> for (i in 0 until a.length()) d.history += a.getString(i) }

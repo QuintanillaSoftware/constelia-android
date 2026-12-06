@@ -1,4 +1,19 @@
-# Constelia: Puzle de Estrellas · v0.5.2
+# Constelia: Puzle de Estrellas · v0.6.0
+
+**Novedades de la v0.6.0 (88 constelaciones y Cielos ancestrales):**
+- **Las 88 constelaciones oficiales de la Unión Astronómica Internacional.** Sus figuras salen de las posiciones reales de sus estrellas (líneas de d3-celestial, © Olaf Frohn, licencia BSD-3), con nombre en español, significado y un dato curioso. Al resolver, el juego elige una constelación con al menos tantas estrellas como el tablero, para que cada estrella vuele a la suya.
+- **Cielos ancestrales (nivel especial de bono).** Cada 4.º cielo libre se convierte en un nivel especial bajo el cielo de una cultura antigua. Antes de empezar aparece un aviso de **NIVEL ESPECIAL** con su emblema y su historia. El tablero cambia: marco decorado, colores y estrellas con la forma de esa cultura. Al resolverlo, la cultura queda **desbloqueada**.
+  - **Azteca:** Tianquiztli (el mercado, las Pléyades), Mamalhuaztli (los palos de fuego), Citlalcolotl (el alacrán) y Citlalxonecuilli (la estrella torcida). Estrellas como "ojos de estrella" de los códices; marco de greca escalonada.
+  - **Egipcia:** Sah (Orión, alma de Osiris), Sopdet (Sirio, Isis) y Meskhetyu (la pata del toro). Estrellas de cinco brazos como el jeroglífico sba.
+  - **Árabe:** Banāt Naʿsh (las hijas del féretro), Al-Thurayyā (las Pléyades), Al-ʿAqrab (el escorpión) y Al-Jabbār (el gigante). Estrellas de ocho puntas; emblema de astrolabio.
+  - **Hindú:** Saptarishi (los siete sabios), Krittika (las Pléyades) y Mriga (el ciervo). Estrellas de pétalos; emblema de loto.
+  - **Polinesia:** Ka Makau Nui o Māui (el anzuelo de Māui), Matariki (las Pléyades) y Nā Hiku (los Siete). Estrellas de brújula; canoa y rosa de estrellas; marco de dientes de tiburón.
+  - **Nórdica:** Karlavagnen (el carro) y Friggerock (la rueca de Frigg). Estrellas de seis brazos; barco vikingo.
+- **Colección "Cielos ancestrales"** en la portada: muestra las 6 culturas, cuáles tienes y cuáles faltan. Toca una desbloqueada para volver a jugarla viendo un **vídeo opcional** (en tus primeros 5 cielos no hay anuncios, así que es gratis). Si el vídeo falla, una vez al día va por nuestra cuenta.
+- El Cielo del día y los Retos nunca se vuelven bono, para que todos jueguen lo mismo.
+- **Enlaces compartidos** ahora guardan qué constelación es (también las de las culturas). Los enlaces viejos siguen abriendo su constelación. La página web (`web/index.html`) ya conoce las 107 figuras.
+- Los emblemas, marcos y estrellas de cada cultura están dibujados con código (`ui/Cultures.kt`), sin imágenes de terceros.
+- `tools/gen.py` regenera el catálogo (`ui/SkyData.kt` y `tools/sky.json`) a partir de los datos de d3-celestial.
 
 **Novedades de la v0.5.2 (botones que caben y se tocan fácil):**
 - **Accesos rápidos en cuadrícula 2×2** (Cómo se juega, Mejores tiempos, Archivo y Ajustes): botones grandes del mismo tamaño, con ícono. Están arriba de la portada y también al final, así no hay que volver a subir. Antes el tercer botón ("Ajustes") quedaba aplastado con una letra por línea.

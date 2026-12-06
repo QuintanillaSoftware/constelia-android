@@ -20,6 +20,7 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.unit.dp
 import com.tuestudio.constelia.core.Cell
@@ -46,8 +47,12 @@ fun Board(
     onDragOver: (Int) -> Unit,
     onDragEnd: () -> Unit,
     modifier: Modifier = Modifier,
+    /** Tema de una cultura (Cielo ancestral): marco, colores y forma de estrella propios. */
+    theme: CultureTheme? = null,
 ) {
     val n = session.n
+    // Con tema de cultura se deja un marco decorado alrededor del tablero.
+    val insetFrac = if (theme != null) 0.055f else 0f
     // Estilo (color + dibujo) de cada zona, elegido para que las vecinas contrasten.
     val styles = remember(session.puzzle) { regionStyles(n, session.puzzle.regions) }
     val tap by rememberUpdatedState(onTap)
@@ -56,9 +61,10 @@ fun Board(
     val dEnd by rememberUpdatedState(onDragEnd)
 
     fun cellAt(o: Offset, w: Float): Int {
-        val cs = w / n
-        val c = (o.x / cs).toInt().coerceIn(0, n - 1)
-        val r = (o.y / cs).toInt().coerceIn(0, n - 1)
+        val inset = w * insetFrac
+        val cs = (w - 2 * inset) / n
+        val c = ((o.x - inset) / cs).toInt().coerceIn(0, n - 1)
+        val r = ((o.y - inset) / cs).toInt().coerceIn(0, n - 1)
         return r * n + c
     }
 
@@ -85,7 +91,14 @@ fun Board(
             },
     ) {
         if (version < 0) return@Canvas // leer "version" fuerza el redibujado cuando cambia el tablero
-        val cs = size.width / n
+        val inset = size.width * insetFrac
+        if (theme != null) {
+            drawRoundRect(theme.bg, cornerRadius = CornerRadius(14.dp.toPx()))
+            theme.drawFrame(this, size.width, inset)
+        }
+        translate(inset, inset) {
+        val cs = (size.width - 2 * inset) / n
+        val lineColor = theme?.accent ?: Night.Line
         val gap = 2.dp.toPx()
         val p = session.puzzle
         val conflicts = session.conflicts()
@@ -94,7 +107,7 @@ fun Board(
         val selReg = if (selectedCell >= 0) p.regions[selectedCell] else -1
         val focus = hintFocus.toHashSet()
 
-        drawRoundRect(Night.BgBottom, cornerRadius = CornerRadius(12.dp.toPx()))
+        if (theme == null) drawRoundRect(Night.BgBottom, cornerRadius = CornerRadius(12.dp.toPx()))
 
         for (i in 0 until n * n) {
             val r = i / n; val c = i % n
@@ -122,10 +135,10 @@ fun Board(
             val r = i / n; val c = i % n
             val x0 = c * cs; val y0 = r * cs; val x1 = x0 + cs; val y1 = y0 + cs
             val g = p.regions[i]
-            if (c == n - 1 || p.regions[i + 1] != g) drawLine(Night.Line, Offset(x1, y0), Offset(x1, y1), thick, StrokeCap.Round)
-            if (r == n - 1 || p.regions[i + n] != g) drawLine(Night.Line, Offset(x0, y1), Offset(x1, y1), thick, StrokeCap.Round)
-            if (c == 0) drawLine(Night.Line, Offset(x0, y0), Offset(x0, y1), thick, StrokeCap.Round)
-            if (r == 0) drawLine(Night.Line, Offset(x0, y0), Offset(x1, y0), thick, StrokeCap.Round)
+            if (c == n - 1 || p.regions[i + 1] != g) drawLine(lineColor, Offset(x1, y0), Offset(x1, y1), thick, StrokeCap.Round)
+            if (r == n - 1 || p.regions[i + n] != g) drawLine(lineColor, Offset(x0, y1), Offset(x1, y1), thick, StrokeCap.Round)
+            if (c == 0) drawLine(lineColor, Offset(x0, y0), Offset(x0, y1), thick, StrokeCap.Round)
+            if (r == 0) drawLine(lineColor, Offset(x0, y0), Offset(x1, y0), thick, StrokeCap.Round)
         }
 
         // Contenido de las celdas.
@@ -135,8 +148,13 @@ fun Board(
             when (session.cells[i]) {
                 Cell.STAR -> {
                     // Sombra oscura detrás: la estrella resalta sobre cualquier color de zona.
-                    drawStar(center + Offset(0f, 1.2f * density), cs * 0.40f, Color.Black.copy(alpha = 0.55f), glow = false)
-                    drawStar(center, cs * 0.36f, if (i in conflicts) Night.Alert else Night.Gold)
+                    if (theme != null) {
+                        // Estrella propia de la cultura; el error se sigue viendo en rojo.
+                        theme.drawStar(this, center, cs * 0.38f, if (i in conflicts) Night.Alert else theme.star)
+                    } else {
+                        drawStar(center + Offset(0f, 1.2f * density), cs * 0.40f, Color.Black.copy(alpha = 0.55f), glow = false)
+                        drawStar(center, cs * 0.36f, if (i in conflicts) Night.Alert else Night.Gold)
+                    }
                 }
                 Cell.X -> {
                     val d = cs * 0.19f
@@ -156,6 +174,7 @@ fun Board(
                 drawRoundRect(Night.Alert, Offset(c * cs + 3, r * cs + 3), Size(cs - 6, cs - 6),
                     CornerRadius(6.dp.toPx()), style = Stroke(3.dp.toPx()))
             }
+        }
         }
     }
 }

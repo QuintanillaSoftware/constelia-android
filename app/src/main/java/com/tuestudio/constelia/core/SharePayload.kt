@@ -2,11 +2,12 @@ package com.tuestudio.constelia.core
 
 /**
  * Datos de un cielo compartido, metidos DENTRO del enlace (sin servidor).
- * Formato: base64url de "1|nombre|constelación|n|dificultad|tiempoMs|pistas|fechaMs|código".
+ * Formato: base64url de "2|nombre|clave-de-constelación|n|dificultad|tiempoMs|pistas|fechaMs|código".
  */
 data class SharePayload(
     val player: String,
-    val constellation: Int,
+    /** Clave de la constelación: "Ori", "UMa"... o "azt-tianquiztli" para las culturas. */
+    val constellation: String,
     val n: Int,
     val difficulty: Difficulty,
     val timeMs: Long,
@@ -16,20 +17,24 @@ data class SharePayload(
 ) {
     fun encode(): String {
         val clean = player.replace("|", " ").take(24)
-        val raw = listOf("1", clean, constellation, n, difficulty.ordinal, timeMs, hints, atMs, code).joinToString("|")
+        val raw = listOf("2", clean, constellation.replace("|", ""), n, difficulty.ordinal, timeMs, hints, atMs, code).joinToString("|")
         return B64.encode(raw.toByteArray(Charsets.UTF_8))
     }
 
     companion object {
         /** Página pública (GitHub Pages) que abre la app o muestra el cielo en el navegador. */
+        /** Orden de la lista de 10 constelaciones de las versiones 0.3 a 0.5. */
+        val LEGACY = listOf("Ori", "Cru", "UMa", "Cas", "Sco", "Lyr", "Cyg", "Leo", "CMa", "Tau")
+
         const val WEB_BASE = "https://amoisesquintanilla-create.github.io/constelia-cielo/"
 
         fun decode(s: String): SharePayload? = runCatching {
             val p = String(B64.decode(s.trim()), Charsets.UTF_8).split("|")
-            if (p.size < 9 || p[0] != "1") return null
+            if (p.size < 9 || (p[0] != "1" && p[0] != "2")) return null
             SharePayload(
                 player = p[1].take(24),
-                constellation = p[2].toInt(),
+                // v1 (hasta la 0.5.x) guardaba la posición en la lista vieja de 10 constelaciones.
+                constellation = if (p[0] == "1") LEGACY.getOrElse(p[2].toIntOrNull() ?: 0) { "Ori" } else p[2].take(24),
                 n = p[3].toInt().coerceIn(5, 10),
                 difficulty = Difficulty.entries[p[4].toInt().coerceIn(0, 3)],
                 timeMs = p[5].toLong(),

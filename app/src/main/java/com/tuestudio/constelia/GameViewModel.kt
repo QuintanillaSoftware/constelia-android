@@ -10,6 +10,7 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.tuestudio.constelia.audio.SoundPlayer
 import com.tuestudio.constelia.core.AdPolicy
+import com.tuestudio.constelia.core.AncestralSky
 import com.tuestudio.constelia.core.Cell
 import com.tuestudio.constelia.core.BoardKey
 import com.tuestudio.constelia.core.ChallengeCode
@@ -33,7 +34,7 @@ import kotlinx.coroutines.withContext
 import java.util.Calendar
 import kotlin.random.Random
 
-enum class Screen { HOME, GAME, REVEAL, ARCHIVE, SETTINGS, TUTORIAL, HOWTO, PROFILE, SHARED, RECORDS }
+enum class Screen { HOME, GAME, REVEAL, ARCHIVE, SETTINGS, TUTORIAL, HOWTO, PROFILE, SHARED, RECORDS, SPECIAL }
 
 /** Estado de la pista gradual que se está mostrando. */
 class HintState(val hint: HintEngine.Hint, val level: Int)
@@ -154,11 +155,12 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
 
     /** Abre en el espacio la constelación de un cielo resuelto (pantalla Mejores tiempos). */
     fun openRecord(r: com.tuestudio.constelia.data.SolveRecord, rank: Int) {
-        val cons = com.tuestudio.constelia.ui.Constellations.all
-        val idx = cons.indexOfFirst { it.name == r.constellation }
-            .takeIf { it >= 0 } ?: com.tuestudio.constelia.ui.Constellations.indexForCode(r.code)
+        val cons = com.tuestudio.constelia.ui.Constellations
+        val culture = com.tuestudio.constelia.ui.Cultures.all.firstOrNull { it.title == r.mode }?.id
+        val key = (cons.all + cons.cultural.values.flatten()).firstOrNull { it.name == r.constellation }?.key
+            ?: cons.forPuzzle(r.code, r.n, culture).key
         shared = com.tuestudio.constelia.core.SharePayload(
-            player = data.playerName, constellation = idx, n = r.n,
+            player = data.playerName, constellation = key, n = r.n,
             difficulty = Difficulty.entries.firstOrNull { it.label == r.difficulty } ?: Difficulty.MEDIO,
             timeMs = r.timeMs, hints = r.hints, atMs = r.atMs, code = r.code,
         )
@@ -189,10 +191,9 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
 
     fun shareLink(): String {
         val s = session ?: return ""
-        val cons = com.tuestudio.constelia.ui.Constellations
         val p = com.tuestudio.constelia.core.SharePayload(
             player = data.playerName.ifBlank { "Alguien" },
-            constellation = cons.indexForCode(s.puzzle.code),
+            constellation = constellationFor(s).key,
             n = s.n, difficulty = s.puzzle.difficulty, timeMs = s.elapsedMs, hints = s.hintsUsed,
             atMs = solvedAt.takeIf { it > 0 } ?: System.currentTimeMillis(), code = s.puzzle.code,
         )
@@ -299,14 +300,70 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun openFree(n: Int, d: Difficulty) {
-        generateAndStart("free") {
+        // ¿Toca un Cielo ancestral (bono)? Primero se avisa con una pantalla especial.
+        val bonus = AncestralSky.bonusFor(data.totalSolved, data.unlockedCultures)
+        if (bonus != null) { prepareSpecial(bonus, n, d, replay = false); return }
+        generateAndStart("free") { freshPuzzle(n, d) }
+    }
+
+    // ---------------- Cielos ancestrales (nivel especial) ----------------
+
+    /** Cultura de la partida en pantalla (null si es un cielo normal). */
+    val currentCulture: com.tuestudio.constelia.ui.CultureTheme?
+        get() = sessionKey?.takeIf { it.startsWith("ancestral:") }
+            ?.let { com.tuestudio.constelia.ui.Cultures.byId(it.removePrefix("ancestral:")) }
+
+    /** Cultura desbloqueada con el último cielo resuelto (para celebrarlo). */
+    var lastUnlockedCulture: com.tuestudio.constelia.ui.CultureTheme? = null
+        private set
+
+    /** Nivel especial que se está anunciando en la pantalla de aviso. */
+    var specialCulture by mutableStateOf<com.tuestudio.constelia.ui.CultureTheme?>(null)
+        private set
+    var specialIsReplay = false
+        private set
+    private var specialN = 7
+    private var specialD = Difficulty.MEDIO
+
+    private fun prepareSpecial(id: String, n: Int, d: Difficulty, replay: Boolean) {
+        specialCulture = com.tuestudio.constelia.ui.Cultures.byId(id) ?: return
+        specialIsReplay = replay
+        specialN = n; specialD = d
+        screen = Screen.SPECIAL
+        SoundPlayer.activation()
+    }
+
+    /** "Comenzar" en la pantalla de aviso. */
+    fun startSpecial() {
+        val c = specialCulture ?: return
+        generateAndStart("ancestral:${c.id}") { freshPuzzle(specialN, specialD) }
+    }
+
+    fun cancelSpecial() { specialCulture = null; screen = Screen.HOME }
+
+    /** Volver a jugar una cultura ya desbloqueada (después del vídeo opcional). */
+    fun replayCulture(id: String) {
+        if (id !in data.unlockedCultures) return
+        val newbie = data.totalSolved < 3
+        prepareSpecial(id, if (newbie) 6 else 7, if (newbie) Difficulty.FACIL else Difficulty.MEDIO, replay = true)
+    }
+
+    /** Solo para pruebas (versión debug): muestra el aviso de nivel especial de una cultura. */
+    fun debugOpenSpecial(id: String) = prepareSpecial(id, 6, Difficulty.FACIL, replay = false)
+
+    /** Constelación que revela un cielo (oficial o de su cultura). */
+    fun constellationFor(s: GameSession): com.tuestudio.constelia.ui.Constellation =
+        com.tuestudio.constelia.ui.Constellations.forPuzzle(s.puzzle.code, s.n, currentCulture?.id)
+
+    private fun freshPuzzle(n: Int, d: Difficulty): com.tuestudio.constelia.core.Puzzle {
+        run {
             // Ningún cielo se repite, ni girado ni en espejo (ficha v2.2, punto 14).
             var p = Generator.generate(n, d, Random.nextInt(ChallengeCode.SEED_MASK))
             var tries = 0
             while (BoardKey.canonical(p.n, p.regions) in data.history && tries++ < 20) {
                 p = Generator.generate(n, d, Random.nextInt(ChallengeCode.SEED_MASK))
             }
-            p
+            return p
         }
     }
 
@@ -516,14 +573,21 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
         // posible llega 3 cielos DESPUÉS de los 5 primeros.
         if (data.totalSolved > AdPolicy.FREE_SKIES) data.solvedSinceLastAd++
         val key = sessionKey ?: ""
+        val culture = currentCulture
         data.history += BoardKey.canonical(s.n, s.puzzle.regions)
         solvedAt = System.currentTimeMillis()
         data.records += com.tuestudio.constelia.data.SolveRecord(
             atMs = solvedAt, n = s.n, difficulty = s.puzzle.difficulty.label, timeMs = s.elapsedMs,
-            hints = s.hintsUsed, constellation = com.tuestudio.constelia.ui.Constellations.forCode(s.puzzle.code).name,
-            mode = when { key.startsWith("daily:") -> "Cielo del día"; key == "challenge" -> "Reto"; else -> "Cielo libre" },
+            hints = s.hintsUsed, constellation = constellationFor(s).name,
+            mode = when {
+                key.startsWith("daily:") -> "Cielo del día"; key == "challenge" -> "Reto"
+                culture != null -> culture.title
+                else -> "Cielo libre"
+            },
             code = s.puzzle.code,
         )
+        // Cielo ancestral: al resolverlo, la cultura queda desbloqueada.
+        lastUnlockedCulture = if (culture != null && data.unlockedCultures.add(culture.id)) culture else null
         val best = data.bestTimes[s.n]
         lastSolveWasRecord = best != null && s.elapsedMs < best
         if (best == null || s.elapsedMs < best) data.bestTimes[s.n] = s.elapsedMs
@@ -584,7 +648,7 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
 
     fun nextAfterReveal() {
         val s = session
-        if (sessionKey == "free" && s != null) openFree(s.n, s.puzzle.difficulty) else goHome()
+        if ((sessionKey == "free" || currentCulture != null) && s != null) openFree(s.n, s.puzzle.difficulty) else goHome()
     }
 
     // ---------------- Ajustes ----------------
@@ -609,11 +673,12 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
             sessionKey?.startsWith("daily:") == true ->
                 "Cielo del día · ${formatDate(sessionKey!!.removePrefix("daily:").toInt())}"
             sessionKey == "challenge" -> "Reto"
+            currentCulture != null -> "${currentCulture!!.title} (nivel especial)"
             else -> "Cielo libre"
         }
         val hints = if (s.hintsUsed == 0) "sin pistas ✨" else "${s.hintsUsed} pista(s)"
         val stars = "✦".repeat(p.n)
-        val cons = com.tuestudio.constelia.ui.Constellations.forCode(p.code).name
+        val cons = constellationFor(s).name
         return "✨ ${data.playerName.ifBlank { "Alguien" }} encendió $cons en Constelia\n" +
             "$what · ${p.n}×${p.n} ${p.difficulty.label} · ${formatTime(s.elapsedMs)} · $hints\n$stars\n" +
             "Mira la constelación: ${shareLink()}\n" +

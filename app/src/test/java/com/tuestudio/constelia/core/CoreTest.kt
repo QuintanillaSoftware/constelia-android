@@ -154,11 +154,14 @@ class CoreTest {
 class ShareTest {
     @org.junit.Test
     fun payloadRoundTrip() {
-        val p = SharePayload("Aldo Ñandú ✦", 3, 7, Difficulty.MEDIO, 148_000, 0, 1_765_000_000_000, "CNST-06Y6-0G")
+        val p = SharePayload("Aldo Ñandú ✦", "azt-tianquiztli", 7, Difficulty.MEDIO, 148_000, 0, 1_765_000_000_000, "CNST-06Y6-0G")
         val back = SharePayload.decode(p.encode())
         org.junit.Assert.assertEquals(p, back)
         org.junit.Assert.assertTrue(p.encode().all { it.isLetterOrDigit() || it == '-' || it == '_' })
         org.junit.Assert.assertNull(SharePayload.decode("basura!"))
+        // Enlaces viejos (v1, índice en la lista de 10) siguen abriendo su constelación.
+        val old = SharePayload.decode("MXxBbGRvfDJ8NXwwfDE0ODAwMHwwfDE3NjUwMDAwMDAwMDB8Q05TVC0wNlk2LTBH")
+        org.junit.Assert.assertEquals("UMa", old?.constellation)
     }
 }
 
@@ -230,6 +233,50 @@ class RegionPaletteTest {
                     RegionPalette.hueDistance(hues[st[p.regions[i]]], hues[st[p.regions[i + n]]]))
             }
             org.junit.Assert.assertTrue("n=$n seed=$seed min=$minNeighbour", minNeighbour >= 20f)
+        }
+    }
+}
+
+class AncestralSkyTest {
+    @org.junit.Test
+    fun bonusEveryFourthFreeSky() {
+        org.junit.Assert.assertNull(AncestralSky.bonusFor(0, emptySet()))
+        org.junit.Assert.assertNull(AncestralSky.bonusFor(2, emptySet()))
+        org.junit.Assert.assertEquals("azteca", AncestralSky.bonusFor(3, emptySet()))   // el 4.º cielo
+        org.junit.Assert.assertEquals("egipcia", AncestralSky.bonusFor(7, setOf("azteca")))
+        org.junit.Assert.assertNull(AncestralSky.bonusFor(8, setOf("azteca")))
+        // Con todas desbloqueadas, se turnan sin fallar.
+        val all = AncestralSky.ORDER.toSet()
+        for (t in 0..60) AncestralSky.bonusFor(t, all)?.let { org.junit.Assert.assertTrue(it in all) }
+    }
+}
+
+class SkyCatalogTest {
+    private val C = com.tuestudio.constelia.ui.Constellations
+
+    @org.junit.Test
+    fun eightyEightOfficialAndSixCultures() {
+        org.junit.Assert.assertEquals(88, C.all.size)
+        org.junit.Assert.assertEquals(88, C.all.map { it.key }.toSet().size)
+        org.junit.Assert.assertEquals(AncestralSky.ORDER.toSet(), C.cultural.keys)
+        for (c in C.all + C.cultural.values.flatten()) {
+            org.junit.Assert.assertTrue(c.key, c.points.size >= 2 && c.lines.isNotEmpty())
+            for ((x, y) in c.points) org.junit.Assert.assertTrue(c.key, x in 0f..1f && y in 0f..1f)
+            for ((a, b) in c.lines) org.junit.Assert.assertTrue(c.key, a in c.points.indices && b in c.points.indices)
+        }
+        // Las de siempre conservan su nombre (para los récords guardados).
+        for (k in SharePayload.LEGACY) org.junit.Assert.assertNotNull(k, C.byKey(k))
+        org.junit.Assert.assertEquals("Orión", C.byKey("Ori")?.name)
+    }
+
+    @org.junit.Test
+    fun revealPicksFittingConstellation() {
+        for (n in 5..10) for (k in 0 until 40) {
+            val code = "CNST-$n-$k"
+            val c = C.forPuzzle(code, n)
+            org.junit.Assert.assertTrue(c.points.size >= n)
+            org.junit.Assert.assertEquals(c.key, C.forPuzzle(code, n).key) // siempre la misma
+            for (cul in AncestralSky.ORDER) org.junit.Assert.assertEquals(cul, C.forPuzzle(code, n, cul).culture)
         }
     }
 }

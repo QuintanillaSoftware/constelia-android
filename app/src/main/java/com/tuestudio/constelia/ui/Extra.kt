@@ -3,6 +3,8 @@ package com.tuestudio.constelia.ui
 import com.tuestudio.constelia.audio.SoundPlayer
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.size
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -95,7 +97,8 @@ fun ProfileScreen(vm: GameViewModel) {
 fun SharedSkyScreen(vm: GameViewModel) {
     val p = vm.shared ?: return
     BackHandler { vm.closeShared() }
-    val cons = Constellations.all[p.constellation.coerceIn(0, Constellations.all.size - 1)]
+    val cons = Constellations.byKey(p.constellation) ?: Constellations.all.first { it.key == "Ori" }
+    val culture = Cultures.byId(cons.culture)
     val clock = rememberSpaceClock(2400)
     // La constelación compartida también "vive": campanitas de bienvenida y música de fondo.
     DisposableEffect(p.code) {
@@ -115,7 +118,14 @@ fun SharedSkyScreen(vm: GameViewModel) {
             } else {
                 Text("${p.player} te comparte", color = Night.Mist, fontSize = 17.sp)
             }
-            Text(cons.name, fontFamily = Cinzel, fontSize = 34.sp, color = Night.Text)
+            culture?.let { c ->
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    CultureEmblem(c, Modifier.size(34.dp))
+                    Spacer(Modifier.width(8.dp))
+                    Text(c.title, color = c.star, fontSize = 17.sp)
+                }
+            }
+            Text(cons.name, fontFamily = Cinzel, fontSize = 34.sp, color = Night.Text, textAlign = TextAlign.Center)
             Text(cons.popular, color = Night.Gold, textAlign = TextAlign.Center)
             Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
                 Canvas(Modifier.fillMaxWidth().aspectRatio(1f).padding(16.dp)) {
