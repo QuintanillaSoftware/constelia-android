@@ -391,6 +391,7 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     private fun startSession(key: String, s: GameSession) {
+        message = null // un aviso de la partida anterior no debe aparecer en la nueva
         data.sessions[key] = s
         data.activeKey = key
         session = s

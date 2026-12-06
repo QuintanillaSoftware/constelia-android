@@ -288,7 +288,7 @@ fun GameScreen(vm: GameViewModel, ads: AdService) {
     val title = when {
         key.startsWith("daily:") -> "CIELO DEL DÍA"
         key == "challenge" -> "RETO"
-        vm.currentCulture != null -> vm.currentCulture!!.title.uppercase()
+        vm.currentCulture != null -> vm.currentCulture!!.title.removePrefix("Cielo ").uppercase()
         else -> "CIELO LIBRE"
     }
     val theme = vm.currentCulture
@@ -305,6 +305,7 @@ fun GameScreen(vm: GameViewModel, ads: AdService) {
     Column(Modifier.fillMaxSize().padding(horizontal = 14.dp, vertical = 8.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             TextButton(onClick = { vm.goHome() }) { Text("‹", fontSize = 26.sp, color = Night.Text) }
+            theme?.let { CultureEmblem(it, Modifier.size(30.dp)); Spacer(Modifier.width(6.dp)) }
             Text(title, fontFamily = Serif, letterSpacing = 1.sp, fontSize = 19.sp, maxLines = 1, softWrap = false,
                 overflow = TextOverflow.Ellipsis, color = Night.Text, modifier = Modifier.weight(1f))
             if (!vm.data.settings.zen) Text("⏱ $timeText", color = Night.Gold, fontSize = 20.sp)
@@ -821,7 +822,7 @@ fun SpecialIntroScreen(vm: GameViewModel) {
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Spacer(Modifier.height(8.dp))
-        Text("✦ NIVEL ESPECIAL ✦", fontFamily = Serif, letterSpacing = 4.sp, color = c.star, fontSize = 22.sp)
+        Text("✦ NIVEL ESPECIAL ✦", fontFamily = Serif, letterSpacing = 2.sp, color = c.star, fontSize = 20.sp, maxLines = 1)
         Text(if (vm.specialIsReplay) "Cielo ancestral" else "¡Bono! Cielo ancestral", color = Night.Mist, fontSize = 17.sp)
         Spacer(Modifier.height(14.dp))
         val s = 1f + 0.03f * kotlin.math.sin(clock.value)
