@@ -1,4 +1,8 @@
-# Constelia: Puzle de Estrellas · v0.4.1
+# Constelia: Puzle de Estrellas · v0.4.2
+
+**Novedades de la v0.4.2:**
+- **Casillas con X más visibles:** la casilla marcada se pone con fondo negro y la X en blanco, más grande y gruesa. El tutorial usa el mismo estilo.
+- **Sonido de error rehecho:** el de la v0.4.1 era muy grave (110 a 230 Hz) y el parlante de un celular casi no reproduce esos graves, por eso no se distinguía. Ahora es un "¡uh-oh!" de dos notas que bajan (Si → Fa), áspero y corto, en la zona que el parlante sí suena fuerte. La campanita (estrella bien puesta) es pura, aguda y larga. Una prueba automática comprueba que el error tenga su energía en esa zona y que suene distinto a la campana.
 
 **Novedades de la v0.4.1:**
 - **Sonido de error:** si pones una estrella donde no puede ir (queda en rojo), ya no suena la campanita: suena un zumbido grave que cae, como una estrella que se apaga. La campanita queda solo para las estrellas bien puestas.

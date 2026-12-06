@@ -30,6 +30,10 @@ object Rules {
         return bad
     }
 
+    /** ¿Poner una estrella en [cell] rompe una regla? (decide si suena error o campana) */
+    fun placementBreaksRule(n: Int, regions: IntArray, stars: BooleanArray, cell: Int): Boolean =
+        stars[cell] && cell in conflicts(n, regions, stars)
+
     /** ¿El tablero cumple todas las reglas? (validación por reglas) */
     fun isSolved(n: Int, regions: IntArray, stars: BooleanArray): Boolean {
         if (stars.count { it } != n) return false

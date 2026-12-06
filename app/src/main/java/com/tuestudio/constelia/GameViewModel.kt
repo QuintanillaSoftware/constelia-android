@@ -371,7 +371,7 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
         val changed = s.tap(i, mode, data.settings.autoX, data.settings.starByLongPress, longPress)
         if (changed && !wasStar && s.cells[i] == Cell.STAR) {
             val stars = s.stars()
-            if (i in Rules.conflicts(s.n, s.puzzle.regions, stars)) {
+            if (Rules.placementBreaksRule(s.n, s.puzzle.regions, stars, i)) {
                 // Estrella en un lugar donde no puede ir (queda roja): sonido de error.
                 SoundPlayer.error()
             } else {

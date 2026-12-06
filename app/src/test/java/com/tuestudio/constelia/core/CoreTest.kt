@@ -171,6 +171,42 @@ class SynthTest {
             org.junit.Assert.assertTrue("pico=$peak", peak in 0.05f..0.96f)
         }
         org.junit.Assert.assertEquals(440.0, Synth.pentatonic(0), 0.001)
+    }
+
+    /** Potencia de [s] en la frecuencia [f] (Goertzel). */
+    private fun power(s: FloatArray, f: Double): Double {
+        val w = 2 * Math.PI * f / Synth.SR; val c = 2 * kotlin.math.cos(w)
+        var a = 0.0; var b = 0.0
+        for (x in s) { val y = x + c * a - b; b = a; a = y }
+        return a * a + b * b - c * a * b
+    }
+
+    @org.junit.Test
+    fun errorSoundsDifferentAndIsAudibleOnPhoneSpeakers() {
+        val err = Synth.error()
+        val bell = Synth.chime(Synth.pentatonic(3), 1.6, 0.22)
+        val freqs = (100..4000 step 10).map { it.toDouble() }
+        val pe = freqs.map { power(err, it) }
+        val audible = freqs.indices.filter { freqs[it] >= 300 }.sumOf { pe[it] } / pe.sum()
+        // Casi toda la energía del error está donde el parlante del celular sí suena.
+        org.junit.Assert.assertTrue("audible=$audible", audible > 0.9)
+        // Es corto (< 0,5 s) y la campana dura más de 1 s.
+        org.junit.Assert.assertTrue(err.size < Synth.SR / 2 && bell.size > Synth.SR)
+        // El error es áspero (muchos armónicos); la campana es casi pura.
+        fun harmonicRichness(s: FloatArray, f0: Double) = (2..6).sumOf { power(s, f0 * it) } / power(s, f0)
+        org.junit.Assert.assertTrue(harmonicRichness(err.copyOfRange(0, Synth.SR / 10), 493.88 * 0.98) > 0.15)
+        val peak = err.maxOf { kotlin.math.abs(it) }
+        org.junit.Assert.assertTrue("pico=$peak", peak in 0.3f..0.96f)
+    }
+
+    @org.junit.Test
+    fun placementSoundDecision() {
+        // 4x4 de prueba: dos estrellas en la misma fila rompen la regla; separadas, no.
+        val regions = intArrayOf(0,0,1,1, 0,2,1,1, 2,2,3,1, 2,3,3,3)
+        val stars = BooleanArray(16); stars[1] = true; stars[7] = true
+        org.junit.Assert.assertFalse(Rules.placementBreaksRule(4, regions, stars, 7))
+        stars[4] = true // misma fila que 7
+        org.junit.Assert.assertTrue(Rules.placementBreaksRule(4, regions, stars, 4))
         org.junit.Assert.assertEquals(880.0, Synth.pentatonic(5), 0.001)
     }
 }

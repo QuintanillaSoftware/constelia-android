@@ -231,9 +231,12 @@ private fun MiniBoard(p: RulePage, t: Float, modifier: Modifier) {
         // X (en el truco aparecen una a una) y notas de lápiz
         val xsShown = if (p.xsAppear) ((t % 6f - 0.8f) / 0.35f).toInt().coerceIn(0, p.xs.size) else p.xs.size
         p.xs.take(xsShown).forEach { i ->
-            val ctr = center(i); val d = cs * 0.16f; val w = 2.dp.toPx()
-            drawLine(Night.Mist, ctr + Offset(-d, -d), ctr + Offset(d, d), w, StrokeCap.Round)
-            drawLine(Night.Mist, ctr + Offset(-d, d), ctr + Offset(d, -d), w, StrokeCap.Round)
+            // Igual que en el juego: casilla negra con X blanca.
+            val ctr = center(i); val d = cs * 0.19f; val w = 2.6.dp.toPx()
+            drawRoundRect(Color.Black.copy(alpha = 0.92f), Offset((i % n) * cs + gap / 2, (i / n) * cs + gap / 2),
+                Size(cs - gap, cs - gap), CornerRadius(5.dp.toPx()))
+            drawLine(Color.White, ctr + Offset(-d, -d), ctr + Offset(d, d), w, StrokeCap.Round)
+            drawLine(Color.White, ctr + Offset(-d, d), ctr + Offset(d, -d), w, StrokeCap.Round)
         }
         p.pencil.forEach { i -> drawCircle(Night.Gold, cs * 0.09f, center(i), style = Stroke(2.dp.toPx())) }
 

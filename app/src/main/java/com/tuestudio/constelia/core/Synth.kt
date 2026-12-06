@@ -49,28 +49,36 @@ object Synth {
     }
 
     /**
-     * Sonido de ERROR: una "estrella que se apaga". Dos tonos graves y
-     * disonantes (un semitono de distancia) que caen de tono con un zumbido
-     * áspero. Corto (0,45 s) y opaco: se distingue al instante de la campana.
+     * Sonido de ERROR: "¡uh-oh!" de dos notas que BAJAN (Si4 -> Fa4, un
+     * intervalo disonante llamado tritono), con timbre áspero de diente de
+     * sierra y un temblor rápido. Todo está entre 300 Hz y 4 kHz, la zona que
+     * sí suena fuerte en el parlante de un celular (los graves no se oyen ahí).
+     * La campana es pura, aguda y larga; el error es áspero, corto y hacia abajo.
      */
-    fun error(volume: Double = 0.42): FloatArray {
-        val seconds = 0.45
-        val n = (SR * seconds).toInt()
+    fun error(volume: Double = 0.62): FloatArray {
+        val notes = doubleArrayOf(493.88, 349.23) // Si4, Fa4
+        val lens = doubleArrayOf(0.12, 0.26)
+        val gap = 0.035
+        val n = (SR * (lens[0] + gap + lens[1])).toInt()
         val out = FloatArray(n)
-        var p1 = 0.0; var p2 = 0.0
-        for (i in 0 until n) {
-            val t = i.toDouble() / SR
-            val fall = 2.0.pow(-t * 1.6) // el tono baja casi una octava
-            val f1 = 233.08 * fall // La#3
-            val f2 = 220.0 * fall  // La3 (choque de semitono)
-            p1 += TWO_PI * f1 / SR
-            p2 += TWO_PI * f2 / SR
-            // Onda "cuadrada suave": más áspera que la campana.
-            fun buzz(ph: Double) = sin(ph) + 0.33 * sin(3 * ph) + 0.15 * sin(5 * ph)
-            val attack = (t / 0.008).coerceAtMost(1.0)
-            val env = attack * exp(-t * 6.5)
-            val wobble = 1.0 + 0.25 * sin(TWO_PI * 18.0 * t) // vibrato nervioso
-            out[i] = (volume * env * wobble * 0.5 * (buzz(p1) + buzz(p2)) / 1.48).toFloat()
+        var start = 0
+        for (k in notes.indices) {
+            val len = (SR * lens[k]).toInt()
+            var ph = 0.0
+            for (i in 0 until len) {
+                val t = i.toDouble() / SR
+                val f = notes[k] * (1.0 - 0.06 * t / lens[k]) // cae un poquito
+                ph += TWO_PI * f / SR
+                // Diente de sierra con 10 armónicos: suena "zumbido", nada de campana.
+                var v = 0.0
+                for (h in 1..10) v += sin(h * ph) / h
+                val growl = 0.7 + 0.3 * sin(TWO_PI * 32.0 * t) // temblor áspero
+                val attack = (t / 0.006).coerceAtMost(1.0)
+                val release = ((lens[k] - t) / 0.03).coerceIn(0.0, 1.0)
+                val idx = start + i
+                if (idx < n) out[idx] += (volume * 0.55 * v * growl * attack * release).toFloat()
+            }
+            start += len + (SR * gap).toInt()
         }
         return out
     }

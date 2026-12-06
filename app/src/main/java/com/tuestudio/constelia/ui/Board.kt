@@ -102,6 +102,8 @@ fun Board(
             clipRect(tl.x, tl.y, tl.x + sz.width, tl.y + sz.height) {
                 drawTexture(g, tl, sz, base.copy(alpha = 0.55f))
             }
+            // Casilla marcada con X: fondo negro para que contraste (la X va en blanco).
+            if (session.cells[i] == Cell.X) drawRoundRect(Color.Black.copy(alpha = 0.92f), tl, sz, CornerRadius(5.dp.toPx()))
             if (highlight && selectedCell >= 0 && (r == selRow || c == selCol || g == selReg)) {
                 drawRoundRect(Color.White.copy(alpha = 0.10f), tl, sz, CornerRadius(5.dp.toPx()))
             }
@@ -127,10 +129,10 @@ fun Board(
             when (session.cells[i]) {
                 Cell.STAR -> drawStar(center, cs * 0.36f, if (i in conflicts) Night.Alert else Night.Gold)
                 Cell.X -> {
-                    val d = cs * 0.16f
-                    val w = 1.8.dp.toPx()
-                    drawLine(Night.Mist, center + Offset(-d, -d), center + Offset(d, d), w, StrokeCap.Round)
-                    drawLine(Night.Mist, center + Offset(-d, d), center + Offset(d, -d), w, StrokeCap.Round)
+                    val d = cs * 0.19f
+                    val w = 2.6.dp.toPx()
+                    drawLine(Color.White, center + Offset(-d, -d), center + Offset(d, d), w, StrokeCap.Round)
+                    drawLine(Color.White, center + Offset(-d, d), center + Offset(d, -d), w, StrokeCap.Round)
                 }
                 else -> if (session.pencil[i]) {
                     drawCircle(Night.Gold.copy(alpha = 0.85f), cs * 0.09f, center, style = Stroke(1.6.dp.toPx()))
