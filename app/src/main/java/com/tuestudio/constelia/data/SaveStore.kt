@@ -18,6 +18,18 @@ data class Settings(
     var adsMuted: Boolean = false,
 )
 
+/** Un cielo resuelto, para la pantalla de mejores tiempos. */
+data class SolveRecord(
+    val atMs: Long,
+    val n: Int,
+    val difficulty: String,
+    val timeMs: Long,
+    val hints: Int,
+    val constellation: String,
+    val mode: String,
+    val code: String,
+)
+
 /** Todo lo que se guarda en el teléfono. Sin servidor y sin cuentas. */
 class AppData {
     val settings = Settings()
@@ -34,6 +46,8 @@ class AppData {
     val history = LinkedHashSet<String>() // claves canónicas de cielos jugados
     var freeHintsTodayKey = 0
     var tutorialDone = false
+    var playerName = ""
+    val records = ArrayList<SolveRecord>()
     /** Partidas en curso: "daily:20261205", "free", "challenge". */
     val sessions = HashMap<String, GameSession>()
     var activeKey: String? = null
@@ -105,6 +119,15 @@ class SaveStore(context: Context) {
         put("lastDailySolved", d.lastDailySolved)
         put("freeHintsTodayKey", d.freeHintsTodayKey)
         put("tutorialDone", d.tutorialDone)
+        put("playerName", d.playerName)
+        put("records", JSONArray().apply {
+            d.records.takeLast(500).forEach { r ->
+                put(JSONObject().apply {
+                    put("at", r.atMs); put("n", r.n); put("d", r.difficulty); put("t", r.timeMs)
+                    put("h", r.hints); put("c", r.constellation); put("m", r.mode); put("code", r.code)
+                })
+            }
+        })
         put("dailySolved", JSONArray(d.dailySolved.toList()))
         put("bestTimes", JSONObject().apply { d.bestTimes.forEach { (k, v) -> put(k.toString(), v) } })
         put("rewardFallbackDay", JSONObject().apply { d.rewardFallbackDay.forEach { (k, v) -> put(k, v) } })
@@ -130,6 +153,16 @@ class SaveStore(context: Context) {
         d.lastDailySolved = o.optInt("lastDailySolved")
         d.freeHintsTodayKey = o.optInt("freeHintsTodayKey")
         d.tutorialDone = o.optBoolean("tutorialDone", false)
+        d.playerName = o.optString("playerName", "")
+        o.optJSONArray("records")?.let { a ->
+            for (i in 0 until a.length()) {
+                val r = a.getJSONObject(i)
+                d.records += SolveRecord(
+                    r.optLong("at"), r.optInt("n"), r.optString("d"), r.optLong("t"),
+                    r.optInt("h"), r.optString("c"), r.optString("m"), r.optString("code"),
+                )
+            }
+        }
         o.optJSONArray("dailySolved")?.let { a -> for (i in 0 until a.length()) d.dailySolved += a.getInt(i) }
         o.optJSONObject("bestTimes")?.let { b -> b.keys().forEach { k -> d.bestTimes[k.toInt()] = b.getLong(k) } }
         o.optJSONObject("rewardFallbackDay")?.let { b -> b.keys().forEach { k -> d.rewardFallbackDay[k] = b.getInt(k) } }

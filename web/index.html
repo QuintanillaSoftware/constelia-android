@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Constelia · Cielo compartido</title>
+<meta name="description" content="Mira la constelación que te compartieron en Constelia: Puzle de Estrellas.">
+<meta property="og:title" content="Constelia · un cielo para ti">
+<meta property="og:description" content="Te compartieron una constelación resuelta en Constelia: Puzle de Estrellas.">
+<style>
+  html,body{margin:0;height:100%;background:#02030B;color:#F3EEDF;font-family:Georgia,"Times New Roman",serif;overflow:hidden}
+  canvas{position:fixed;inset:0;width:100%;height:100%}
+  .ui{position:relative;z-index:1;display:flex;flex-direction:column;align-items:center;height:100%;box-sizing:border-box;padding:24px 20px;text-align:center}
+  .who{color:#8E97C2;margin-top:8px}
+  h1{font-weight:normal;font-size:38px;margin:4px 0 0;letter-spacing:1px}
+  .pop{color:#F2C14E}
+  .spacer{flex:1}
+  .note{max-width:480px;line-height:1.5}
+  .stats{color:#F2C14E;margin-top:10px}
+  .small{color:#8E97C2;font-size:13px;margin-top:4px}
+  a.btn{display:block;width:100%;max-width:420px;margin-top:14px;padding:14px;border-radius:28px;background:#F2C14E;color:#0B1026;text-decoration:none;font-family:system-ui,sans-serif;font-weight:600;box-sizing:border-box}
+  .brand{letter-spacing:6px;font-size:14px;color:#E9C46A}
+</style>
+</head>
+<body>
+<canvas id="sky"></canvas>
+<div class="ui">
+  <div class="brand">CONSTELIA</div>
+  <div class="who" id="who"></div>
+  <h1 id="name">Constelia</h1>
+  <div class="pop" id="pop"></div>
+  <div class="spacer"></div>
+  <div class="note" id="note"></div>
+  <div class="stats" id="stats"></div>
+  <div class="small" id="when"></div>
+  <a class="btn" id="open" href="#">Abrir en Constelia</a>
+  <div class="small">¿No tienes la app? Pídele a quien te la compartió el APK de prueba.</div>
+</div>
+<script>
+// Datos copiados de app/src/main/java/.../ui/Constellations.kt (formas aproximadas).
+const CONS = [{"name": "Orión", "popular": "El cazador · su cinturón son Las Tres Marías", "note": "Muy visible en las noches de diciembre a marzo desde toda Latinoamérica.", "points": [[0.25, 0.15], [0.7, 0.2], [0.48, 0.05], [0.42, 0.52], [0.5, 0.5], [0.58, 0.47], [0.33, 0.9], [0.78, 0.85]], "lines": [[2, 0], [2, 1], [0, 3], [1, 5], [3, 4], [4, 5], [3, 6], [5, 7]]}, {"name": "Cruz del Sur", "popular": "La Cruz", "note": "Guía de navegantes en el hemisferio sur; desde El Salvador asoma baja hacia el sur en primavera.", "points": [[0.5, 0.92], [0.5, 0.1], [0.18, 0.45], [0.82, 0.38], [0.66, 0.62]], "lines": [[0, 1], [2, 3]]}, {"name": "Osa Mayor", "popular": "El Carro", "note": "Sus siete estrellas brillantes forman un cucharón que apunta a la estrella polar.", "points": [[0.05, 0.35], [0.25, 0.25], [0.43, 0.3], [0.6, 0.4], [0.62, 0.65], [0.88, 0.7], [0.88, 0.42]], "lines": [[0, 1], [1, 2], [2, 3], [3, 4], [4, 5], [5, 6], [6, 3]]}, {"name": "Casiopea", "popular": "La reina", "note": "Una W en el cielo del norte; ideal en las noches de otoño.", "points": [[0.05, 0.35], [0.28, 0.7], [0.5, 0.45], [0.72, 0.72], [0.95, 0.3]], "lines": [[0, 1], [1, 2], [2, 3], [3, 4]]}, {"name": "Escorpión", "popular": "El alacrán", "note": "Su corazón rojo, Antares, brilla alto en las noches de julio.", "points": [[0.12, 0.08], [0.2, 0.2], [0.1, 0.3], [0.35, 0.35], [0.45, 0.47], [0.5, 0.62], [0.56, 0.76], [0.66, 0.88], [0.8, 0.92], [0.9, 0.82], [0.86, 0.7]], "lines": [[0, 1], [2, 1], [1, 3], [3, 4], [4, 5], [5, 6], [6, 7], [7, 8], [8, 9], [9, 10]]}, {"name": "Lira", "popular": "La lira de Orfeo", "note": "Vega, una de las estrellas más brillantes, marca el cielo de verano.", "points": [[0.5, 0.08], [0.4, 0.35], [0.62, 0.38], [0.35, 0.82], [0.58, 0.86]], "lines": [[0, 1], [0, 2], [1, 2], [1, 3], [2, 4], [3, 4]]}, {"name": "Cisne", "popular": "La Cruz del Norte", "note": "Vuela a lo largo de la Vía Láctea en las noches de agosto y septiembre.", "points": [[0.5, 0.06], [0.5, 0.4], [0.5, 0.95], [0.12, 0.3], [0.88, 0.52]], "lines": [[0, 1], [1, 2], [3, 1], [1, 4]]}, {"name": "Leo", "popular": "El león", "note": "Su hoz de estrellas es fácil de ver en las noches de abril.", "points": [[0.25, 0.75], [0.22, 0.5], [0.3, 0.32], [0.42, 0.25], [0.48, 0.38], [0.62, 0.5], [0.9, 0.65], [0.65, 0.72]], "lines": [[0, 1], [1, 2], [2, 3], [3, 4], [4, 5], [5, 6], [6, 7], [7, 0]]}, {"name": "Can Mayor", "popular": "El perro grande", "note": "Aquí vive Sirio, la estrella más brillante del cielo nocturno.", "points": [[0.35, 0.25], [0.25, 0.1], [0.5, 0.3], [0.45, 0.55], [0.75, 0.62], [0.6, 0.85], [0.85, 0.95]], "lines": [[1, 0], [0, 2], [2, 3], [3, 4], [3, 5], [4, 6]]}, {"name": "Tauro", "popular": "El toro · con las Siete Cabritas (Pléyades)", "note": "Aldebarán, su ojo rojo, acompaña a Orión en las noches de diciembre.", "points": [[0.42, 0.55], [0.52, 0.45], [0.55, 0.62], [0.1, 0.2], [0.9, 0.28], [0.85, 0.88]], "lines": [[3, 0], [0, 2], [2, 1], [1, 4], [2, 5]]}];
+const DIFF = ["Fácil","Medio","Difícil","Experto"];
+function b64urlDecode(s){
+  s=s.replace(/-/g,'+').replace(/_/g,'/'); while(s.length%4) s+='=';
+  const bin=atob(s); const bytes=new Uint8Array(bin.length);
+  for(let i=0;i<bin.length;i++) bytes[i]=bin.charCodeAt(i);
+  return new TextDecoder().decode(bytes);
+}
+const params=new URLSearchParams(location.search);
+const d=params.get('d')||'';
+let data=null;
+try{ const p=b64urlDecode(d).split('|'); if(p[0]==='1') data={player:p[1],c:+p[2],n:+p[3],diff:+p[4],t:+p[5],h:+p[6],at:+p[7],code:p[8]}; }catch(e){}
+const cons = data ? CONS[Math.max(0,Math.min(CONS.length-1,data.c))] : CONS[0];
+function fmt(ms){const s=Math.floor(ms/1000);return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0');}
+document.getElementById('name').textContent=cons.name;
+document.getElementById('pop').textContent=cons.popular;
+document.getElementById('note').textContent=cons.note;
+if(data){
+  document.getElementById('who').textContent=data.player+' te comparte';
+  document.getElementById('stats').textContent=data.n+'×'+data.n+' '+(DIFF[data.diff]||'')+' · '+fmt(data.t)+' · '+(data.h===0?'sin pistas ✨':data.h+' pista(s)');
+  document.getElementById('when').textContent='Resuelto el '+new Date(data.at).toLocaleString('es',{dateStyle:'medium',timeStyle:'short'})+' · '+data.code;
+}
+// Abrir la app (Android). Si no está instalada, el navegador vuelve a esta página con noapp=1.
+const here=location.origin+location.pathname+'?d='+encodeURIComponent(d)+'&noapp=1';
+const intentUrl='intent://cielo?d='+encodeURIComponent(d)+'#Intent;scheme=constelia;package=com.tuestudio.constelia;S.browser_fallback_url='+encodeURIComponent(here)+';end';
+const isAndroid=/Android/i.test(navigator.userAgent);
+const btn=document.getElementById('open');
+btn.href=isAndroid?intentUrl:'constelia://cielo?d='+encodeURIComponent(d);
+if(isAndroid && d && !params.has('noapp')) setTimeout(()=>{location.href=intentUrl;},300);
+if(params.has('noapp')) btn.textContent='Constelia no está instalada en este teléfono';
+
+// Cielo: estrellas lejanas que titilan + la constelación con estrellas que palpitan.
+const cv=document.getElementById('sky'), ctx=cv.getContext('2d');
+let W,H,dpr; const far=[]; let seed=7;
+function rnd(){seed=(seed*16807)%2147483647;return seed/2147483647;}
+for(let i=0;i<260;i++) far.push({x:rnd(),y:rnd(),r:0.4+rnd()*rnd()*2.2,s:1+Math.floor(rnd()*3),p:rnd()*6.28,w:rnd()<0.2});
+function resize(){dpr=window.devicePixelRatio||1;W=cv.width=innerWidth*dpr;H=cv.height=innerHeight*dpr;}
+addEventListener('resize',resize); resize();
+function star4(x,y,R,c){const r=R*0.28;ctx.fillStyle=c;ctx.beginPath();ctx.moveTo(x,y-R);ctx.lineTo(x+r,y-r);ctx.lineTo(x+R,y);ctx.lineTo(x+r,y+r);ctx.lineTo(x,y+R);ctx.lineTo(x-r,y+r);ctx.lineTo(x-R,y);ctx.lineTo(x-r,y-r);ctx.closePath();ctx.fill();}
+function neb(x,y,r,c){const g=ctx.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,c);g.addColorStop(1,'rgba(0,0,0,0)');ctx.fillStyle=g;ctx.fillRect(0,0,W,H);}
+const t0=performance.now();
+function frame(now){
+  const t=(now-t0)/1000;
+  const g=ctx.createLinearGradient(0,0,0,H);g.addColorStop(0,'#02030B');g.addColorStop(.5,'#070B22');g.addColorStop(1,'#0D1333');
+  ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+  neb(W*.2,H*.25,W*.7,'rgba(91,58,140,.22)');neb(W*.85,H*.6,W*.6,'rgba(30,111,140,.22)');neb(W*.4,H*.9,W*.5,'rgba(122,59,94,.22)');
+  for(const s of far){const tw=.55+.45*Math.sin(t*s.s*1.05+s.p);ctx.fillStyle=(s.w?'rgba(255,227,176,':'rgba(221,228,255,')+(.25+.6*tw)+')';ctx.beginPath();ctx.arc(s.x*W,s.y*H,s.r*dpr*.8,0,6.283);ctx.fill();}
+  const side=Math.min(W*.86,H*.45), ox=(W-side)/2, oy=H*.22;
+  const pts=cons.points.map(p=>[ox+p[0]*side,oy+p[1]*side]);
+  const prog=Math.min(1,t/2.0);
+  ctx.strokeStyle='rgba(233,196,106,.75)';ctx.lineWidth=2*dpr;ctx.lineCap='round';
+  cons.lines.forEach((l,k)=>{const f=Math.max(0,Math.min(1,prog*cons.lines.length-k));if(f<=0)return;const a=pts[l[0]],b=pts[l[1]];ctx.beginPath();ctx.moveTo(a[0],a[1]);ctx.lineTo(a[0]+(b[0]-a[0])*f,a[1]+(b[1]-a[1])*f);ctx.stroke();});
+  pts.forEach((p,k)=>{const ph=t*2.6+k*.9;const R=10*dpr*(1+.1*Math.sin(ph));const gl=R*(2.4+.6*(.5+.5*Math.sin(ph)));
+    const gg=ctx.createRadialGradient(p[0],p[1],0,p[0],p[1],gl);gg.addColorStop(0,'rgba(242,193,78,.55)');gg.addColorStop(.5,'rgba(242,193,78,.12)');gg.addColorStop(1,'rgba(242,193,78,0)');
+    ctx.fillStyle=gg;ctx.beginPath();ctx.arc(p[0],p[1],gl,0,6.283);ctx.fill();star4(p[0],p[1],R,'#FFE08A');ctx.fillStyle='rgba(255,255,255,.85)';ctx.beginPath();ctx.arc(p[0],p[1],R*.18,0,6.283);ctx.fill();});
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>

@@ -70,6 +70,12 @@ jobs:
             cat crash.txt
             adb shell pidof com.tuestudio.constelia || (echo "LA APP SE CERRÓ AL ABRIR" && exit 1)
             test ! -s crash.txt || (echo "HUBO UN CIERRE INESPERADO" && exit 1)
+            adb shell am start -W -a android.intent.action.VIEW -d "constelia://cielo?d=MXxBbGRvfDJ8NXwwfDE0ODAwMHwwfDE3NjUwMDAwMDAwMDB8Q05TVC0wNlk2LTBH"
+            sleep 6
+            adb logcat -d -b crash > crash2.txt || true
+            cat crash2.txt
+            adb shell pidof com.tuestudio.constelia || (echo "LA APP SE CERRÓ AL ABRIR UN ENLACE COMPARTIDO" && exit 1)
+            test ! -s crash2.txt || (echo "CIERRE INESPERADO CON ENLACE" && exit 1)
       - uses: actions/upload-artifact@v4
         with:
           name: constelia-v${{ env.VN }}-apk

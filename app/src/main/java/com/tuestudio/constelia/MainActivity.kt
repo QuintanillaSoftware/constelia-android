@@ -1,6 +1,7 @@
 package com.tuestudio.constelia
 
 import android.app.Application
+import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -32,6 +33,21 @@ class MainActivity : ComponentActivity() {
         setContent {
             ConsteliaTheme { AppRoot(vm, ads) }
         }
+        // ¿Se abrió desde un enlace compartido? (solo la primera vez, no al girar la pantalla)
+        if (savedInstanceState == null) handleLink(intent)
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        handleLink(intent)
+    }
+
+    /** Enlaces: constelia://cielo?d=... o https://.../constelia-cielo/?d=... */
+    private fun handleLink(intent: Intent?) {
+        val data = intent?.data ?: return
+        val d = runCatching { data.getQueryParameter("d") }.getOrNull() ?: return
+        vm.openShared(d)
     }
 
     override fun onResume() {

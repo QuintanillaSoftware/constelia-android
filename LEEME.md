@@ -1,4 +1,13 @@
-# Constelia: Puzle de Estrellas · v0.2.2
+# Constelia: Puzle de Estrellas · v0.3.0
+
+**Novedades de la v0.3.0:**
+- **Final animado:** al resolver, cada estrella se enciende una por una, todas palpitan unos 3 segundos, vuelan a la constelación y se quedan brillando suavemente. Fondo de espacio exterior con nebulosas y estrellas que titilan.
+- **Nombre de jugador:** se pide la primera vez (y se cambia en Ajustes). Se guarda solo en el teléfono.
+- **Compartir con enlace:** el mensaje incluye un enlace. Al tocarlo, se abre Constelia en una pantalla de espacio a pantalla completa con la constelación, quién la compartió, el tiempo, la fecha y la hora; solo tiene "Volver" e "Ir a mi inicio". Si la otra persona no tiene la app, la misma página muestra la constelación en el navegador. No usa servidor: los datos van dentro del enlace y la página es gratuita en GitHub Pages (carpeta `web/`, publicada en el repositorio público `constelia-cielo`).
+- **Portada más clara:** cielos resueltos, racha diaria y mejor tiempo arriba. La racha solo sube con el Cielo del día (ahora se explica en la tarjeta).
+- **Mejores tiempos:** nueva pantalla con tiempo, constelación, tamaño, dificultad, modo, fecha y hora; filtro por tamaño.
+- Los tamaños del cielo libre ya no se cortan ("10×10").
+
 
 **Novedades de la v0.2.2:**
 - Cada entrega lleva la versión en el nombre: `constelia-vX.Y.Z.apk`, `constelia-vX.Y.Z.zip` y `LEEME-vX.Y.Z.md`. La versión también se ve al pie de la portada.

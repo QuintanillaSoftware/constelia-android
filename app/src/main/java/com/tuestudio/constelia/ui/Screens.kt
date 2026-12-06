@@ -12,6 +12,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -99,6 +101,9 @@ fun AppRoot(vm: GameViewModel, ads: AdService) {
             Screen.SETTINGS -> SettingsScreen(vm, ads)
             Screen.TUTORIAL -> TutorialScreen(vm)
             Screen.HOWTO -> HowToScreen(vm)
+            Screen.PROFILE -> ProfileScreen(vm)
+            Screen.SHARED -> SharedSkyScreen(vm)
+            Screen.RECORDS -> RecordsScreen(vm)
         }
         if (vm.loading) {
             Box(Modifier.fillMaxSize().background(Color(0xAA0B1026)), contentAlignment = Alignment.Center) {
@@ -116,6 +121,7 @@ fun AppRoot(vm: GameViewModel, ads: AdService) {
 // Portada
 // =====================================================================
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun HomeScreen(vm: GameViewModel, ads: AdService) {
     val activity = LocalActivity.current
@@ -139,6 +145,13 @@ fun HomeScreen(vm: GameViewModel, ads: AdService) {
         Spacer(Modifier.height(16.dp))
         Text("CONSTELIA", fontFamily = Serif, fontSize = 34.sp, letterSpacing = 6.sp, color = Night.Text)
         Text("Puzle de estrellas", color = Night.Mist)
+        if (d.playerName.isNotBlank()) Text("Hola, ${d.playerName} ✦", color = Night.Gold, modifier = Modifier.padding(top = 6.dp))
+        Spacer(Modifier.height(10.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            StatBox("${d.totalSolved}", "cielos resueltos")
+            StatBox("${d.streak}", "racha diaria")
+            StatBox(d.bestTimes.values.minOrNull()?.let { vm.formatTime(it) } ?: "—", "mejor tiempo")
+        }
         Spacer(Modifier.height(12.dp))
         OutlinedButton(onClick = { vm.openHowTo() }) { Text("¿Cómo se juega?", color = Night.Gold) }
         Spacer(Modifier.height(16.dp))
@@ -148,7 +161,9 @@ fun HomeScreen(vm: GameViewModel, ads: AdService) {
             val todaySize = d.sessions["daily:$today"]?.n ?: if (newbie) 6 else dn
             val todayDiff = d.sessions["daily:$today"]?.puzzle?.difficulty ?: if (newbie) Difficulty.FACIL else dd
             Text("${vm.formatDate(today)} · ${todaySize}×${todaySize} · ${todayDiff.label}", color = Night.Mist)
-            Text("Racha: ${d.streak} ✦   (mejor: ${d.bestStreak})", color = Night.Text)
+            Text("Racha diaria: ${d.streak} ✦   (mejor: ${d.bestStreak})", color = Night.Text)
+            Text("La racha sube al resolver el Cielo del día en días seguidos. Los cielos libres suman a tus cielos resueltos y a tus récords.",
+                color = Night.Mist, fontSize = 12.sp)
             Spacer(Modifier.height(10.dp))
             GoldButton(
                 when { dailyDone -> "Ver cielo resuelto ✓"; dailyInProgress -> "Continuar"; else -> "Jugar" },
@@ -167,11 +182,11 @@ fun HomeScreen(vm: GameViewModel, ads: AdService) {
         Card {
             Text("CIELO LIBRE", fontFamily = Serif, letterSpacing = 3.sp, color = Night.Gold)
             Text("Tamaño", color = Night.Mist)
-            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                for (s in 5..10) Chip("$s", size == s) { size = s }
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                for (s in 5..10) Chip("$s×$s", size == s) { size = s }
             }
             Text("Dificultad", color = Night.Mist)
-            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 for (x in Difficulty.entries) Chip(x.label, diff == x) { diff = x }
             }
             Spacer(Modifier.height(8.dp))
@@ -223,7 +238,8 @@ fun HomeScreen(vm: GameViewModel, ads: AdService) {
 
         Spacer(Modifier.height(16.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            OutlinedButton(onClick = { vm.screen = Screen.ARCHIVE }) { Text("Archivo de cielos", color = Night.Text) }
+            OutlinedButton(onClick = { vm.screen = Screen.RECORDS }) { Text("Mejores tiempos", color = Night.Text) }
+            OutlinedButton(onClick = { vm.screen = Screen.ARCHIVE }) { Text("Archivo", color = Night.Text) }
             OutlinedButton(onClick = { vm.screen = Screen.SETTINGS }) { Text("Ajustes", color = Night.Text) }
         }
         Spacer(Modifier.height(20.dp))
@@ -397,78 +413,108 @@ fun RevealScreen(vm: GameViewModel) {
     val activity = LocalActivity.current
     val s = vm.session ?: return
     BackHandler { vm.goHome() }
-    val cons = remember(s.puzzle.code) { Constellations.forCode(s.puzzle.code) }
-    val fly = remember(s.puzzle.code) { Animatable(0f) }
-    val lines = remember(s.puzzle.code) { Animatable(0f) }
+    val code = s.puzzle.code
+    val cons = remember(code) { Constellations.forCode(code) }
+    val n = s.n
+    val starCells = remember(code) { (0 until n).map { r -> r * n + s.puzzle.solution[r] } }
+    // Fases: 1) se encienden una por una  2) palpitan ~3 s  3) vuelan a la constelación  4) líneas
+    val light = remember(code) { Animatable(0f) }
+    val beat = remember(code) { Animatable(0f) }
+    val fly = remember(code) { Animatable(0f) }
+    val lines = remember(code) { Animatable(0f) }
+    val clock = rememberSpaceClock(2400)
     val scope = rememberCoroutineScope()
     // Red de seguridad: si un anuncio se cuelga sin avisar, la revelación no se queda esperando.
     LaunchedEffect(Unit) { delay(8000); vm.revealReady = true }
     LaunchedEffect(vm.revealReady) {
         if (!vm.revealReady) return@LaunchedEffect
-        fly.animateTo(1f, tween(1500))
+        light.animateTo(n.toFloat(), tween(n * 380, easing = LinearEasing))
+        beat.animateTo(1f, tween(3000, easing = LinearEasing))
+        fly.animateTo(1f, tween(1600))
         lines.animateTo(1f, tween(1500, easing = LinearEasing))
     }
-    val n = s.n
-    val starCells = (0 until n).map { r -> r * n + s.puzzle.solution[r] }
+    val done = lines.value >= 1f
 
-    Column(
-        Modifier.fillMaxSize().systemBarsPadding().padding(20.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        Text("¡CIELO RESUELTO!", fontFamily = Serif, letterSpacing = 4.sp, color = Night.Gold, fontSize = 20.sp)
-        Spacer(Modifier.height(8.dp))
-        Canvas(
-            Modifier.fillMaxWidth().aspectRatio(1f).padding(12.dp).clickable {
-                // Se puede saltar la animación.
-                scope.launch { fly.snapTo(1f); lines.snapTo(1f) }
-            },
+    Box(Modifier.fillMaxSize()) {
+        SpaceBackground(seed = code.hashCode())
+        Column(
+            Modifier.fillMaxSize().systemBarsPadding().padding(20.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            val w = size.width
-            val cp = cons.points.map { (x, y) -> Offset(x * w, y * w) }
-            // Líneas de la constelación, una a una.
-            val total = cons.lines.size
-            val drawn = lines.value * total
-            cons.lines.forEachIndexed { k, (a, b) ->
-                val f = (drawn - k).coerceIn(0f, 1f)
-                if (f > 0f) drawLine(Night.Line.copy(alpha = 0.8f), cp[a], cp[a] + (cp[b] - cp[a]) * f, 2.dp.toPx(), StrokeCap.Round)
+            Text("¡CIELO RESUELTO!", fontFamily = Serif, letterSpacing = 4.sp, color = Night.Gold, fontSize = 20.sp)
+            Spacer(Modifier.height(8.dp))
+            Canvas(
+                Modifier.fillMaxWidth().aspectRatio(1f).padding(8.dp).clickable {
+                    // Se puede saltar la animación.
+                    scope.launch { light.snapTo(n.toFloat()); beat.snapTo(1f); fly.snapTo(1f); lines.snapTo(1f) }
+                },
+            ) {
+                val w = size.width
+                val cs = w / n
+                val f = fly.value
+                val t = clock.value
+                // El tablero se desvanece mientras las estrellas despegan.
+                if (f < 1f) {
+                    for (i in 0 until n * n) {
+                        val col = Night.regionColors[s.puzzle.regions[i] % Night.regionColors.size]
+                        drawRoundRect(
+                            col.copy(alpha = 0.22f * (1f - f)),
+                            Offset((i % n) * cs + 2, (i / n) * cs + 2), androidx.compose.ui.geometry.Size(cs - 4, cs - 4),
+                            androidx.compose.ui.geometry.CornerRadius(6f),
+                        )
+                    }
+                }
+                val pts = cons.points.map { (x, y) -> Offset(x * w, y * w) }
+                // Líneas de la constelación.
+                val drawn = lines.value * cons.lines.size
+                cons.lines.forEachIndexed { k, (a, b) ->
+                    val p = (drawn - k).coerceIn(0f, 1f)
+                    if (p > 0f) drawLine(Night.Line.copy(alpha = 0.8f), pts[a], pts[a] + (pts[b] - pts[a]) * p, 2.dp.toPx(), StrokeCap.Round)
+                }
+                val pulse = if (beat.value in 0.001f..0.999f) 1f else 0.4f
+                for (k in starCells.indices) {
+                    val i = starCells[k]
+                    val from = Offset((i % n) * cs + cs / 2, (i / n) * cs + cs / 2)
+                    val target = if (k < pts.size) pts[k] else from
+                    val pos = from + (target - from) * f
+                    val lit = (light.value - k).coerceIn(0f, 1f)
+                    val alpha = if (k < pts.size) 1f else 1f - f
+                    if (lit <= 0f) {
+                        drawStar(pos, cs * 0.28f, Night.Mist.copy(alpha = 0.5f), glow = false)
+                    } else {
+                        // Destello al encenderse: el halo crece y se asienta.
+                        val flash = 1f + (1f - lit) * 1.2f
+                        val r = (cs * 0.30f * (1f - f) + 10.dp.toPx() * f) * flash
+                        glowingStar(pos, r, t + k * 0.9f, pulse, alpha * lit)
+                    }
+                }
+                // Estrellas de la constelación que no venían del tablero: aparecen al final.
+                for (k in starCells.size until pts.size) glowingStar(pts[k], 10.dp.toPx(), t + k * 0.9f, 0.4f, f)
             }
-            // Las estrellas del tablero vuelan a su lugar en la constelación.
-            val cs = w / n
-            val t = fly.value
-            for (k in cp.indices) {
-                val target = cp[k]
-                val from = if (k < starCells.size) {
-                    val i = starCells[k]; Offset((i % n) * cs + cs / 2, (i / n) * cs + cs / 2)
-                } else target
-                val pos = from + (target - from) * t
-                val alpha = if (k < starCells.size) 1f else t
-                drawStar(pos, (cs * 0.30f) * (1f - t) + 9.dp.toPx() * t, lerp(Night.Gold, Night.Text, t * 0.3f).copy(alpha = alpha))
+            if (done) {
+                Text(cons.name, fontFamily = Serif, fontSize = 28.sp, color = Night.Text)
+                Text(cons.popular, color = Night.Gold, textAlign = TextAlign.Center)
+                Spacer(Modifier.height(6.dp))
+                Text(cons.note, color = Night.Mist, textAlign = TextAlign.Center, fontSize = 14.sp)
+                Spacer(Modifier.height(12.dp))
+                Text(
+                    "${n}×${n} ${s.puzzle.difficulty.label} · ${vm.formatTime(s.elapsedMs)} · " +
+                        if (s.hintsUsed == 0) "sin pistas ✨" else "${s.hintsUsed} pista(s)",
+                    color = Night.Text,
+                )
+                if (vm.lastSolveWasDaily) Text("Racha diaria: ${vm.data.streak} ✦", color = Night.Gold)
+                Text("Código del cielo: $code", color = Night.Mist, fontSize = 13.sp)
+            } else {
+                Text("Toca el cielo para saltar la animación", color = Night.Mist, fontSize = 12.sp)
             }
-            // Estrellas del tablero que sobran: se desvanecen.
-            for (k in cp.size until starCells.size) {
-                val i = starCells[k]
-                drawStar(Offset((i % n) * cs + cs / 2, (i / n) * cs + cs / 2), cs * 0.3f, Night.Gold.copy(alpha = 1f - t))
+            Spacer(Modifier.weight(1f))
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                OutlinedButton(onClick = {
+                    val send = Intent(Intent.ACTION_SEND).apply { type = "text/plain"; putExtra(Intent.EXTRA_TEXT, vm.shareText()) }
+                    activity?.startActivity(Intent.createChooser(send, "Compartir o retar a un amigo"))
+                }) { Text("Compartir / Retar", color = Night.Text) }
+                GoldButton(if (vm.sessionKey == "free") "Siguiente cielo" else "Inicio", Modifier.width(160.dp)) { vm.nextAfterReveal() }
             }
-        }
-        Text(cons.name, fontFamily = Serif, fontSize = 28.sp, color = Night.Text)
-        Text(cons.popular, color = Night.Gold, textAlign = TextAlign.Center)
-        Spacer(Modifier.height(6.dp))
-        Text(cons.note, color = Night.Mist, textAlign = TextAlign.Center, fontSize = 14.sp)
-        Spacer(Modifier.height(14.dp))
-        Text(
-            "${n}×${n} ${s.puzzle.difficulty.label} · ${vm.formatTime(s.elapsedMs)} · " +
-                if (s.hintsUsed == 0) "sin pistas ✨" else "${s.hintsUsed} pista(s)",
-            color = Night.Text,
-        )
-        if (vm.lastSolveWasDaily) Text("Racha: ${vm.data.streak} ✦", color = Night.Gold)
-        Text("Código del cielo: ${s.puzzle.code}", color = Night.Mist, fontSize = 13.sp)
-        Spacer(Modifier.weight(1f))
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            OutlinedButton(onClick = {
-                val send = Intent(Intent.ACTION_SEND).apply { type = "text/plain"; putExtra(Intent.EXTRA_TEXT, vm.shareText()) }
-                activity?.startActivity(Intent.createChooser(send, "Compartir o retar a un amigo"))
-            }) { Text("Compartir / Retar", color = Night.Text) }
-            GoldButton(if (vm.sessionKey == "free") "Siguiente cielo" else "Inicio", Modifier.width(160.dp)) { vm.nextAfterReveal() }
         }
     }
 }
@@ -521,6 +567,10 @@ fun SettingsScreen(vm: GameViewModel, ads: AdService) {
             Text("AJUSTES", fontFamily = Serif, letterSpacing = 3.sp, color = Night.Text)
         }
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 20.dp)) {
+            Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text("Jugador: ${vm.data.playerName}", color = Night.Text, modifier = Modifier.weight(1f))
+                TextButton(onClick = { vm.screen = Screen.PROFILE }) { Text("Cambiar", color = Night.Gold) }
+            }
             Toggle("Auto-X al poner una estrella", st.autoX) { v -> vm.updateSettings { it.autoX = v } }
             Toggle("Resaltar fila, columna y región", st.highlight) { v -> vm.updateSettings { it.highlight = v } }
             Toggle("Modo Zen (sin cronómetro)", st.zen) { v -> vm.updateSettings { it.zen = v } }
@@ -532,6 +582,7 @@ fun SettingsScreen(vm: GameViewModel, ads: AdService) {
             Text("Cielos resueltos: ${d.totalSolved}", color = Night.Text)
             Text("Racha actual: ${d.streak} · Mejor racha: ${d.bestStreak}", color = Night.Text)
             for ((n, ms) in d.bestTimes.toSortedMap()) Text("Récord ${n}×${n}: ${vm.formatTime(ms)}", color = Night.Mist)
+            TextButton(onClick = { vm.screen = Screen.RECORDS }) { Text("Ver mejores tiempos ›", color = Night.Gold) }
 
             Spacer(Modifier.height(16.dp))
             Text("CONTRATO DE ANUNCIOS", fontFamily = Serif, letterSpacing = 3.sp, color = Night.Gold)
@@ -578,6 +629,16 @@ fun SettingsScreen(vm: GameViewModel, ads: AdService) {
 // =====================================================================
 // Piezas pequeñas
 // =====================================================================
+
+@Composable
+private fun StatBox(value: String, label: String) {
+    Surface(color = Night.Surface.copy(alpha = 0.85f), shape = RoundedCornerShape(12.dp)) {
+        Column(Modifier.padding(horizontal = 12.dp, vertical = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            Text(value, color = Night.Gold, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
+            Text(label, color = Night.Mist, fontSize = 11.sp)
+        }
+    }
+}
 
 @Composable
 private fun Card(content: @Composable () -> Unit) {

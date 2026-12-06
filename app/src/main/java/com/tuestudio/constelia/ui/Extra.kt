@@ -1,0 +1,182 @@
+package com.tuestudio.constelia.ui
+
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.systemBarsPadding
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.tuestudio.constelia.GameViewModel
+import com.tuestudio.constelia.Screen
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+
+private val esLocale = Locale("es")
+fun formatDateTime(ms: Long): String = SimpleDateFormat("d MMM yyyy, h:mm a", esLocale).format(Date(ms))
+
+// =====================================================================
+// Nombre de jugador (primera vez y desde Ajustes)
+// =====================================================================
+
+@Composable
+fun ProfileScreen(vm: GameViewModel) {
+    val first = vm.data.playerName.isBlank()
+    if (!first) BackHandler { vm.screen = Screen.SETTINGS }
+    var name by remember { mutableStateOf(vm.data.playerName) }
+    val valid = name.trim().length >= 2
+    Box(Modifier.fillMaxSize()) {
+        SpaceBackground()
+        Column(
+            Modifier.fillMaxSize().systemBarsPadding().padding(24.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center,
+        ) {
+            Text("CONSTELIA", fontFamily = FontFamily.Serif, fontSize = 34.sp, letterSpacing = 6.sp, color = Night.Text)
+            Spacer(Modifier.height(24.dp))
+            Text(if (first) "¡Bienvenido! ¿Cómo te llamas?" else "Cambiar tu nombre de jugador",
+                color = Night.Text, fontSize = 20.sp, textAlign = TextAlign.Center)
+            Text("Así sabrán tus amigos quién les compartió una constelación. Se guarda solo en tu teléfono.",
+                color = Night.Mist, fontSize = 14.sp, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 6.dp))
+            Spacer(Modifier.height(20.dp))
+            OutlinedTextField(
+                value = name, onValueChange = { name = it.take(20) }, singleLine = true,
+                label = { Text("Nombre de jugador") }, modifier = Modifier.fillMaxWidth(),
+            )
+            Spacer(Modifier.height(16.dp))
+            Button(
+                onClick = { vm.savePlayerName(name) }, enabled = valid, modifier = Modifier.fillMaxWidth(),
+                colors = ButtonDefaults.buttonColors(containerColor = Night.Gold, contentColor = Night.BgBottom),
+            ) { Text(if (first) "Empezar" else "Guardar", fontWeight = FontWeight.SemiBold) }
+            if (!first) TextButton(onClick = { vm.screen = Screen.SETTINGS }) { Text("Cancelar", color = Night.Mist) }
+        }
+    }
+}
+
+// =====================================================================
+// Cielo compartido: se abre desde el enlace, a pantalla completa
+// =====================================================================
+
+@Composable
+fun SharedSkyScreen(vm: GameViewModel) {
+    val p = vm.shared ?: return
+    BackHandler { vm.closeShared() }
+    val cons = Constellations.all[p.constellation.coerceIn(0, Constellations.all.size - 1)]
+    val clock = rememberSpaceClock(2400)
+    Box(Modifier.fillMaxSize()) {
+        SpaceBackground(seed = p.code.hashCode())
+        Column(Modifier.fillMaxSize().systemBarsPadding().padding(20.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                TextButton(onClick = { vm.closeShared() }) { Text("‹ Volver", color = Night.Text, fontSize = 16.sp) }
+            }
+            Text("${p.player} te comparte", color = Night.Mist, fontSize = 15.sp)
+            Text(cons.name, fontFamily = FontFamily.Serif, fontSize = 34.sp, color = Night.Text)
+            Text(cons.popular, color = Night.Gold, textAlign = TextAlign.Center)
+            Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
+                Canvas(Modifier.fillMaxWidth().aspectRatio(1f).padding(16.dp)) {
+                    drawConstellation(cons, Offset.Zero, size.width, clock.value, pulse = 0.45f)
+                }
+            }
+            Text(cons.note, color = Night.Text, textAlign = TextAlign.Center, fontSize = 15.sp)
+            Spacer(Modifier.height(10.dp))
+            Text(
+                "${p.n}×${p.n} ${p.difficulty.label} · ${vm.formatTime(p.timeMs)} · " +
+                    if (p.hints == 0) "sin pistas ✨" else "${p.hints} pista(s)",
+                color = Night.Gold,
+            )
+            Text("Resuelto el ${formatDateTime(p.atMs)}", color = Night.Mist, fontSize = 13.sp)
+            Text("Código del cielo: ${p.code}", color = Night.Mist, fontSize = 13.sp)
+            Spacer(Modifier.height(14.dp))
+            Button(
+                onClick = { vm.goToMyHome() }, modifier = Modifier.fillMaxWidth(),
+                colors = ButtonDefaults.buttonColors(containerColor = Night.Gold, contentColor = Night.BgBottom),
+            ) { Text("Ir a mi inicio", fontWeight = FontWeight.SemiBold) }
+        }
+    }
+}
+
+// =====================================================================
+// Mejores tiempos
+// =====================================================================
+
+@Composable
+fun RecordsScreen(vm: GameViewModel) {
+    BackHandler { vm.goHome() }
+    val all = vm.data.records
+    val sizes = all.map { it.n }.distinct().sorted()
+    var filter by remember { mutableStateOf<Int?>(null) }
+    val list = all.filter { filter == null || it.n == filter }.sortedBy { it.timeMs }.take(30)
+    Column(Modifier.fillMaxSize().systemBarsPadding()) {
+        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(8.dp)) {
+            TextButton(onClick = { vm.goHome() }) { Text("‹", fontSize = 26.sp, color = Night.Text) }
+            Text("MEJORES TIEMPOS", fontFamily = FontFamily.Serif, letterSpacing = 3.sp, color = Night.Text)
+        }
+        if (sizes.isNotEmpty()) {
+            Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                RecChip("Todos", filter == null) { filter = null }
+                for (sz in sizes) RecChip("${sz}×$sz", filter == sz) { filter = sz }
+            }
+        }
+        Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 20.dp)) {
+            if (list.isEmpty()) {
+                Text("Aún no hay tiempos. Resuelve un cielo y aparecerá aquí.", color = Night.Mist, modifier = Modifier.padding(top = 24.dp))
+            }
+            list.forEachIndexed { i, r ->
+                Row(Modifier.fillMaxWidth().padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text("${i + 1}.", color = if (i < 3) Night.Gold else Night.Mist, modifier = Modifier.padding(end = 10.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text("${vm.formatTime(r.timeMs)} · ${r.constellation}", color = Night.Text, fontSize = 16.sp)
+                        Text(
+                            "${r.n}×${r.n} ${r.difficulty} · ${r.mode}" + if (r.hints == 0) " · sin pistas" else " · ${r.hints} pista(s)",
+                            color = Night.Mist, fontSize = 13.sp,
+                        )
+                        Text(formatDateTime(r.atMs), color = Night.Mist, fontSize = 12.sp)
+                    }
+                }
+                HorizontalDivider(color = Night.Surface)
+            }
+        }
+    }
+}
+
+@Composable
+private fun RecChip(text: String, selected: Boolean, onClick: () -> Unit) {
+    FilterChip(
+        selected = selected, onClick = onClick, label = { Text(text, fontSize = 12.sp) },
+        colors = FilterChipDefaults.filterChipColors(
+            selectedContainerColor = Night.Gold, selectedLabelColor = Night.BgBottom, labelColor = Night.Text,
+        ),
+    )
+}
+

@@ -30,7 +30,7 @@ import kotlinx.coroutines.withContext
 import java.util.Calendar
 import kotlin.random.Random
 
-enum class Screen { HOME, GAME, REVEAL, ARCHIVE, SETTINGS, TUTORIAL, HOWTO }
+enum class Screen { HOME, GAME, REVEAL, ARCHIVE, SETTINGS, TUTORIAL, HOWTO, PROFILE, SHARED, RECORDS }
 
 /** Estado de la pista gradual que se está mostrando. */
 class HintState(val hint: HintEngine.Hint, val level: Int)
@@ -104,9 +104,71 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
     // inicializa en orden de arriba abajo; si se llama antes, la app se cierra
     // al abrirse por primera vez (error de la v0.2.0).
     init {
-        // Tutorial obligatorio la primera vez.
-        if (!data.tutorialDone) startTutorial()
+        // Primera vez: nombre de jugador y luego el tutorial obligatorio.
+        if (data.playerName.isBlank()) screen = Screen.PROFILE
+        else if (!data.tutorialDone) startTutorial()
     }
+
+    // ---------------- Perfil ----------------
+
+    fun savePlayerName(name: String) {
+        val clean = name.trim().replace("|", " ").take(20)
+        if (clean.length < 2) return
+        val first = data.playerName.isBlank()
+        data.playerName = clean
+        persist()
+        dataVersion++
+        if (first) { if (!data.tutorialDone) startTutorial() else screen = Screen.HOME }
+        else screen = Screen.SETTINGS
+    }
+
+    // ---------------- Cielo compartido (enlace) ----------------
+
+    var shared by mutableStateOf<com.tuestudio.constelia.core.SharePayload?>(null)
+        private set
+    private var sharedReturn = Screen.HOME
+
+    /** Se llama cuando la app se abre desde un enlace compartido. */
+    fun openShared(encoded: String): Boolean {
+        val p = com.tuestudio.constelia.core.SharePayload.decode(encoded) ?: return false
+        shared = p
+        if (screen != Screen.SHARED) sharedReturn = screen
+        screen = Screen.SHARED
+        return true
+    }
+
+    /** "Volver": regresa a donde estaba (o a su perfil si es nuevo). */
+    fun closeShared() {
+        shared = null
+        screen = when {
+            data.playerName.isBlank() -> Screen.PROFILE
+            !data.tutorialDone -> { startTutorial(); Screen.TUTORIAL }
+            sharedReturn == Screen.SHARED -> Screen.HOME
+            else -> sharedReturn
+        }
+    }
+
+    fun goToMyHome() {
+        shared = null
+        sharedReturn = Screen.HOME
+        screen = Screen.HOME
+        closeShared()
+    }
+
+    fun shareLink(): String {
+        val s = session ?: return ""
+        val cons = com.tuestudio.constelia.ui.Constellations
+        val p = com.tuestudio.constelia.core.SharePayload(
+            player = data.playerName.ifBlank { "Alguien" },
+            constellation = cons.indexForCode(s.puzzle.code),
+            n = s.n, difficulty = s.puzzle.difficulty, timeMs = s.elapsedMs, hints = s.hintsUsed,
+            atMs = solvedAt.takeIf { it > 0 } ?: System.currentTimeMillis(), code = s.puzzle.code,
+        )
+        return com.tuestudio.constelia.core.SharePayload.WEB_BASE + "?d=" + p.encode()
+    }
+
+    /** Momento en que se resolvió el cielo actual. */
+    private var solvedAt = 0L
 
     fun startTutorial() {
         tutPhase = 0
@@ -406,6 +468,13 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
         if (data.totalSolved > AdPolicy.FREE_SKIES) data.solvedSinceLastAd++
         val key = sessionKey ?: ""
         data.history += BoardKey.canonical(s.n, s.puzzle.regions)
+        solvedAt = System.currentTimeMillis()
+        data.records += com.tuestudio.constelia.data.SolveRecord(
+            atMs = solvedAt, n = s.n, difficulty = s.puzzle.difficulty.label, timeMs = s.elapsedMs,
+            hints = s.hintsUsed, constellation = com.tuestudio.constelia.ui.Constellations.forCode(s.puzzle.code).name,
+            mode = when { key.startsWith("daily:") -> "Cielo del día"; key == "challenge" -> "Reto"; else -> "Cielo libre" },
+            code = s.puzzle.code,
+        )
         val best = data.bestTimes[s.n]
         if (best == null || s.elapsedMs < best) data.bestTimes[s.n] = s.elapsedMs
         lastSolveWasDaily = false
@@ -493,7 +562,10 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
         }
         val hints = if (s.hintsUsed == 0) "sin pistas ✨" else "${s.hintsUsed} pista(s)"
         val stars = "✦".repeat(p.n)
-        return "Constelia · $what\n${p.n}×${p.n} ${p.difficulty.label} · ${formatTime(s.elapsedMs)} · $hints\n$stars\n" +
+        val cons = com.tuestudio.constelia.ui.Constellations.forCode(p.code).name
+        return "✨ ${data.playerName.ifBlank { "Alguien" }} encendió $cons en Constelia\n" +
+            "$what · ${p.n}×${p.n} ${p.difficulty.label} · ${formatTime(s.elapsedMs)} · $hints\n$stars\n" +
+            "Mira la constelación: ${shareLink()}\n" +
             "¿Te atreves? Código de reto: ${p.code}"
     }
 }

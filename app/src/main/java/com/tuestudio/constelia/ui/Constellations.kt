@@ -85,5 +85,6 @@ object Constellations {
         ),
     )
 
-    fun forCode(code: String): Constellation = all[(code.hashCode() and 0x7fffffff) % all.size]
+    fun indexForCode(code: String): Int = (code.hashCode() and 0x7fffffff) % all.size
+    fun forCode(code: String): Constellation = all[indexForCode(code)]
 }

@@ -150,3 +150,14 @@ class CoreTest {
         assertTrue(a.third != b.third)
     }
 }
+
+class ShareTest {
+    @org.junit.Test
+    fun payloadRoundTrip() {
+        val p = SharePayload("Aldo Ñandú ✦", 3, 7, Difficulty.MEDIO, 148_000, 0, 1_765_000_000_000, "CNST-06Y6-0G")
+        val back = SharePayload.decode(p.encode())
+        org.junit.Assert.assertEquals(p, back)
+        org.junit.Assert.assertTrue(p.encode().all { it.isLetterOrDigit() || it == '-' || it == '_' })
+        org.junit.Assert.assertNull(SharePayload.decode("basura!"))
+    }
+}
