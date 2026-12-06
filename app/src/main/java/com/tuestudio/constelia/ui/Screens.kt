@@ -72,7 +72,7 @@ import com.tuestudio.constelia.core.InputMode
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
-private val Serif = FontFamily.Serif
+private val Serif = Cinzel
 
 @Composable
 fun AppRoot(vm: GameViewModel, ads: AdService) {
@@ -151,7 +151,7 @@ fun HomeScreen(vm: GameViewModel, ads: AdService) {
         ShimmerTitle("CONSTELIA", 34)
         Text("Puzle de estrellas", color = Night.Mist)
         Text("Tu reto: resolver cada cielo en el menor tiempo posible ⏱", color = Night.Gold,
-            fontSize = 13.sp, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 4.dp))
+            fontSize = 16.sp, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 4.dp))
         if (d.playerName.isNotBlank()) Text("Hola, ${d.playerName} ✦", color = Night.Gold, modifier = Modifier.padding(top = 6.dp))
         Spacer(Modifier.height(10.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -170,7 +170,7 @@ fun HomeScreen(vm: GameViewModel, ads: AdService) {
             Text("${vm.formatDate(today)} · ${todaySize}×${todaySize} · ${todayDiff.label}", color = Night.Mist)
             Text("Racha diaria: ${d.streak} ✦   (mejor: ${d.bestStreak})", color = Night.Text)
             Text("La racha sube al resolver el Cielo del día en días seguidos. Los cielos libres suman a tus cielos resueltos y a tus récords.",
-                color = Night.Mist, fontSize = 12.sp)
+                color = Night.Mist, fontSize = 15.sp)
             Spacer(Modifier.height(10.dp))
             GoldButton(
                 when { dailyDone -> "Ver cielo resuelto ✓"; dailyInProgress -> "Continuar"; else -> "Jugar" },
@@ -204,13 +204,13 @@ fun HomeScreen(vm: GameViewModel, ads: AdService) {
         Card {
             Text("RETO A UN AMIGO", fontFamily = Serif, letterSpacing = 3.sp, color = Night.Gold)
             Text("Escribe el código que te enviaron (ej. CNST-8K3F-27). Al terminar un cielo puedes compartir el tuyo.",
-                color = Night.Mist, fontSize = 13.sp)
+                color = Night.Mist, fontSize = 16.sp)
             OutlinedTextField(
                 value = code, onValueChange = { code = it.uppercase(); codeError = false },
                 singleLine = true, isError = codeError, label = { Text("Código") },
                 modifier = Modifier.fillMaxWidth(),
             )
-            if (codeError) Text("Ese código no es válido.", color = Night.Alert, fontSize = 13.sp)
+            if (codeError) Text("Ese código no es válido.", color = Night.Alert, fontSize = 16.sp)
             Spacer(Modifier.height(8.dp))
             GoldButton("Jugar este cielo") { if (!vm.openChallenge(code)) codeError = true }
         }
@@ -223,7 +223,7 @@ fun HomeScreen(vm: GameViewModel, ads: AdService) {
                 Text(
                     if (left > 0) "Sin anuncios entre cielos durante ${left / 60000 + 1} min más."
                     else "Gana tiempo sin anuncios: resuelve el cielo del día sin pistas (30 min) o mira un vídeo opcional (1 h).",
-                    color = Night.Mist, fontSize = 13.sp,
+                    color = Night.Mist, fontSize = 16.sp,
                 )
                 Spacer(Modifier.height(8.dp))
                 OutlinedButton(onClick = {
@@ -250,9 +250,9 @@ fun HomeScreen(vm: GameViewModel, ads: AdService) {
             OutlinedButton(onClick = { vm.screen = Screen.SETTINGS }) { Text("Ajustes", color = Night.Text) }
         }
         Spacer(Modifier.height(20.dp))
-        Text("Sin vidas · Funciona sin internet · Garantía de lógica", color = Night.Mist, fontSize = 12.sp, textAlign = TextAlign.Center)
-        Text("Cielos resueltos: ${d.totalSolved}", color = Night.Mist, fontSize = 12.sp)
-        Text("Versión ${com.tuestudio.constelia.BuildConfig.VERSION_NAME}", color = Night.Mist, fontSize = 12.sp)
+        Text("Sin vidas · Funciona sin internet · Garantía de lógica", color = Night.Mist, fontSize = 15.sp, textAlign = TextAlign.Center)
+        Text("Cielos resueltos: ${d.totalSolved}", color = Night.Mist, fontSize = 15.sp)
+        Text("Versión ${com.tuestudio.constelia.BuildConfig.VERSION_NAME}", color = Night.Mist, fontSize = 15.sp)
     }
 
     info?.let { msg ->
@@ -288,8 +288,8 @@ fun GameScreen(vm: GameViewModel, ads: AdService) {
     Column(Modifier.fillMaxSize().systemBarsPadding().padding(horizontal = 14.dp, vertical = 8.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             TextButton(onClick = { vm.goHome() }) { Text("‹", fontSize = 26.sp, color = Night.Text) }
-            Text(title, fontFamily = Serif, letterSpacing = 4.sp, fontSize = 18.sp, color = Night.Text, modifier = Modifier.weight(1f))
-            if (!vm.data.settings.zen) Text("⏱ $timeText", color = Night.Gold, fontSize = 18.sp)
+            Text(title, fontFamily = Serif, letterSpacing = 2.sp, fontSize = 20.sp, maxLines = 1, color = Night.Text, modifier = Modifier.weight(1f))
+            if (!vm.data.settings.zen) Text("⏱ $timeText", color = Night.Gold, fontSize = 20.sp)
             TextButton(onClick = { vm.openHowTo() }) { Text("?", fontSize = 20.sp, color = Night.Gold) }
         }
         val sub = buildString {
@@ -301,7 +301,7 @@ fun GameScreen(vm: GameViewModel, ads: AdService) {
                 if (rec != null) append(" · récord ${vm.formatTime(rec)}") else append(" · ¡hazlo lo más rápido posible!")
             }
         }
-        Text(sub, color = Night.Mist, fontSize = 13.sp, modifier = Modifier.padding(start = 12.dp))
+        Text(sub, color = Night.Mist, fontSize = 16.sp, modifier = Modifier.padding(start = 12.dp))
 
         Box(Modifier.weight(1f).fillMaxWidth().padding(vertical = 8.dp), contentAlignment = Alignment.Center) {
             Board(
@@ -328,7 +328,7 @@ fun GameScreen(vm: GameViewModel, ads: AdService) {
                             2 -> "Técnica: ${hint.hint.techniqueName}"
                             else -> hint.hint.explanation
                         },
-                        color = Night.Text, fontSize = 14.sp,
+                        color = Night.Text, fontSize = 17.sp,
                     )
                     Row {
                         if (hint.level < 3) TextButton(onClick = { vm.requestHint() }) { Text("Más detalle", color = Night.Gold) }
@@ -341,7 +341,7 @@ fun GameScreen(vm: GameViewModel, ads: AdService) {
             val clash = s.conflicts().isNotEmpty()
             Text(
                 "✦ $placed de ${s.n} estrellas",
-                color = Night.Gold, fontSize = 16.sp, fontWeight = FontWeight.SemiBold,
+                color = Night.Gold, fontSize = 18.sp, fontWeight = FontWeight.SemiBold,
                 textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth(),
             )
             Text(
@@ -351,13 +351,12 @@ fun GameScreen(vm: GameViewModel, ads: AdService) {
                     else -> "Falta${if (s.n - placed == 1) "" else "n"} ${s.n - placed}: una por fila, columna y zona, sin tocarse."
                 },
                 color = if (clash && vm.message == null) Night.Alert else Night.Mist,
-                fontSize = 13.sp, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth(),
+                fontSize = 16.sp, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth(),
             )
         }
         Spacer(Modifier.height(8.dp))
 
         // Selector de modo explícito (ficha v2.1): evita marcar una cosa por otra.
-        Text("¿Qué hace tu toque?", color = Night.Mist, fontSize = 12.sp, modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center)
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
             Chip("✦ Estrella", vm.mode == InputMode.STAR) { vm.mode = InputMode.STAR }
             Chip("✕ Marca X", vm.mode == InputMode.X) { vm.mode = InputMode.X }
@@ -370,7 +369,7 @@ fun GameScreen(vm: GameViewModel, ads: AdService) {
                 InputMode.PENCIL -> "Pon un puntito de \"quizá aquí\". Es solo una nota: no cuenta."
                 InputMode.CYCLE -> "Cada toque cambia: vacía → X → estrella."
             },
-            color = Night.Text, fontSize = 12.sp, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth(),
+            color = Night.Text, fontSize = 15.sp, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth(),
         )
         Spacer(Modifier.height(6.dp))
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
@@ -380,12 +379,12 @@ fun GameScreen(vm: GameViewModel, ads: AdService) {
             RoundTool("✓", "Verificar") { vm.verify() }
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
-            TextButton(onClick = { vm.clearX() }) { Text("Borrar mis X", color = Night.Mist, fontSize = 13.sp) }
-            TextButton(onClick = { vm.clearPencil() }) { Text("Borrar notas", color = Night.Mist, fontSize = 13.sp) }
+            TextButton(onClick = { vm.clearX() }) { Text("Borrar mis X", color = Night.Mist, fontSize = 16.sp) }
+            TextButton(onClick = { vm.clearPencil() }) { Text("Borrar notas", color = Night.Mist, fontSize = 16.sp) }
         }
         Text(
             "Sin anuncios en esta pantalla · tu progreso se guarda en cada toque",
-            color = Night.Mist.copy(alpha = 0.7f), fontSize = 11.sp, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth(),
+            color = Night.Mist.copy(alpha = 0.7f), fontSize = 14.sp, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth(),
         )
     }
 
@@ -516,19 +515,19 @@ fun RevealScreen(vm: GameViewModel) {
                 Text(cons.name, fontFamily = Serif, fontSize = 28.sp, color = Night.Text)
                 Text(cons.popular, color = Night.Gold, textAlign = TextAlign.Center)
                 Spacer(Modifier.height(6.dp))
-                Text(cons.note, color = Night.Mist, textAlign = TextAlign.Center, fontSize = 14.sp)
+                Text(cons.note, color = Night.Mist, textAlign = TextAlign.Center, fontSize = 17.sp)
                 Spacer(Modifier.height(12.dp))
                 Text(
                     "${n}×${n} ${s.puzzle.difficulty.label} · ${vm.formatTime(s.elapsedMs)} · " +
                         if (s.hintsUsed == 0) "sin pistas ✨" else "${s.hintsUsed} pista(s)",
                     color = Night.Text,
                 )
-                if (vm.lastSolveWasRecord) Text("¡NUEVO RÉCORD en ${n}×${n}! ⏱✨", color = Night.Gold, fontSize = 18.sp)
-                else vm.data.bestTimes[n]?.let { Text("Tu récord en ${n}×${n}: ${vm.formatTime(it)}. ¿Puedes bajarlo?", color = Night.Mist, fontSize = 13.sp) }
+                if (vm.lastSolveWasRecord) Text("¡NUEVO RÉCORD en ${n}×${n}! ⏱✨", color = Night.Gold, fontSize = 20.sp)
+                else vm.data.bestTimes[n]?.let { Text("Tu récord en ${n}×${n}: ${vm.formatTime(it)}. ¿Puedes bajarlo?", color = Night.Mist, fontSize = 16.sp) }
                 if (vm.lastSolveWasDaily) Text("Racha diaria: ${vm.data.streak} ✦", color = Night.Gold)
-                Text("Código del cielo: $code", color = Night.Mist, fontSize = 13.sp)
+                Text("Código del cielo: $code", color = Night.Mist, fontSize = 16.sp)
             } else {
-                Text("Toca el cielo para saltar la animación", color = Night.Mist, fontSize = 12.sp)
+                Text("Toca el cielo para saltar la animación", color = Night.Mist, fontSize = 15.sp)
             }
             Spacer(Modifier.weight(1f))
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -564,7 +563,7 @@ fun ArchiveScreen(vm: GameViewModel, ads: AdService) {
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Text(if (off == 0) "Hoy · ${vm.formatDate(k)}" else vm.formatDate(k), color = Night.Text, modifier = Modifier.weight(1f))
-                    Text("${n}×${n} ${d.label}", color = Night.Mist, fontSize = 13.sp)
+                    Text("${n}×${n} ${d.label}", color = Night.Mist, fontSize = 16.sp)
                     Text(if (done) "  ✦" else "   ", color = Night.Gold)
                 }
                 HorizontalDivider(color = Night.Surface)
@@ -620,11 +619,11 @@ fun SettingsScreen(vm: GameViewModel, ads: AdService) {
                 "Si un anuncio falla o se cuelga, no pierdes nada: tu cielo y tu racha se guardan antes, y la recompensa prometida se entrega igual.",
                 "El juego funciona sin internet; sin conexión simplemente no hay anuncios.",
                 "Estas reglas nunca se endurecen con tu avance ni con las actualizaciones.",
-            ).forEachIndexed { i, t -> Text("${i + 1}. $t", color = Night.Text, fontSize = 14.sp, modifier = Modifier.padding(vertical = 3.dp)) }
+            ).forEachIndexed { i, t -> Text("${i + 1}. $t", color = Night.Text, fontSize = 17.sp, modifier = Modifier.padding(vertical = 3.dp)) }
             Text(
                 "¿Por qué no puedo pagar para quitar anuncios? Desde El Salvador Google Play aún no permite vender dentro de la app. " +
                     "Por eso existe \"Cielo despejado\": tiempo sin anuncios que ganas jugando.",
-                color = Night.Mist, fontSize = 13.sp, modifier = Modifier.padding(top = 6.dp),
+                color = Night.Mist, fontSize = 16.sp, modifier = Modifier.padding(top = 6.dp),
             )
 
             Spacer(Modifier.height(16.dp))
@@ -658,8 +657,8 @@ fun SettingsScreen(vm: GameViewModel, ads: AdService) {
 private fun StatBox(value: String, label: String) {
     Surface(color = Night.Surface.copy(alpha = 0.72f), shape = RoundedCornerShape(12.dp)) {
         Column(Modifier.padding(horizontal = 12.dp, vertical = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            Text(value, color = Night.Gold, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
-            Text(label, color = Night.Mist, fontSize = 11.sp)
+            Text(value, color = Night.Gold, fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
+            Text(label, color = Night.Mist, fontSize = 14.sp)
         }
     }
 }
@@ -682,7 +681,7 @@ private fun GoldButton(text: String, modifier: Modifier = Modifier.fillMaxWidth(
 @Composable
 private fun Chip(text: String, selected: Boolean, onClick: () -> Unit) {
     FilterChip(
-        selected = selected, onClick = onClick, label = { Text(text, fontSize = 13.sp) },
+        selected = selected, onClick = onClick, label = { Text(text, fontSize = 17.sp, fontWeight = FontWeight.Medium) },
         colors = FilterChipDefaults.filterChipColors(
             selectedContainerColor = Night.Gold, selectedLabelColor = Night.BgBottom, labelColor = Night.Text,
         ),
@@ -693,10 +692,10 @@ private fun Chip(text: String, selected: Boolean, onClick: () -> Unit) {
 private fun RoundTool(symbol: String, label: String, enabled: Boolean = true, onClick: () -> Unit) {
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
         Box(
-            Modifier.size(54.dp).background(Night.Surface, CircleShape).clickable(enabled = enabled, onClick = onClick),
+            Modifier.size(50.dp).background(Night.Surface, CircleShape).clickable(enabled = enabled, onClick = onClick),
             contentAlignment = Alignment.Center,
-        ) { Text(symbol, color = if (enabled) Night.Gold else Night.Mist.copy(alpha = 0.4f), fontSize = 22.sp) }
-        Text(label, color = Night.Text, fontSize = 12.sp)
+        ) { Text(symbol, color = if (enabled) Night.Gold else Night.Mist.copy(alpha = 0.4f), fontSize = 24.sp, fontWeight = FontWeight.Bold) }
+        Text(label, color = Night.Text, fontSize = 15.sp)
     }
 }
 

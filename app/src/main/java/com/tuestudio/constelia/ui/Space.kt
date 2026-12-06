@@ -265,7 +265,7 @@ fun ShimmerTitle(text: String, fontSizeSp: Int = 34, modifier: Modifier = Modifi
     androidx.compose.material3.Text(
         text, modifier = modifier,
         style = androidx.compose.ui.text.TextStyle(
-            fontSize = fontSizeSp.sp, fontFamily = androidx.compose.ui.text.font.FontFamily.Serif,
+            fontSize = fontSizeSp.sp, fontFamily = Cinzel,
             letterSpacing = 6.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
             brush = Brush.linearGradient(
                 listOf(Night.Gold, Color(0xFFFFF6D8), Night.Gold),

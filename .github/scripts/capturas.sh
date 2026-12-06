@@ -1,0 +1,41 @@
+#!/bin/bash
+# Recorre la app en el emulador y saca capturas de pantalla (para revisar el diseño).
+# Nunca hace fallar la compilación: si algo no se encuentra, sigue.
+mkdir -p capturas
+shot() { sleep 2; adb exec-out screencap -p > "capturas/$1.png"; echo "captura $1"; }
+tap_text() {
+  for intento in 1 2 3; do
+    adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
+    adb shell cat /sdcard/ui.xml > ui.xml 2>/dev/null
+    b=$(grep -o "<node[^>]*text=\"$1\"[^>]*>" ui.xml | head -1 | grep -o 'bounds="[^"]*"' | grep -o '[0-9]\+' | tr '\n' ' ')
+    if [ -n "$b" ]; then
+      set -- $b
+      adb shell input tap $(( ($1 + $3) / 2 )) $(( ($2 + $4) / 2 ))
+      return 0
+    fi
+    adb shell input swipe 540 1700 540 900 300
+    sleep 1
+  done
+  echo "no encontré: $1"
+  return 1
+}
+shot 01-perfil
+adb shell input tap 540 900 # campo de nombre (aprox.)
+tap_text "Nombre de jugador" || true
+adb shell input text "Aldo"
+adb shell input keyevent 111 # cerrar teclado
+tap_text "Empezar" || true
+shot 02-tutorial
+tap_text "Siguiente ›" || true
+shot 03-tutorial-regla1
+tap_text "‹ Atrás" || true
+tap_text "Ya sé jugar" || true
+shot 04-inicio
+tap_text "Nuevo cielo" || true
+sleep 4
+shot 05-juego
+tap_text "✕ Marca X" || true
+shot 06-juego-modo-x
+tap_text "Verificar" || true
+shot 07-juego-verificar
+exit 0

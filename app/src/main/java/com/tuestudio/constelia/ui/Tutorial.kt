@@ -155,11 +155,11 @@ fun RulesPager(onFinish: () -> Unit, finishLabel: String, onSkip: (() -> Unit)? 
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Text("¿CÓMO SE JUEGA?", fontFamily = FontFamily.Serif, letterSpacing = 3.sp, color = Night.Gold, modifier = Modifier.weight(1f))
+            Text("¿CÓMO SE JUEGA?", fontFamily = Cinzel, letterSpacing = 3.sp, color = Night.Gold, modifier = Modifier.weight(1f))
             Text("${page + 1} / ${PAGES.size}", color = Night.Mist)
         }
         Spacer(Modifier.height(12.dp))
-        Text(p.title, fontFamily = FontFamily.Serif, fontSize = 22.sp, color = Night.Text, textAlign = TextAlign.Center)
+        Text(p.title, fontFamily = Cinzel, fontSize = 22.sp, color = Night.Text, textAlign = TextAlign.Center)
         Spacer(Modifier.height(12.dp))
         MiniBoard(p, local, Modifier.fillMaxWidth(0.7f))
         Spacer(Modifier.height(8.dp))
@@ -168,21 +168,21 @@ fun RulesPager(onFinish: () -> Unit, finishLabel: String, onSkip: (() -> Unit)? 
             m != null -> {
                 val ph = local % CYCLE_S
                 when {
-                    ph < WRONG_S -> Text("✗  Así no", color = Night.Alert, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
-                    ph < WRONG_S + MOVE_S -> Text("…moviendo la estrella…", color = Night.Mist, fontSize = 18.sp)
-                    else -> Text("✓  Así sí", color = Color(0xFF6FE3A1), fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
+                    ph < WRONG_S -> Text("✗  Así no", color = Night.Alert, fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
+                    ph < WRONG_S + MOVE_S -> Text("…moviendo la estrella…", color = Night.Mist, fontSize = 20.sp)
+                    else -> Text("✓  Así sí", color = Color(0xFF6FE3A1), fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
                 }
             }
             p.timer -> {
                 val ph = local % 5.6f
                 val secs = (3 + ph * 4).toInt()
-                Text("⏱ 00:${secs.toString().padStart(2, '0')}  ·  ¡lo más rápido posible!", color = Night.Gold, fontSize = 17.sp)
+                Text("⏱ 00:${secs.toString().padStart(2, '0')}  ·  ¡lo más rápido posible!", color = Night.Gold, fontSize = 19.sp)
             }
             else -> Spacer(Modifier.height(24.dp))
         }
         Spacer(Modifier.height(8.dp))
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
-            Text(p.text, color = Night.Text, fontSize = 16.sp, lineHeight = 23.sp)
+            Text(p.text, color = Night.Text, fontSize = 18.sp, lineHeight = 26.sp)
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
             if (page > 0) TextButton(onClick = { page-- }) { Text("‹ Atrás", color = Night.Mist) }
@@ -303,8 +303,8 @@ private fun GuidedSky(vm: GameViewModel) {
     val version = vm.tutVersion
     val placed = s.stars().count { it }
     Column(Modifier.fillMaxSize().systemBarsPadding().padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-        Text("TU PRIMER CIELO", fontFamily = FontFamily.Serif, letterSpacing = 3.sp, color = Night.Gold)
-        Text("✦ $placed de ${s.n} estrellas", color = Night.Text, fontSize = 16.sp)
+        Text("TU PRIMER CIELO", fontFamily = Cinzel, letterSpacing = 3.sp, color = Night.Gold)
+        Text("✦ $placed de ${s.n} estrellas", color = Night.Text, fontSize = 18.sp)
         Box(Modifier.weight(1f).fillMaxWidth().padding(vertical = 8.dp), contentAlignment = Alignment.Center) {
             Board(
                 session = s, version = version, selectedCell = -1, highlight = false,
@@ -322,8 +322,8 @@ private fun GuidedSky(vm: GameViewModel) {
             step.placeStars.isNotEmpty() -> "${step.explanation}\n\nToca la celda con el borde dorado para poner la estrella."
             else -> "${step.explanation}\n\nPulsa \"Marcar las X\" para anotarlo."
         }
-        Text(text, color = Night.Text, fontSize = 15.sp, lineHeight = 21.sp, textAlign = TextAlign.Center)
-        vm.tutMessage?.let { Text(it, color = Night.Gold, fontSize = 14.sp, modifier = Modifier.padding(top = 4.dp)) }
+        Text(text, color = Night.Text, fontSize = 17.sp, lineHeight = 24.sp, textAlign = TextAlign.Center)
+        vm.tutMessage?.let { Text(it, color = Night.Gold, fontSize = 17.sp, modifier = Modifier.padding(top = 4.dp)) }
         Spacer(Modifier.height(10.dp))
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
             TextButton(onClick = { vm.finishTutorial() }) { Text("Saltar", color = Night.Mist) }

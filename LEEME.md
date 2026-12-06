@@ -1,4 +1,13 @@
-# Constelia: Puzle de Estrellas · v0.5.0
+# Constelia: Puzle de Estrellas · v0.5.1
+
+**Novedades de la v0.5.1 (textos más grandes y legibles):**
+- **Fuentes nuevas incluidas en la app** (licencia libre SIL OFL, archivos en `app/src/main/res/font`, licencias en `assets/`):
+  - **Lexend** para todos los textos: diseñada para leerse con facilidad, incluso con baja visión.
+  - **Cinzel** para los títulos: letras clásicas, como las de los mapas antiguos del cielo.
+- **Todo más grande:** los textos pequeños subieron entre 2 y 3 puntos (por ejemplo, de 12 a 15 y de 13 a 16). El texto normal pasa de 16 a 18 y los botones de 14 a 17.
+- **Más contraste:** el gris azulado de los textos secundarios ahora es mucho más claro.
+- En el juego se quitó la línea "¿Qué hace tu toque?" (los botones ya lo dicen) para que el tablero no se achique por los textos más grandes.
+- GitHub ahora recorre la app en el emulador y guarda capturas de pantalla en la rama `apk` (carpeta `capturas/`) para revisar el diseño en cada versión.
 
 **Novedades de la v0.5.0:**
 - **Mejores tiempos → constelación:** al tocar cualquier tiempo de la lista se abre esa constelación en el espacio, con el tiempo en grande, tamaño, dificultad, pistas, fecha y hora, su puesto en la lista y el modo (Cielo libre, del día o Reto). Suena su música de fondo. "‹ Mejores tiempos" regresa a la lista.
