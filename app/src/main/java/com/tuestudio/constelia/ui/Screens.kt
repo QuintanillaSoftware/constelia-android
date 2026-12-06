@@ -170,7 +170,7 @@ fun HomeScreen(vm: GameViewModel, ads: AdService) {
             StatBox(d.bestTimes.values.minOrNull()?.let { vm.formatTime(it) } ?: "—", "mejor tiempo", Modifier.weight(1f).fillMaxHeight())
         }
         Spacer(Modifier.height(12.dp))
-        QuickLinks(vm)
+        QuickLinks(vm, top = true)
         Spacer(Modifier.height(16.dp))
 
         Card {
@@ -257,8 +257,8 @@ fun HomeScreen(vm: GameViewModel, ads: AdService) {
         }
 
         Spacer(Modifier.height(16.dp))
-        // Los mismos accesos también al final, para no tener que volver arriba.
-        QuickLinks(vm)
+        // Al final: Archivo y Ajustes (arriba quedan Cómo se juega y Mejores tiempos).
+        QuickLinks(vm, top = false)
         Spacer(Modifier.height(20.dp))
         Text("Sin vidas · Funciona sin internet · Garantía de lógica", color = Night.Mist, fontSize = 15.sp, textAlign = TextAlign.Center)
         Text("Cielos resueltos: ${d.totalSolved}", color = Night.Mist, fontSize = 15.sp)
@@ -719,15 +719,14 @@ private fun Chip(text: String, selected: Boolean, onClick: () -> Unit) {
     )
 }
 
-/** Accesos rápidos en cuadrícula 2×2: botones grandes, del mismo tamaño, fáciles de tocar. */
+/** Accesos rápidos: 2 arriba (Cómo se juega, Mejores tiempos) y 2 al final (Archivo, Ajustes). */
 @Composable
-private fun QuickLinks(vm: GameViewModel) {
-    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+private fun QuickLinks(vm: GameViewModel, top: Boolean) {
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        if (top) {
             LinkTile("📖", "Cómo se juega", Modifier.weight(1f)) { vm.openHowTo() }
             LinkTile("🏆", "Mejores tiempos", Modifier.weight(1f)) { vm.screen = Screen.RECORDS }
-        }
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        } else {
             LinkTile("🗓", "Archivo", Modifier.weight(1f)) { vm.screen = Screen.ARCHIVE }
             LinkTile("⚙", "Ajustes", Modifier.weight(1f)) { vm.screen = Screen.SETTINGS }
         }

@@ -1,4 +1,7 @@
-# Constelia: Puzle de Estrellas · v0.6.0
+# Constelia: Puzle de Estrellas · v0.6.1
+
+**Novedades de la v0.6.1:**
+- Portada: los accesos ya no se repiten. Arriba quedan **Cómo se juega** y **Mejores tiempos**; al final quedan **Archivo** y **Ajustes**.
 
 **Novedades de la v0.6.0 (88 constelaciones y Cielos ancestrales):**
 - **Las 88 constelaciones oficiales de la Unión Astronómica Internacional.** Sus figuras salen de las posiciones reales de sus estrellas (líneas de d3-celestial, © Olaf Frohn, licencia BSD-3), con nombre en español, significado y un dato curioso. Al resolver, el juego elige una constelación con al menos tantas estrellas como el tablero, para que cada estrella vuele a la suya.
