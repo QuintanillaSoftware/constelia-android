@@ -1,5 +1,6 @@
 package com.tuestudio.constelia.ui
 
+import com.tuestudio.constelia.audio.SoundPlayer
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
@@ -25,6 +26,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -57,7 +59,6 @@ fun ProfileScreen(vm: GameViewModel) {
     var name by remember { mutableStateOf(vm.data.playerName) }
     val valid = name.trim().length >= 2
     Box(Modifier.fillMaxSize()) {
-        SpaceBackground()
         Column(
             Modifier.fillMaxSize().systemBarsPadding().padding(24.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
@@ -94,8 +95,13 @@ fun SharedSkyScreen(vm: GameViewModel) {
     BackHandler { vm.closeShared() }
     val cons = Constellations.all[p.constellation.coerceIn(0, Constellations.all.size - 1)]
     val clock = rememberSpaceClock(2400)
+    // La constelación compartida también "vive": campanitas de bienvenida y música de fondo.
+    DisposableEffect(p.code) {
+        for (k in 0 until 5) SoundPlayer.chime(k * 2, 0.32, delayMs = k * 220)
+        SoundPlayer.startAmbient(p.code.hashCode())
+        onDispose { SoundPlayer.stopAmbient() }
+    }
     Box(Modifier.fillMaxSize()) {
-        SpaceBackground(seed = p.code.hashCode())
         Column(Modifier.fillMaxSize().systemBarsPadding().padding(20.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 TextButton(onClick = { vm.closeShared() }) { Text("‹ Volver", color = Night.Text, fontSize = 16.sp) }

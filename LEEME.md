@@ -1,4 +1,15 @@
-# Constelia: Puzle de Estrellas · v0.3.0
+# Constelia: Puzle de Estrellas · v0.4.0
+
+**Novedades de la v0.4.0 (más movimiento y sonido):**
+- **Cielo vivo en todas las pantallas:** tres capas de estrellas que se desplazan a distinta velocidad (sensación de profundidad), nebulosas que respiran, la Vía Láctea que ondula, constelaciones tenues que cruzan el cielo girando despacio y estrellas fugaces cada pocos segundos. En el tablero y en la constelación final el cielo va más tranquilo para no distraer. El título "CONSTELIA" tiene un brillo que lo recorre.
+- **Tutorial animado:** las estrellas amarillas titilan siempre. En las reglas 1 a 4, el mini tablero empieza mal ("✗ Así no", en rojo), la estrella se desliza a su lugar y termina bien ("✓ Así sí", con destello y campanita). En el objetivo las estrellas se encienden una a una con un reloj corriendo; en el truco las X aparecen una a una.
+- **El reto es el tiempo:** el tutorial, la portada y el juego dicen que la meta es resolver en el menor tiempo posible. El reloj del juego se ve en dorado junto a tu récord del tamaño; al ganar aparece "¡NUEVO RÉCORD!" o tu récord para intentar bajarlo.
+- **Sonido (todo generado por la app, sin archivos ni derechos de terceros):**
+  - Cada estrella que colocas suena como una campanita de cristal.
+  - Al ganar, cada estrella que se enciende toca una nota (escala que sube) y, cuando empiezan a palpitar, suena la **"activación"**: un barrido luminoso que sube dos octavas y termina en un acorde de campanas.
+  - Mientras se muestra la constelación suena de fondo **"la música de las esferas"**: un acorde suave que respira, con destellos de campanitas al azar, como si las estrellas estuvieran vivas. Se apaga con un desvanecido al salir.
+  - Todos los sonidos usan la escala pentatónica de La, así nunca desafinan entre sí. Se pueden apagar en Ajustes → "Sonidos y música de las estrellas". Se silencian al salir de la app.
+
 
 **Novedades de la v0.3.0:**
 - **Final animado:** al resolver, cada estrella se enciende una por una, todas palpitan unos 3 segundos, vuelan a la constelación y se quedan brillando suavemente. Fondo de espacio exterior con nebulosas y estrellas que titilan.
@@ -127,7 +138,10 @@ app/src/main/java/com/tuestudio/constelia/
     AdPolicy.kt          Contrato de anuncios en código
   data/SaveStore.kt      Guardado automático (JSON atómico)
   ads/AdService.kt       AdMob Next-Gen + consentimiento UMP
+    Synth.kt             Sintetizador: campanas, activación y música ambiental
+  audio/SoundPlayer.kt   Reproduce y mezcla los sonidos (un hilo, se apaga solo)
   ui/                    Pantallas Compose, tablero, tema Noche, revelación
+    Space.kt             Cielo vivo animado, constelaciones y título brillante
 ```
 
 ## 9. Versiones usadas (verificadas el 5-dic-2026)

@@ -16,6 +16,7 @@ data class Settings(
     var starByLongPress: Boolean = false,
     var zen: Boolean = false,
     var adsMuted: Boolean = false,
+    var sound: Boolean = true,
 )
 
 /** Un cielo resuelto, para la pantalla de mejores tiempos. */
@@ -109,6 +110,7 @@ class SaveStore(context: Context) {
             put("starByLongPress", d.settings.starByLongPress)
             put("zen", d.settings.zen)
             put("adsMuted", d.settings.adsMuted)
+            put("sound", d.settings.sound)
         })
         put("totalSolved", d.totalSolved)
         put("solvedSinceLastAd", d.solvedSinceLastAd)
@@ -143,6 +145,7 @@ class SaveStore(context: Context) {
             d.settings.starByLongPress = s.optBoolean("starByLongPress", false)
             d.settings.zen = s.optBoolean("zen", false)
             d.settings.adsMuted = s.optBoolean("adsMuted", false)
+            d.settings.sound = s.optBoolean("sound", true)
         }
         d.totalSolved = o.optInt("totalSolved")
         d.solvedSinceLastAd = o.optInt("solvedSinceLastAd")

@@ -10,14 +10,18 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.State
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import kotlin.math.PI
 import kotlin.math.sin
 import kotlin.random.Random
@@ -103,4 +107,171 @@ fun DrawScope.glowingStar(center: Offset, radius: Float, phase: Float, pulse: Fl
     )
     drawStar(center, radius * beat, Color(0xFFFFE08A).copy(alpha = alpha), glow = false)
     drawCircle(Color.White.copy(alpha = 0.85f * alpha), radius * 0.18f, center)
+}
+
+// =====================================================================
+// Cielo vivo (v0.4.0): fondo animado de TODAS las pantallas
+// =====================================================================
+
+/** Segundos que pasan sin parar, cuadro a cuadro (para movimientos continuos). */
+@Composable
+fun rememberSeconds(): State<Float> = produceState(0f) {
+    val start = withFrameNanos { it }
+    while (true) {
+        withFrameNanos { now -> value = (now - start) / 1_000_000_000f }
+    }
+}
+
+private class SkyStar(
+    val x: Float, val y: Float, val r: Float, val layer: Int,
+    val speed: Float, val phase: Float, val tint: Int,
+)
+
+private class Drifter(val cons: Constellation, val y: Float, val size: Float, val speed: Float, val offset: Float, val spin: Float)
+
+private val starTints = listOf(Color(0xFFDDE4FF), Color(0xFFFFE3B0), Color(0xFFB8D8FF), Color(0xFFFFC9D6))
+
+/**
+ * Cielo en movimiento: tres capas de estrellas que se desplazan a distinta
+ * velocidad (efecto de profundidad), nebulosas que respiran, constelaciones
+ * tenues que cruzan el cielo girando despacio y estrellas fugaces de vez en cuando.
+ *
+ * @param calm en el tablero va más tranquilo y tenue para no distraer.
+ */
+@Composable
+fun LivingSky(modifier: Modifier = Modifier.fillMaxSize(), calm: Boolean = false, seed: Int = 11) {
+    val stars = remember(seed) {
+        val rnd = Random(seed)
+        List(260) {
+            val layer = when { it < 150 -> 0; it < 230 -> 1; else -> 2 }
+            SkyStar(
+                rnd.nextFloat(), rnd.nextFloat(),
+                (0.35f + rnd.nextFloat() * 0.8f) * (1f + layer * 0.9f), layer,
+                0.6f + rnd.nextFloat() * 2.2f, rnd.nextFloat() * 6.28f,
+                if (rnd.nextInt(4) == 0) 1 + rnd.nextInt(3) else 0,
+            )
+        }
+    }
+    val drifters = remember(seed) {
+        val rnd = Random(seed * 31 + 5)
+        val pool = Constellations.all.shuffled(rnd)
+        List(3) { k ->
+            Drifter(pool[k], 0.12f + 0.3f * k + rnd.nextFloat() * 0.08f, 0.38f + rnd.nextFloat() * 0.14f,
+                0.010f + rnd.nextFloat() * 0.008f, rnd.nextFloat(), (rnd.nextFloat() - 0.5f) * 0.05f)
+        }
+    }
+    val seconds = rememberSeconds()
+    Canvas(modifier) {
+        val t = seconds.value
+        val w = size.width; val h = size.height
+        val calmF = if (calm) 0.45f else 1f
+        drawRect(Brush.verticalGradient(listOf(Color(0xFF03040F), Color(0xFF0A0F2C), Color(0xFF141B45))))
+
+        // Nebulosas que respiran y se desplazan lentamente
+        val b1 = 0.8f + 0.2f * sin(t * 0.21f)
+        val b2 = 0.8f + 0.2f * sin(t * 0.17f + 2f)
+        val b3 = 0.8f + 0.2f * sin(t * 0.13f + 4f)
+        nebula(Offset(w * (0.22f + 0.05f * sin(t * 0.03f)), h * 0.24f), w * 0.75f * b1, Color(0xFF6A3FA0), 0.26f * calmF)
+        nebula(Offset(w * (0.85f + 0.04f * sin(t * 0.025f + 1f)), h * 0.58f), w * 0.65f * b2, Color(0xFF1E7A9C), 0.24f * calmF)
+        nebula(Offset(w * 0.4f, h * (0.92f + 0.03f * sin(t * 0.02f))), w * 0.55f * b3, Color(0xFF8C3B6A), 0.22f * calmF)
+
+        // Vía Láctea que ondula muy despacio
+        val sway = 0.05f * sin(t * 0.04f)
+        val a = Offset(0f, h * (0.82f + sway)); val bEnd = Offset(w, h * (0.08f - sway))
+        drawLine(Brush.linearGradient(listOf(Color.Transparent, Color(0x26C8D2FF), Color.Transparent), a, bEnd),
+            a, bEnd, w * 0.38f)
+
+        // Estrellas en tres capas (las cercanas se mueven más rápido)
+        val layerSpeed = floatArrayOf(0.004f, 0.009f, 0.018f)
+        for (s in stars) {
+            val dx = (s.x - t * layerSpeed[s.layer] * calmF).let { it - kotlin.math.floor(it) }
+            val dy = (s.y + t * layerSpeed[s.layer] * 0.35f * calmF).let { it - kotlin.math.floor(it) }
+            val tw = 0.5f + 0.5f * sin(t * s.speed + s.phase)
+            val p = Offset(dx * w, dy * h)
+            val alpha = (0.2f + 0.7f * tw) * (if (s.layer == 0) 0.7f else 1f)
+            val c = starTints[s.tint]
+            if (s.layer == 2) {
+                // Estrellas cercanas: con halo y destello en cruz
+                val gr = s.r * density * (2.5f + 1.5f * tw)
+                drawCircle(Brush.radialGradient(listOf(c.copy(alpha = 0.35f * tw), Color.Transparent), p, gr), gr, p)
+                val l = s.r * density * (2f + 3f * tw)
+                drawLine(c.copy(alpha = 0.5f * tw), p - Offset(l, 0f), p + Offset(l, 0f), 1f)
+                drawLine(c.copy(alpha = 0.5f * tw), p - Offset(0f, l), p + Offset(0f, l), 1f)
+            }
+            drawCircle(c.copy(alpha = alpha), s.r * density * 0.75f, p)
+        }
+
+        // Constelaciones tenues que cruzan el cielo, girando poquito
+        if (!calm) {
+            drifters.forEachIndexed { k, d ->
+                val side = w * d.size
+                val travel = w + side * 2f
+                val x = ((d.offset + t * d.speed) % 1f) * travel - side
+                val area = Offset(x, h * d.y - side / 2)
+                val center = area + Offset(side / 2, side / 2)
+                val life = 0.5f + 0.5f * sin(t * 0.35f + k * 2.1f) // aparecen y se desvanecen
+                rotate(degrees = t * d.spin * 57f + k * 20f, pivot = center) {
+                    faintConstellation(d.cons, area, side, t + k, 0.18f + 0.30f * life)
+                }
+            }
+        }
+
+        // Estrella fugaz cada pocos segundos (en el tablero, muy de vez en cuando)
+        val period = if (calm) 14f else 5.5f
+        val slot = kotlin.math.floor(t / period).toInt()
+        val local = t - slot * period
+        if (local < 1.1f) {
+            val rnd = Random(slot * 7919 + seed)
+            val sx = w * (0.25f + rnd.nextFloat() * 0.75f)
+            val sy = h * (rnd.nextFloat() * 0.45f)
+            val ang = 2.45f + rnd.nextFloat() * 0.35f // hacia abajo-izquierda
+            val dir = Offset(kotlin.math.cos(ang), kotlin.math.sin(ang))
+            val prog = local / 1.1f
+            val head = Offset(sx, sy) + dir * (w * 0.55f * prog)
+            val tailLen = w * 0.18f * (1f - kotlin.math.abs(prog * 2f - 1f) * 0.6f)
+            val tail = head - dir * tailLen
+            val fade = (1f - prog) * calmF
+            drawLine(Brush.linearGradient(listOf(Color.Transparent, Color.White.copy(alpha = 0.9f * fade)), tail, head),
+                tail, head, 2.2f * density, StrokeCap.Round)
+            drawCircle(Color.White.copy(alpha = fade), 1.8f * density, head)
+        }
+    }
+}
+
+private fun DrawScope.nebula(center: Offset, radius: Float, color: Color, alpha: Float) {
+    drawCircle(Brush.radialGradient(listOf(color.copy(alpha = alpha), Color.Transparent), center, radius), radius, center)
+}
+
+/** Constelación tenue para el fondo (líneas finas, estrellas pequeñas que titilan). */
+private fun DrawScope.faintConstellation(cons: Constellation, area: Offset, side: Float, t: Float, alpha: Float) {
+    val pts = cons.points.map { (x, y) -> Offset(area.x + x * side, area.y + y * side) }
+    cons.lines.forEach { (a, b) ->
+        drawLine(Night.Line.copy(alpha = alpha * 0.55f), pts[a], pts[b], 1.2f * density, StrokeCap.Round)
+    }
+    pts.forEachIndexed { k, p ->
+        val tw = 0.6f + 0.4f * sin(t * 1.7f + k * 1.3f)
+        val r = 3.2f * density * tw
+        drawCircle(Brush.radialGradient(listOf(Night.Gold.copy(alpha = alpha * tw), Color.Transparent), p, r * 4f), r * 4f, p)
+        drawCircle(Color(0xFFFFF1C9).copy(alpha = (alpha * 2f).coerceAtMost(1f)), r * 0.55f, p)
+    }
+}
+
+/** Título con brillo que recorre las letras, como luz de estrella. */
+@Composable
+fun ShimmerTitle(text: String, fontSizeSp: Int = 34, modifier: Modifier = Modifier) {
+    val seconds = rememberSeconds()
+    val t = seconds.value
+    val x = ((t * 0.35f) % 1.6f) - 0.3f
+    androidx.compose.material3.Text(
+        text, modifier = modifier,
+        style = androidx.compose.ui.text.TextStyle(
+            fontSize = fontSizeSp.sp, fontFamily = androidx.compose.ui.text.font.FontFamily.Serif,
+            letterSpacing = 6.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
+            brush = Brush.linearGradient(
+                listOf(Night.Gold, Color(0xFFFFF6D8), Night.Gold),
+                start = Offset(x * 900f - 160f, 0f), end = Offset(x * 900f + 160f, 60f),
+            ),
+            shadow = androidx.compose.ui.graphics.Shadow(Night.Gold.copy(alpha = 0.55f + 0.25f * sin(t * 1.6f)), Offset.Zero, 18f),
+        ),
+    )
 }

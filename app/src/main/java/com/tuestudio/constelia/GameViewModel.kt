@@ -8,7 +8,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.tuestudio.constelia.audio.SoundPlayer
 import com.tuestudio.constelia.core.AdPolicy
+import com.tuestudio.constelia.core.Cell
 import com.tuestudio.constelia.core.BoardKey
 import com.tuestudio.constelia.core.ChallengeCode
 import com.tuestudio.constelia.core.DailySky
@@ -72,6 +74,8 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
     /** La revelación espera a que se cierre el intersticial, si lo hubo. */
     var revealReady by mutableStateOf(true)
     var lastSolveWasDaily = false
+    /** ¿El último cielo bajó el mejor tiempo de ese tamaño? */
+    var lastSolveWasRecord = false
         private set
 
     private var verifyArmed = false
@@ -323,10 +327,16 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
 
     // ---------------- Cronómetro ----------------
 
-    fun onResume() { running = true; startTicker() }
+    fun onResume() {
+        running = true
+        startTicker()
+        // Si volvemos a la constelación, vuelve su música de fondo.
+        if (screen == Screen.SHARED || (screen == Screen.REVEAL && revealReady)) SoundPlayer.startAmbient()
+    }
 
     fun onPause() {
         running = false
+        SoundPlayer.stopAll()
         // Guardado inmediato al salir de la app (llamada, mensaje, etc.).
         store.saveNow(data)
     }
@@ -356,7 +366,12 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
     fun onCellTap(i: Int, longPress: Boolean) {
         val s = session ?: return
         selectedCell = i
+        val wasStar = s.cells[i] == Cell.STAR
         val changed = s.tap(i, mode, data.settings.autoX, data.settings.starByLongPress, longPress)
+        if (changed && !wasStar && s.cells[i] == Cell.STAR) {
+            // Cada estrella colocada suena como una campanita (nota según cuántas van).
+            SoundPlayer.chime((s.stars().count { it } - 1).coerceIn(0, 9), 0.22)
+        }
         if (changed) afterChange() else boardVersion++
     }
 
@@ -476,6 +491,7 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
             code = s.puzzle.code,
         )
         val best = data.bestTimes[s.n]
+        lastSolveWasRecord = best != null && s.elapsedMs < best
         if (best == null || s.elapsedMs < best) data.bestTimes[s.n] = s.elapsedMs
         lastSolveWasDaily = false
         if (key.startsWith("daily:")) {
@@ -541,6 +557,7 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
 
     fun updateSettings(block: (com.tuestudio.constelia.data.Settings) -> Unit) {
         block(data.settings)
+        SoundPlayer.enabled = data.settings.sound
         dataVersion++
         boardVersion++
         persist()

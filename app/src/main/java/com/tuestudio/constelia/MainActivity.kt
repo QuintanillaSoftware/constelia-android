@@ -8,6 +8,7 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
 import com.tuestudio.constelia.ads.AdService
+import com.tuestudio.constelia.audio.SoundPlayer
 import com.tuestudio.constelia.core.AdPolicy
 import com.tuestudio.constelia.ui.AppRoot
 import com.tuestudio.constelia.ui.ConsteliaTheme
@@ -24,6 +25,8 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         val ads = (application as ConsteliaApp).ads
+        SoundPlayer.enabled = vm.data.settings.sound
+        SoundPlayer.warmUp()
         // Nunca se muestra un anuncio al abrir (contrato, punto 6). Si el jugador
         // ya pasó sus 5 cielos gratis, solo se precargan en silencio, sin aviso
         // de consentimiento: ese aviso solo aparece al terminar un cielo.

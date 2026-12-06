@@ -161,3 +161,16 @@ class ShareTest {
         org.junit.Assert.assertNull(SharePayload.decode("basura!"))
     }
 }
+
+class SynthTest {
+    @org.junit.Test
+    fun soundsAreAudibleAndDoNotClip() {
+        val sounds = listOf(Synth.chime(440.0), Synth.activation(), Synth.Ambient(3).render(Synth.SR * 6))
+        for (s in sounds) {
+            val peak = s.maxOf { kotlin.math.abs(it) }
+            org.junit.Assert.assertTrue("pico=$peak", peak in 0.05f..0.96f)
+        }
+        org.junit.Assert.assertEquals(440.0, Synth.pentatonic(0), 0.001)
+        org.junit.Assert.assertEquals(880.0, Synth.pentatonic(5), 0.001)
+    }
+}

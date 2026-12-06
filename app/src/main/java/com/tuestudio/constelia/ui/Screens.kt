@@ -1,5 +1,6 @@
 package com.tuestudio.constelia.ui
 
+import com.tuestudio.constelia.audio.SoundPlayer
 import android.content.Intent
 import android.net.Uri
 import androidx.activity.compose.BackHandler
@@ -43,6 +44,7 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -92,7 +94,10 @@ fun AppRoot(vm: GameViewModel, ads: AdService) {
         }
     }
 
-    Box(Modifier.fillMaxSize().background(Night.background)) {
+    Box(Modifier.fillMaxSize().background(Night.BgBottom)) {
+        // Cielo vivo detrás de todas las pantallas (más tranquilo en el tablero
+        // y cuando la constelación propia está en primer plano).
+        LivingSky(calm = vm.screen == Screen.GAME || vm.screen == Screen.REVEAL || vm.screen == Screen.SHARED)
         when (vm.screen) {
             Screen.HOME -> HomeScreen(vm, ads)
             Screen.GAME -> GameScreen(vm, ads)
@@ -143,8 +148,10 @@ fun HomeScreen(vm: GameViewModel, ads: AdService) {
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Spacer(Modifier.height(16.dp))
-        Text("CONSTELIA", fontFamily = Serif, fontSize = 34.sp, letterSpacing = 6.sp, color = Night.Text)
+        ShimmerTitle("CONSTELIA", 34)
         Text("Puzle de estrellas", color = Night.Mist)
+        Text("Tu reto: resolver cada cielo en el menor tiempo posible ⏱", color = Night.Gold,
+            fontSize = 13.sp, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 4.dp))
         if (d.playerName.isNotBlank()) Text("Hola, ${d.playerName} ✦", color = Night.Gold, modifier = Modifier.padding(top = 6.dp))
         Spacer(Modifier.height(10.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -282,13 +289,17 @@ fun GameScreen(vm: GameViewModel, ads: AdService) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             TextButton(onClick = { vm.goHome() }) { Text("‹", fontSize = 26.sp, color = Night.Text) }
             Text(title, fontFamily = Serif, letterSpacing = 4.sp, fontSize = 18.sp, color = Night.Text, modifier = Modifier.weight(1f))
-            if (!vm.data.settings.zen) Text(timeText, color = Night.Mist, fontSize = 16.sp)
+            if (!vm.data.settings.zen) Text("⏱ $timeText", color = Night.Gold, fontSize = 18.sp)
             TextButton(onClick = { vm.openHowTo() }) { Text("?", fontSize = 20.sp, color = Night.Gold) }
         }
         val sub = buildString {
             if (key.startsWith("daily:")) append(vm.formatDate(key.removePrefix("daily:").toInt())).append(" · ")
             append("${s.n}×${s.n} · ${s.puzzle.difficulty.label}")
             if (key.startsWith("daily:")) append(" · racha ${vm.data.streak} ✦")
+            val rec = vm.data.bestTimes[s.n]
+            if (!vm.data.settings.zen) {
+                if (rec != null) append(" · récord ${vm.formatTime(rec)}") else append(" · ¡hazlo lo más rápido posible!")
+            }
         }
         Text(sub, color = Night.Mist, fontSize = 13.sp, modifier = Modifier.padding(start = 12.dp))
 
@@ -426,17 +437,25 @@ fun RevealScreen(vm: GameViewModel) {
     val scope = rememberCoroutineScope()
     // Red de seguridad: si un anuncio se cuelga sin avisar, la revelación no se queda esperando.
     LaunchedEffect(Unit) { delay(8000); vm.revealReady = true }
+    DisposableEffect(Unit) { onDispose { SoundPlayer.stopAmbient() } }
     LaunchedEffect(vm.revealReady) {
         if (!vm.revealReady) return@LaunchedEffect
-        light.animateTo(n.toFloat(), tween(n * 380, easing = LinearEasing))
+        // Cada estrella suena como una campanita al encenderse (escala que sube).
+        for (k in light.value.toInt() until n) {
+            SoundPlayer.chime(k, 0.40)
+            light.animateTo(k + 1f, tween(380, easing = LinearEasing))
+        }
+        // Las estrellas empiezan a palpitar: sonido de "activación".
+        SoundPlayer.activation()
         beat.animateTo(1f, tween(3000, easing = LinearEasing))
+        // La constelación cobra vida: fondo musical suave mientras se muestra.
+        SoundPlayer.startAmbient(code.hashCode())
         fly.animateTo(1f, tween(1600))
         lines.animateTo(1f, tween(1500, easing = LinearEasing))
     }
     val done = lines.value >= 1f
 
     Box(Modifier.fillMaxSize()) {
-        SpaceBackground(seed = code.hashCode())
         Column(
             Modifier.fillMaxSize().systemBarsPadding().padding(20.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
@@ -446,6 +465,7 @@ fun RevealScreen(vm: GameViewModel) {
             Canvas(
                 Modifier.fillMaxWidth().aspectRatio(1f).padding(8.dp).clickable {
                     // Se puede saltar la animación.
+                    if (!done) SoundPlayer.startAmbient(code.hashCode())
                     scope.launch { light.snapTo(n.toFloat()); beat.snapTo(1f); fly.snapTo(1f); lines.snapTo(1f) }
                 },
             ) {
@@ -502,6 +522,8 @@ fun RevealScreen(vm: GameViewModel) {
                         if (s.hintsUsed == 0) "sin pistas ✨" else "${s.hintsUsed} pista(s)",
                     color = Night.Text,
                 )
+                if (vm.lastSolveWasRecord) Text("¡NUEVO RÉCORD en ${n}×${n}! ⏱✨", color = Night.Gold, fontSize = 18.sp)
+                else vm.data.bestTimes[n]?.let { Text("Tu récord en ${n}×${n}: ${vm.formatTime(it)}. ¿Puedes bajarlo?", color = Night.Mist, fontSize = 13.sp) }
                 if (vm.lastSolveWasDaily) Text("Racha diaria: ${vm.data.streak} ✦", color = Night.Gold)
                 Text("Código del cielo: $code", color = Night.Mist, fontSize = 13.sp)
             } else {
@@ -574,6 +596,7 @@ fun SettingsScreen(vm: GameViewModel, ads: AdService) {
             Toggle("Auto-X al poner una estrella", st.autoX) { v -> vm.updateSettings { it.autoX = v } }
             Toggle("Resaltar fila, columna y región", st.highlight) { v -> vm.updateSettings { it.highlight = v } }
             Toggle("Modo Zen (sin cronómetro)", st.zen) { v -> vm.updateSettings { it.zen = v } }
+            Toggle("Sonidos y música de las estrellas", st.sound) { v -> vm.updateSettings { it.sound = v } }
             Toggle("Anuncios en silencio", st.adsMuted) { v -> vm.updateSettings { it.adsMuted = v }; ads.setMuted(v) }
 
             Spacer(Modifier.height(16.dp))
@@ -632,7 +655,7 @@ fun SettingsScreen(vm: GameViewModel, ads: AdService) {
 
 @Composable
 private fun StatBox(value: String, label: String) {
-    Surface(color = Night.Surface.copy(alpha = 0.85f), shape = RoundedCornerShape(12.dp)) {
+    Surface(color = Night.Surface.copy(alpha = 0.72f), shape = RoundedCornerShape(12.dp)) {
         Column(Modifier.padding(horizontal = 12.dp, vertical = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             Text(value, color = Night.Gold, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
             Text(label, color = Night.Mist, fontSize = 11.sp)
@@ -642,7 +665,7 @@ private fun StatBox(value: String, label: String) {
 
 @Composable
 private fun Card(content: @Composable () -> Unit) {
-    Surface(color = Night.Surface.copy(alpha = 0.85f), shape = RoundedCornerShape(16.dp), modifier = Modifier.fillMaxWidth()) {
+    Surface(color = Night.Surface.copy(alpha = 0.72f), shape = RoundedCornerShape(16.dp), modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) { content() }
     }
 }
