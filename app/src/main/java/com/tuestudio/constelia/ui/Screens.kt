@@ -434,6 +434,7 @@ fun RevealScreen(vm: GameViewModel) {
     val fly = remember(code) { Animatable(0f) }
     val lines = remember(code) { Animatable(0f) }
     val clock = rememberSpaceClock(2400)
+    val revealStyles = remember(s.puzzle) { regionStyles(n, s.puzzle.regions) }
     val scope = rememberCoroutineScope()
     // Red de seguridad: si un anuncio se cuelga sin avisar, la revelación no se queda esperando.
     LaunchedEffect(Unit) { delay(8000); vm.revealReady = true }
@@ -476,7 +477,7 @@ fun RevealScreen(vm: GameViewModel) {
                 // El tablero se desvanece mientras las estrellas despegan.
                 if (f < 1f) {
                     for (i in 0 until n * n) {
-                        val col = Night.regionColors[s.puzzle.regions[i] % Night.regionColors.size]
+                        val col = Night.regionColors[revealStyles[s.puzzle.regions[i]]]
                         drawRoundRect(
                             col.copy(alpha = 0.22f * (1f - f)),
                             Offset((i % n) * cs + 2, (i / n) * cs + 2), androidx.compose.ui.geometry.Size(cs - 4, cs - 4),

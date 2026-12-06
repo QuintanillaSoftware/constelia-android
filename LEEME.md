@@ -1,4 +1,12 @@
-# Constelia: Puzle de Estrellas · v0.4.2
+# Constelia: Puzle de Estrellas · v0.5.0
+
+**Novedades de la v0.5.0:**
+- **Mejores tiempos → constelación:** al tocar cualquier tiempo de la lista se abre esa constelación en el espacio, con el tiempo en grande, tamaño, dificultad, pistas, fecha y hora, su puesto en la lista y el modo (Cielo libre, del día o Reto). Suena su música de fondo. "‹ Mejores tiempos" regresa a la lista.
+- **Zonas del tablero mucho más distintas:**
+  - Nueva paleta de 10 colores bien separados (azul, naranja, verde, magenta, cian, lima, violeta, plata, café y vino). No usa amarillo (es el de las estrellas) ni coral (es el del error).
+  - Los colores se reparten según el tablero: las zonas vecinas reciben tonos lejanos (una prueba automática revisa cientos de tableros).
+  - Relleno más intenso y dibujos más grandes y claros (puntos, diagonales, cruces, ondas, rayas verticales, anillos, cuadros, triángulos, estrellitas y rayas horizontales). Cada zona tiene su propio dibujo, así se distingue también sin ver colores.
+  - Bordes dorados más gruesos entre zonas, y sombra detrás de cada estrella para que resalte sobre cualquier color.
 
 **Novedades de la v0.4.2:**
 - **Casillas con X más visibles:** la casilla marcada se pone con fondo negro y la X en blanco, más grande y gruesa. El tutorial usa el mismo estilo.

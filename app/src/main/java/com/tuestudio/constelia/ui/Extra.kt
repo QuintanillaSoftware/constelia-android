@@ -3,6 +3,8 @@ package com.tuestudio.constelia.ui
 import com.tuestudio.constelia.audio.SoundPlayer
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Canvas
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -104,9 +106,15 @@ fun SharedSkyScreen(vm: GameViewModel) {
     Box(Modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize().systemBarsPadding().padding(20.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                TextButton(onClick = { vm.closeShared() }) { Text("‹ Volver", color = Night.Text, fontSize = 16.sp) }
+                TextButton(onClick = { vm.closeShared() }) {
+                    Text(if (vm.sharedIsMine) "‹ Mejores tiempos" else "‹ Volver", color = Night.Text, fontSize = 16.sp)
+                }
             }
-            Text("${p.player} te comparte", color = Night.Mist, fontSize = 15.sp)
+            if (vm.sharedIsMine) {
+                Text("Tu cielo resuelto · puesto ${vm.mineRank} · ${vm.mineMode}", color = Night.Mist, fontSize = 15.sp, textAlign = TextAlign.Center)
+            } else {
+                Text("${p.player} te comparte", color = Night.Mist, fontSize = 15.sp)
+            }
             Text(cons.name, fontFamily = FontFamily.Serif, fontSize = 34.sp, color = Night.Text)
             Text(cons.popular, color = Night.Gold, textAlign = TextAlign.Center)
             Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
@@ -116,14 +124,17 @@ fun SharedSkyScreen(vm: GameViewModel) {
             }
             Text(cons.note, color = Night.Text, textAlign = TextAlign.Center, fontSize = 15.sp)
             Spacer(Modifier.height(10.dp))
+            Text("⏱ ${vm.formatTime(p.timeMs)}", color = Night.Gold, fontSize = 26.sp, fontFamily = FontFamily.Serif)
             Text(
-                "${p.n}×${p.n} ${p.difficulty.label} · ${vm.formatTime(p.timeMs)} · " +
-                    if (p.hints == 0) "sin pistas ✨" else "${p.hints} pista(s)",
-                color = Night.Gold,
+                "${p.n}×${p.n} ${p.difficulty.label} · " + if (p.hints == 0) "sin pistas ✨" else "${p.hints} pista(s)",
+                color = Night.Text,
             )
             Text("Resuelto el ${formatDateTime(p.atMs)}", color = Night.Mist, fontSize = 13.sp)
             Text("Código del cielo: ${p.code}", color = Night.Mist, fontSize = 13.sp)
             Spacer(Modifier.height(14.dp))
+            if (vm.sharedIsMine) OutlinedButton(
+                onClick = { vm.closeShared() }, modifier = Modifier.fillMaxWidth(),
+            ) { Text("Volver a Mejores tiempos", color = Night.Text) }
             Button(
                 onClick = { vm.goToMyHome() }, modifier = Modifier.fillMaxWidth(),
                 colors = ButtonDefaults.buttonColors(containerColor = Night.Gold, contentColor = Night.BgBottom),
@@ -154,12 +165,18 @@ fun RecordsScreen(vm: GameViewModel) {
                 for (sz in sizes) RecChip("${sz}×$sz", filter == sz) { filter = sz }
             }
         }
+        if (list.isNotEmpty()) Text("Toca un tiempo para ver su constelación ✦", color = Night.Mist, fontSize = 12.sp,
+            modifier = Modifier.padding(start = 20.dp, top = 8.dp))
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 20.dp)) {
             if (list.isEmpty()) {
                 Text("Aún no hay tiempos. Resuelve un cielo y aparecerá aquí.", color = Night.Mist, modifier = Modifier.padding(top = 24.dp))
             }
             list.forEachIndexed { i, r ->
-                Row(Modifier.fillMaxWidth().padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                Row(
+                    // Tocar un tiempo abre su constelación en el espacio.
+                    Modifier.fillMaxWidth().clickable { vm.openRecord(r, i + 1) }.padding(vertical = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
                     Text("${i + 1}.", color = if (i < 3) Night.Gold else Night.Mist, modifier = Modifier.padding(end = 10.dp))
                     Column(Modifier.weight(1f)) {
                         Text("${vm.formatTime(r.timeMs)} · ${r.constellation}", color = Night.Text, fontSize = 16.sp)
@@ -169,6 +186,7 @@ fun RecordsScreen(vm: GameViewModel) {
                         )
                         Text(formatDateTime(r.atMs), color = Night.Mist, fontSize = 12.sp)
                     }
+                    Text("✦ ›", color = Night.Gold, fontSize = 18.sp)
                 }
                 HorizontalDivider(color = Night.Surface)
             }

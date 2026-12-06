@@ -210,3 +210,26 @@ class SynthTest {
         org.junit.Assert.assertEquals(880.0, Synth.pentatonic(5), 0.001)
     }
 }
+
+class RegionPaletteTest {
+    private val hues = floatArrayOf(224f, 32f, 142f, 292f, 187f, 83f, 262f, -1f, 36f, 345f)
+
+    @org.junit.Test
+    fun neighboursGetDistinctAndFarStyles() {
+        for (n in 5..10) for (seed in 1..6) {
+            val p = Generator.generate(n, Difficulty.MEDIO, seed * 1000 + n)
+            val st = RegionPalette.assign(n, p.regions, hues)
+            org.junit.Assert.assertEquals(n, st.toSet().size) // cada zona con su propio estilo
+            // Vecinas (lado o diagonal) nunca comparten estilo y sus tonos se separan.
+            var minNeighbour = 999f
+            for (i in p.regions.indices) {
+                val r = i / n; val c = i % n
+                if (c + 1 < n && p.regions[i + 1] != p.regions[i]) minNeighbour = minOf(minNeighbour,
+                    RegionPalette.hueDistance(hues[st[p.regions[i]]], hues[st[p.regions[i + 1]]]))
+                if (r + 1 < n && p.regions[i + n] != p.regions[i]) minNeighbour = minOf(minNeighbour,
+                    RegionPalette.hueDistance(hues[st[p.regions[i]]], hues[st[p.regions[i + n]]]))
+            }
+            org.junit.Assert.assertTrue("n=$n seed=$seed min=$minNeighbour", minNeighbour >= 20f)
+        }
+    }
+}

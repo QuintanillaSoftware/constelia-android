@@ -19,19 +19,27 @@ object Night {
 
     val background = Brush.verticalGradient(listOf(BgTop, BgBottom))
 
-    /** 10 colores de región basados en Okabe-Ito (aptos para daltonismo). */
+    /**
+     * 10 colores de región bien distintos entre sí (v0.5.0). Sin amarillo
+     * (es el color de las estrellas) y sin coral (es el color del error).
+     * El orden importa poco: [com.tuestudio.constelia.core.RegionPalette]
+     * reparte los colores para que zonas vecinas queden con tonos lejanos.
+     */
     val regionColors = listOf(
-        Color(0xFFF0E442), // dorada (amarillo)
-        Color(0xFF56B4E9), // celeste
-        Color(0xFF009E73), // verde
-        Color(0xFFE69F00), // naranja
-        Color(0xFF0072B2), // azul
-        Color(0xFFD55E00), // bermellón
-        Color(0xFFCC79A7), // rosa
-        Color(0xFF999999), // gris
-        Color(0xFF8B6FD6), // violeta
-        Color(0xFF3FC1B0), // turquesa
+        Color(0xFF2F6BFF), // 0 azul
+        Color(0xFFFF8A00), // 1 naranja
+        Color(0xFF22C55E), // 2 verde
+        Color(0xFFD946EF), // 3 magenta
+        Color(0xFF06C7DB), // 4 cian
+        Color(0xFFA3E635), // 5 lima
+        Color(0xFF7C3AED), // 6 violeta
+        Color(0xFFB0BCCB), // 7 plata
+        Color(0xFFB7791F), // 8 café
+        Color(0xFFBE123C), // 9 vino
     )
+
+    /** Tono (0..360) de cada color, para que vecinos queden con tonos lejanos. Plata = sin tono. */
+    val regionHues = floatArrayOf(224f, 32f, 142f, 292f, 187f, 83f, 262f, -1f, 36f, 345f)
 }
 
 @Composable

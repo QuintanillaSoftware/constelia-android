@@ -138,8 +138,35 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
         val p = com.tuestudio.constelia.core.SharePayload.decode(encoded) ?: return false
         shared = p
         if (screen != Screen.SHARED) sharedReturn = screen
+        sharedIsMine = false
         screen = Screen.SHARED
         return true
+    }
+
+    /** ¿La constelación en pantalla es un cielo propio (desde Mejores tiempos)? */
+    var sharedIsMine by mutableStateOf(false)
+        private set
+    /** Modo del cielo propio ("Cielo libre", "Cielo del día", "Reto") y su puesto en la lista. */
+    var mineMode = ""
+        private set
+    var mineRank = 0
+        private set
+
+    /** Abre en el espacio la constelación de un cielo resuelto (pantalla Mejores tiempos). */
+    fun openRecord(r: com.tuestudio.constelia.data.SolveRecord, rank: Int) {
+        val cons = com.tuestudio.constelia.ui.Constellations.all
+        val idx = cons.indexOfFirst { it.name == r.constellation }
+            .takeIf { it >= 0 } ?: com.tuestudio.constelia.ui.Constellations.indexForCode(r.code)
+        shared = com.tuestudio.constelia.core.SharePayload(
+            player = data.playerName, constellation = idx, n = r.n,
+            difficulty = Difficulty.entries.firstOrNull { it.label == r.difficulty } ?: Difficulty.MEDIO,
+            timeMs = r.timeMs, hints = r.hints, atMs = r.atMs, code = r.code,
+        )
+        sharedIsMine = true
+        mineMode = r.mode
+        mineRank = rank
+        sharedReturn = Screen.RECORDS
+        screen = Screen.SHARED
     }
 
     /** "Volver": regresa a donde estaba (o a su perfil si es nuevo). */

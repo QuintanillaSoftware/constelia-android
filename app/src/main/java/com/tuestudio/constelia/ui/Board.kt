@@ -6,6 +6,7 @@ import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
@@ -13,6 +14,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
@@ -46,6 +48,8 @@ fun Board(
     modifier: Modifier = Modifier,
 ) {
     val n = session.n
+    // Estilo (color + dibujo) de cada zona, elegido para que las vecinas contrasten.
+    val styles = remember(session.puzzle) { regionStyles(n, session.puzzle.regions) }
     val tap by rememberUpdatedState(onTap)
     val dStart by rememberUpdatedState(onDragStart)
     val dOver by rememberUpdatedState(onDragOver)
@@ -97,10 +101,12 @@ fun Board(
             val tl = Offset(c * cs + gap / 2, r * cs + gap / 2)
             val sz = Size(cs - gap, cs - gap)
             val g = p.regions[i]
-            val base = Night.regionColors[g % Night.regionColors.size]
-            drawRoundRect(base.copy(alpha = 0.42f), tl, sz, CornerRadius(5.dp.toPx()))
+            val st = styles[g]
+            val base = Night.regionColors[st]
+            // Relleno más intenso (antes 42 %) y dibujo claro y visible encima.
+            drawRoundRect(base.copy(alpha = 0.62f), tl, sz, CornerRadius(5.dp.toPx()))
             clipRect(tl.x, tl.y, tl.x + sz.width, tl.y + sz.height) {
-                drawTexture(g, tl, sz, base.copy(alpha = 0.55f))
+                drawTexture(st, tl, sz, lerp(base, Color.White, 0.55f).copy(alpha = 0.62f))
             }
             // Casilla marcada con X: fondo negro para que contraste (la X va en blanco).
             if (session.cells[i] == Cell.X) drawRoundRect(Color.Black.copy(alpha = 0.92f), tl, sz, CornerRadius(5.dp.toPx()))
@@ -111,7 +117,7 @@ fun Board(
         }
 
         // Bordes de región gruesos en oro, como fronteras de un mapa antiguo.
-        val thick = 2.5.dp.toPx()
+        val thick = 3.5.dp.toPx()
         for (i in 0 until n * n) {
             val r = i / n; val c = i % n
             val x0 = c * cs; val y0 = r * cs; val x1 = x0 + cs; val y1 = y0 + cs
@@ -127,7 +133,11 @@ fun Board(
             val r = i / n; val c = i % n
             val center = Offset(c * cs + cs / 2, r * cs + cs / 2)
             when (session.cells[i]) {
-                Cell.STAR -> drawStar(center, cs * 0.36f, if (i in conflicts) Night.Alert else Night.Gold)
+                Cell.STAR -> {
+                    // Sombra oscura detrás: la estrella resalta sobre cualquier color de zona.
+                    drawStar(center + Offset(0f, 1.2f * density), cs * 0.40f, Color.Black.copy(alpha = 0.55f), glow = false)
+                    drawStar(center, cs * 0.36f, if (i in conflicts) Night.Alert else Night.Gold)
+                }
                 Cell.X -> {
                     val d = cs * 0.19f
                     val w = 2.6.dp.toPx()
@@ -149,6 +159,10 @@ fun Board(
         }
     }
 }
+
+/** Estilo de cada zona (índice de color y de dibujo), con vecinas bien distintas. */
+fun regionStyles(n: Int, regions: IntArray): IntArray =
+    com.tuestudio.constelia.core.RegionPalette.assign(n, regions, Night.regionHues)
 
 /** Destello de 4 puntas con halo suave (sección 7.4). */
 fun DrawScope.drawStar(center: Offset, radius: Float, color: Color, glow: Boolean = true) {
@@ -173,10 +187,10 @@ fun DrawScope.drawStar(center: Offset, radius: Float, color: Color, glow: Boolea
     drawPath(path, color)
 }
 
-/** 10 texturas: puntos, diagonales, cruces, ondas, líneas, anillos, cuadros, triángulos, estrellitas, liso. */
+/** 10 texturas: puntos, diagonales, cruces, ondas, verticales, anillos, cuadros, triángulos, estrellitas, horizontales. */
 private fun DrawScope.drawTexture(region: Int, tl: Offset, sz: Size, color: Color) {
-    val step = sz.width / 4f
-    val w = 1.1f * density
+    val step = sz.width / 3.5f
+    val w = 1.7f * density
     when (region % 10) {
         0 -> forGrid(tl, sz, step) { o -> drawCircle(color, w * 1.3f, o) }
         1 -> { var x = -sz.height; while (x < sz.width) { drawLine(color, Offset(tl.x + x, tl.y + sz.height), Offset(tl.x + x + sz.height, tl.y), w); x += step } }
@@ -193,7 +207,7 @@ private fun DrawScope.drawTexture(region: Int, tl: Offset, sz: Size, color: Colo
             val t = Path().apply { moveTo(o.x, o.y - d); lineTo(o.x + d, o.y + d); lineTo(o.x - d, o.y + d); close() }
             drawPath(t, color, style = Stroke(w)) }
         8 -> forGrid(tl, sz, step) { o -> drawStar(o, step * 0.2f, color, glow = false) }
-        else -> Unit // liso
+        else -> { var y = step / 2; while (y < sz.height) { drawLine(color, Offset(tl.x, tl.y + y), Offset(tl.x + sz.width, tl.y + y), w); y += step } }
     }
 }
 
