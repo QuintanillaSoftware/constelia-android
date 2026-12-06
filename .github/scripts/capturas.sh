@@ -13,14 +13,13 @@ tap_text() {
       adb shell input tap $(( ($1 + $3) / 2 )) $(( ($2 + $4) / 2 ))
       return 0
     fi
-    adb shell input swipe 540 1700 540 900 300
+    adb shell input swipe 500 1600 500 800 300
     sleep 1
   done
   echo "no encontré: $1"
   return 1
 }
 shot 01-perfil
-adb shell input tap 540 900 # campo de nombre (aprox.)
 tap_text "Nombre de jugador" || true
 adb shell input text "Aldo"
 adb shell input keyevent 111 # cerrar teclado
@@ -34,8 +33,14 @@ shot 04-inicio
 tap_text "Nuevo cielo" || true
 sleep 4
 shot 05-juego
+read W H < <(adb shell wm size | grep -o '[0-9]*x[0-9]*' | tail -1 | tr 'x' ' ')
 tap_text "✕ Marca X" || true
-shot 06-juego-modo-x
+adb shell input tap $((W*20/100)) $((H*25/100))
+adb shell input tap $((W*40/100)) $((H*25/100))
+tap_text "✦ Estrella" || true
+adb shell input tap $((W*70/100)) $((H*35/100))
+adb shell input tap $((W*75/100)) $((H*40/100))
+shot 06-juego-marcas
 tap_text "Verificar" || true
 shot 07-juego-verificar
 exit 0

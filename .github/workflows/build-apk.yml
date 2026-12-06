@@ -58,6 +58,7 @@ jobs:
           arch: x86_64
           target: google_apis
           disable-animations: true
+          profile: pixel_5
           script: |
             if [ -s /tmp/prev.apk ]; then adb install /tmp/prev.apk && echo "Instalada la versión anterior"; fi
             adb install -r app/build/outputs/apk/debug/app-debug.apk || (echo "EL APK NUEVO NO SE INSTALA ENCIMA DEL ANTERIOR" && exit 1)

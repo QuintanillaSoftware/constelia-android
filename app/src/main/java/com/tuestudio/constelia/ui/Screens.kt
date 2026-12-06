@@ -20,6 +20,8 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -154,10 +156,10 @@ fun HomeScreen(vm: GameViewModel, ads: AdService) {
             fontSize = 16.sp, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 4.dp))
         if (d.playerName.isNotBlank()) Text("Hola, ${d.playerName} ✦", color = Night.Gold, modifier = Modifier.padding(top = 6.dp))
         Spacer(Modifier.height(10.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            StatBox("${d.totalSolved}", "cielos resueltos")
-            StatBox("${d.streak}", "racha diaria")
-            StatBox(d.bestTimes.values.minOrNull()?.let { vm.formatTime(it) } ?: "—", "mejor tiempo")
+        Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            StatBox("${d.totalSolved}", "cielos resueltos", Modifier.weight(1f).fillMaxHeight())
+            StatBox("${d.streak}", "racha diaria", Modifier.weight(1f).fillMaxHeight())
+            StatBox(d.bestTimes.values.minOrNull()?.let { vm.formatTime(it) } ?: "—", "mejor tiempo", Modifier.weight(1f).fillMaxHeight())
         }
         Spacer(Modifier.height(12.dp))
         OutlinedButton(onClick = { vm.openHowTo() }) { Text("¿Cómo se juega?", color = Night.Gold) }
@@ -357,7 +359,7 @@ fun GameScreen(vm: GameViewModel, ads: AdService) {
         Spacer(Modifier.height(8.dp))
 
         // Selector de modo explícito (ficha v2.1): evita marcar una cosa por otra.
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally)) {
             Chip("✦ Estrella", vm.mode == InputMode.STAR) { vm.mode = InputMode.STAR }
             Chip("✕ Marca X", vm.mode == InputMode.X) { vm.mode = InputMode.X }
             Chip("✎ Nota", vm.mode == InputMode.PENCIL) { vm.mode = InputMode.PENCIL }
@@ -654,11 +656,12 @@ fun SettingsScreen(vm: GameViewModel, ads: AdService) {
 // =====================================================================
 
 @Composable
-private fun StatBox(value: String, label: String) {
-    Surface(color = Night.Surface.copy(alpha = 0.72f), shape = RoundedCornerShape(12.dp)) {
-        Column(Modifier.padding(horizontal = 12.dp, vertical = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            Text(value, color = Night.Gold, fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
-            Text(label, color = Night.Mist, fontSize = 14.sp)
+private fun StatBox(value: String, label: String, modifier: Modifier = Modifier) {
+    // Las tres cajas se reparten el ancho por igual: con letra grande nunca se salen de la pantalla.
+    Surface(color = Night.Surface.copy(alpha = 0.72f), shape = RoundedCornerShape(12.dp), modifier = modifier) {
+        Column(Modifier.padding(horizontal = 6.dp, vertical = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            Text(value, color = Night.Gold, fontSize = 20.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+            Text(label, color = Night.Mist, fontSize = 14.sp, textAlign = TextAlign.Center, lineHeight = 17.sp, maxLines = 2)
         }
     }
 }
