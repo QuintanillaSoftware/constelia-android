@@ -14,3 +14,6 @@
 # Excepción: llave de DEPURACIÓN compartida (no sirve para Google Play)
 !app/debug.keystore
 __pycache__/
+
+# Logotipo del estudio: se inyecta al compilar (secreto QS_LOGO_B64)
+app/src/main/res/drawable-nodpi/qs_logo.png

@@ -57,6 +57,14 @@ val Cinzel = FontFamily(
     Font(R.font.cinzel_700, FontWeight.Bold),
 )
 
+/** Marca del estudio (manual QS v1.1): Inter, solo en la ficha de Quintanilla Software. */
+val Inter = FontFamily(
+    Font(R.font.inter_500, FontWeight.Normal),
+    Font(R.font.inter_500, FontWeight.Medium),
+    Font(R.font.inter_700, FontWeight.SemiBold),
+    Font(R.font.inter_700, FontWeight.Bold),
+)
+
 /** Textos: Lexend, diseñada para leerse con facilidad (también con baja visión). */
 val Lexend = FontFamily(
     Font(R.font.lexend_400, FontWeight.Normal),

@@ -33,6 +33,17 @@ jobs:
         run: echo "VN=$(grep -oP 'versionName = "\K[^"]+' app/build.gradle.kts)" >> "$GITHUB_ENV"
       - name: Pruebas de la lógica
         run: ./gradlew testDebugUnitTest
+      - name: Logotipo del estudio (secreto QS_LOGO_B64, no vive en el repositorio público)
+        env:
+          QS_LOGO_B64: ${{ secrets.QS_LOGO_B64 }}
+        run: |
+          if [ -n "$QS_LOGO_B64" ]; then
+            mkdir -p app/src/main/res/drawable-nodpi
+            echo "$QS_LOGO_B64" | base64 -d > app/src/main/res/drawable-nodpi/qs_logo.png
+            echo "Logotipo QS incluido"
+          else
+            echo "Sin logotipo QS: Acerca de muestra la firma en texto"
+          fi
       - name: Compilar APK debug
         run: ./gradlew assembleDebug
       - name: Bajar el APK publicado anterior (para probar que actualiza encima)

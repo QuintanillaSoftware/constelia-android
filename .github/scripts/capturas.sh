@@ -59,6 +59,14 @@ for c in azteca egipcia arabe hindu polinesia nordica; do
   adb shell input tap $((W*30/100)) $((H*28/100)); adb shell input tap $((W*62/100)) $((H*44/100))
   shot "11-tablero-$c"
 done
+# Acerca de (identidad del estudio)
+adb shell am start -W -a android.intent.action.VIEW -d "constelia://cielo?acerca=1" >/dev/null
+shot 20-acerca-de
+adb shell input swipe $((W/2)) $((H*80/100)) $((W/2)) $((H*25/100)) 400; sleep 1
+shot 20-acerca-de-2
+adb shell input swipe $((W/2)) $((H*80/100)) $((W/2)) $((H*25/100)) 400; sleep 1
+shot 20-acerca-de-3
+adb shell input keyevent 4; sleep 1
 # Recompensas por vídeo (v0.8.0): racha en riesgo, culturas, estilo, archivo y ficha.
 adb shell am start -W -a android.intent.action.VIEW -d "constelia://cielo?recompensas=1" >/dev/null
 sleep 2

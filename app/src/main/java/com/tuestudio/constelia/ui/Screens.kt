@@ -122,6 +122,7 @@ fun AppRoot(vm: GameViewModel, ads: AdService) {
             Screen.RECORDS -> RecordsScreen(vm)
             Screen.SPECIAL -> SpecialIntroScreen(vm)
             Screen.PROMO -> PromoScreen(vm, active = vm.openingDone)
+            Screen.ABOUT -> AboutScreen(vm)
         }
         vm.debugFacts?.let { k ->
             val c = Constellations.byKey(k); val f = SkyFacts.of(k)
@@ -288,7 +289,10 @@ fun HomeScreen(vm: GameViewModel, ads: AdService) {
         Spacer(Modifier.height(20.dp))
         Text("Sin vidas · Funciona sin internet · Garantía de lógica", color = Night.Mist, fontSize = 15.sp, textAlign = TextAlign.Center)
         Text("Cielos resueltos: ${d.totalSolved}", color = Night.Mist, fontSize = 15.sp)
-        Text("Versión ${com.tuestudio.constelia.BuildConfig.VERSION_NAME}", color = Night.Mist, fontSize = 15.sp)
+        TextButton(onClick = { vm.screen = Screen.ABOUT }, modifier = Modifier.heightIn(min = 48.dp)) {
+            Text("Versión ${com.tuestudio.constelia.BuildConfig.VERSION_NAME} · Acerca de ›", color = Night.Gold, fontSize = 15.sp)
+        }
+        Text("Un juego de Quintanilla Software", color = Night.Mist, fontSize = 14.sp)
         Spacer(Modifier.height(32.dp)) // aire al final: lo último no queda pegado al borde
     }
 
@@ -711,12 +715,12 @@ fun SettingsScreen(vm: GameViewModel, ads: AdService) {
             )
 
             Spacer(Modifier.height(16.dp))
+            OutlinedButton(onClick = { vm.screen = Screen.ABOUT }, modifier = Modifier.fillMaxWidth()) { Text("Acerca de Constelia", color = Night.Text) }
             OutlinedButton(onClick = {
                 val code = vm.session?.puzzle?.code ?: "-"
                 val body = "Código del cielo: $code\nHora: ${java.util.Date()}\nPantalla: ${vm.screen}\n\nCuéntanos qué pasó:"
                 val i = Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:")).apply {
-                    // TODO: cambia este correo por el tuyo antes de publicar.
-                    putExtra(Intent.EXTRA_EMAIL, arrayOf("soporte@tuestudio.com"))
+                    if (Studio.EMAIL.isNotBlank()) putExtra(Intent.EXTRA_EMAIL, arrayOf(Studio.EMAIL))
                     putExtra(Intent.EXTRA_SUBJECT, "Constelia: reportar cielo o anuncio")
                     putExtra(Intent.EXTRA_TEXT, body)
                 }

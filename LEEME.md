@@ -1,4 +1,14 @@
-# Constelia: Puzle de Estrellas · v0.8.0
+# Constelia: Puzle de Estrellas · v0.8.1
+
+**Novedades de la v0.8.1 (Acerca de e identidad del estudio):**
+- **Pantalla "Acerca de"**, desde la portada (*Versión 0.8.1 · Acerca de ›*, al final) y desde **Ajustes → Acerca de Constelia**. Muestra:
+  - El juego: estrella de Constelia, nombre, "Puzle de estrellas", **versión y número de compilación**, y una línea de qué es.
+  - **Un juego de Quintanilla Software (QS)** en una tarjeta con la identidad del Manual de marca v1.1: fondo Grafito Núcleo (#101827), borde Azul Pulso (#3458F5), acento Lima Vector (#D1F53A), texto Blanco Niebla (#F4F7FC) y tipografía **Inter** (SIL OFL). Lema "Ideas que cobran vida.", giro del estudio, El Salvador y el fundador.
+  - **Tu privacidad** (sin cuentas ni servidores; anuncios de Google AdMob con consentimiento).
+  - **Créditos y licencias** (música y arte propios, d3-celestial, Cinzel/Lexend/Inter, AdMob/UMP) y © 2026 Quintanilla Software.
+- **Logotipo QS:** se usa la versión para fondo oscuro (Q lima, S y nombre en blanco), sin deformarlo y a más de 220 dp de ancho, como pide el manual. Para no dejarlo en el repositorio público, la compilación lo toma de un secreto de GitHub (`QS_LOGO_B64`); si no está, la tarjeta muestra la firma en texto con Inter. El manual de marca **no** forma parte del proyecto.
+- Los datos del estudio viven en un solo lugar (`ui/About.kt`, objeto `Studio`): correo, web y política de privacidad quedan vacíos (y ocultos) hasta confirmarlos. El botón "Reportar cielo o anuncio" ya no usa un correo de ejemplo.
+- Pie de la portada: "Un juego de Quintanilla Software".
 
 **Novedades de la v0.8.0 (4 recompensas nuevas por vídeo opcional):**
 Ninguna quita nada a quien no ve vídeos: todas suman algo extra. En los primeros 5 cielos son gratis, y si el vídeo falla, la recompensa va por nuestra cuenta (una vez al día por tipo).
