@@ -59,6 +59,39 @@ for c in azteca egipcia arabe hindu polinesia nordica; do
   adb shell input tap $((W*30/100)) $((H*28/100)); adb shell input tap $((W*62/100)) $((H*44/100))
   shot "11-tablero-$c"
 done
+# Recompensas por vídeo (v0.8.0): racha en riesgo, culturas, estilo, archivo y ficha.
+adb shell am start -W -a android.intent.action.VIEW -d "constelia://cielo?recompensas=1" >/dev/null
+sleep 2
+for k in 1 2 3 4 5 6; do adb shell input swipe $((W/2)) $((H*25/100)) $((W/2)) $((H*80/100)) 200; sleep 0.3; done
+adb shell input swipe $((W/2)) $((H*80/100)) $((W/2)) $((H*45/100)) 300
+shot 16-racha-en-riesgo
+tap_text "✦ Salvar mi racha" || tap_text "▶ Salvar mi racha (vídeo)" || true
+shot 16-racha-salvada
+adb shell input keyevent 4; sleep 1
+tap_text "▶ Elegir" || true
+shot 17-cultura-elegir
+tap_text "✦ Usar su estilo por 24 h" || tap_text "▶ Usar su estilo por 24 h" || true
+shot 17-estilo-activado
+adb shell input keyevent 4; sleep 1
+for k in 1 2 3 4 5 6 7 8; do adb shell input swipe $((W/2)) $((H*25/100)) $((W/2)) $((H*80/100)) 200; sleep 0.3; done
+tap_text "Nuevo cielo" || true
+sleep 3; shot 17-tablero-con-estilo
+adb shell input keyevent 4; sleep 2
+adb shell am start -W -a android.intent.action.VIEW -d "constelia://cielo?ficha=Ori" >/dev/null
+shot 18-ficha-orion
+adb shell input keyevent 4; sleep 1
+adb shell am start -W -a android.intent.action.VIEW -d "constelia://cielo?ficha=pol-matariki" >/dev/null
+shot 18-ficha-matariki
+adb shell input keyevent 4; sleep 1
+for k in 1 2 3 4 5 6 7 8; do adb shell input swipe $((W/2)) $((H*80/100)) $((W/2)) $((H*25/100)) 200; sleep 0.3; done
+tap_text "Archivo" || true
+sleep 1
+for k in 1 2 3 4 5 6 7 8 9 10; do adb shell input swipe $((W/2)) $((H*80/100)) $((W/2)) $((H*20/100)) 150; sleep 0.2; done
+shot 19-archivo-revivir
+tap_text "✦ +30 días de cielos" || tap_text "▶ +30 días de cielos (vídeo)" || true
+shot 19-archivo-ampliado
+adb shell input keyevent 4; sleep 1
+adb shell input keyevent 4; sleep 1
 # Rescate de la última estrella (enlace de prueba: 5×5 con una estrella por poner).
 adb shell am start -W -a android.intent.action.VIEW -d "constelia://cielo?rescate=1" >/dev/null
 sleep 3; shot 15-rescate-aviso

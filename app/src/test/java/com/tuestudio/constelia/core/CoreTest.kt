@@ -326,3 +326,15 @@ class LastStarHintTest {
         assertTrue(HintEngine.lastStarHint(s)!!.isError)
     }
 }
+
+class RewardsTest {
+    private val week = (0 until 7).map { 20261210 - it }
+    @Test fun rachaSoloSeSalvaSiSePerdioAyer() {
+        assertTrue(Rewards.streakAtRisk(5, 20261208, 20261210, 20261209, 20261208, 0, week))
+        assertFalse(Rewards.streakAtRisk(5, 20261209, 20261210, 20261209, 20261208, 0, week))  // ayer sí jugó
+        assertFalse(Rewards.streakAtRisk(5, 20261207, 20261210, 20261209, 20261208, 0, week))  // perdió 2 días
+        assertFalse(Rewards.streakAtRisk(0, 20261208, 20261210, 20261209, 20261208, 0, week))  // sin racha
+        assertFalse(Rewards.streakAtRisk(5, 20261208, 20261210, 20261209, 20261208, 20261205, week)) // ya la salvó esta semana
+        assertTrue(Rewards.streakAtRisk(5, 20261208, 20261210, 20261209, 20261208, 20261201, week))
+    }
+}

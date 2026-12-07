@@ -94,7 +94,7 @@ fun ProfileScreen(vm: GameViewModel) {
 // =====================================================================
 
 @Composable
-fun SharedSkyScreen(vm: GameViewModel) {
+fun SharedSkyScreen(vm: GameViewModel, ads: com.tuestudio.constelia.ads.AdService) {
     val p = vm.shared ?: return
     BackHandler { vm.closeShared() }
     val cons = Constellations.byKey(p.constellation) ?: Constellations.all.first { it.key == "Ori" }
@@ -133,6 +133,7 @@ fun SharedSkyScreen(vm: GameViewModel) {
                 }
             }
             Text(cons.note, color = Night.Text, textAlign = TextAlign.Center, fontSize = 17.sp)
+            if (vm.sharedIsMine) FactSheetLink(vm, ads, cons)
             Spacer(Modifier.height(10.dp))
             Text("⏱ ${vm.formatTime(p.timeMs)}", color = Night.Gold, fontSize = 26.sp, fontFamily = Cinzel)
             Text(

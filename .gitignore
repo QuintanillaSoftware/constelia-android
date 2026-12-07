@@ -13,3 +13,4 @@
 
 # Excepción: llave de DEPURACIÓN compartida (no sirve para Google Play)
 !app/debug.keystore
+__pycache__/

@@ -1,4 +1,15 @@
-# Constelia: Puzle de Estrellas · v0.7.2
+# Constelia: Puzle de Estrellas · v0.8.0
+
+**Novedades de la v0.8.0 (4 recompensas nuevas por vídeo opcional):**
+Ninguna quita nada a quien no ve vídeos: todas suman algo extra. En los primeros 5 cielos son gratis, y si el vídeo falla, la recompensa va por nuestra cuenta (una vez al día por tipo).
+1. **Salvar la racha.** Si ayer no jugaste el Cielo del día, en la tarjeta del Cielo del día aparece *"Ayer no jugaste: tu racha de N días se va a perder"* con **▶ Salvar mi racha**. Funciona si solo te perdiste un día, y una vez por semana. Después resuelve el cielo de hoy y la racha sigue creciendo. (La racha que se muestra ahora es la real: si ya se rompió, marca 0.)
+2. **Revivir más cielos pasados.** El Archivo sigue teniendo gratis los últimos 30 días. Al final aparece **Revive más cielos: ▶ +30 días**, que desbloquea 30 días más hacia atrás, para siempre, hasta un año.
+3. **Estilo de una cultura por 24 horas.** En Cielos ancestrales, al tocar una cultura desbloqueada se elige entre **Jugar un nivel especial** o **Usar su estilo por 24 h**: tus cielos libres, del día y retos usan su marco, sus colores de borde y la forma de sus estrellas (también en la revelación). La tarjeta muestra cuántas horas quedan y se puede quitar.
+4. **Ficha completa de la constelación.** Al resolver un cielo (y en Mejores tiempos) aparece **▶ Ficha completa**. Se desbloquea una vez y queda para siempre. Incluye:
+   - **Historia y mito** (88 constelaciones oficiales y 19 de las culturas, textos propios en español, `tools/myths_es.py`).
+   - **Estrellas principales**: las 3 más brillantes de la figura, con su nombre y magnitud (datos de d3-celestial).
+   - **Cuándo y dónde verla**: el mes en que está más alta hacia las 9 de la noche y desde qué hemisferio se ve mejor.
+   - La ficha la genera `tools/gen.py` en `ui/SkyFactsData.kt`.
 
 **Novedades de la v0.7.2 (rescate de la última estrella):**
 - **Rescate de la última estrella.** Si solo te falta una estrella y llevas un buen rato sin avanzar, aparece un aviso discreto dentro del panel (no es una ventana que tape el juego): *"¿Se te resiste la última estrella?"*. Con **▶ Ver cómo (vídeo)** ves un vídeo opcional y te mostramos paso a paso cómo resolverla; con **No, gracias** desaparece.

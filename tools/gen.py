@@ -141,3 +141,94 @@ open(__import__('os').path.join(__import__('os').path.dirname(__file__), '..', '
 json.dump(js, open(__import__('os').path.join(__import__('os').path.dirname(__file__), 'sky.json'), 'w'), ensure_ascii=False, separators=(',', ':'))
 print(len(kt_iau), len(kt_cul), sorted((len(e[4]), e[0]) for e in kt_iau)[:6])
 for c in kt_cul: print(c[1], len(c[5]), len(c[6]))
+
+# =============================================================================
+# Ficha ampliada (SkyFacts.kt): historia/mito, estrellas principales, cuándo y
+# desde dónde verla. Datos de estrellas: d3-celestial (nombres y magnitudes).
+# =============================================================================
+from myths_es import MYTH
+CONS = {f['id']: f['properties'] for f in json.load(open(D + 'constellations.json'))['features']}
+GREEK = {'α': 'Alfa', 'β': 'Beta', 'γ': 'Gamma', 'δ': 'Delta', 'ε': 'Épsilon', 'ζ': 'Zeta', 'η': 'Eta', 'θ': 'Theta',
+         'ι': 'Iota', 'κ': 'Kappa', 'λ': 'Lambda', 'μ': 'Mu', 'ν': 'Nu', 'ξ': 'Xi', 'ο': 'Ómicron', 'π': 'Pi', 'ρ': 'Rho',
+         'σ': 'Sigma', 'τ': 'Tau', 'υ': 'Ípsilon', 'φ': 'Fi', 'χ': 'Ji', 'ψ': 'Psi', 'ω': 'Omega'}
+MAG = {f['id']: f['properties']['mag'] for f in S['features']}
+grid = {}
+for f in S['features']:
+    ra, de = f['geometry']['coordinates']
+    grid.setdefault((round(ra), round(de)), []).append((ra, de, f['id']))
+MONTHS = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"]
+
+def hip_at(ra, de):
+    best = None
+    for dx in (-1, 0, 1):
+        for dy in (-1, 0, 1):
+            for r2, d2, hid in grid.get((round(ra) + dx, round(de) + dy), []):
+                dd = math.hypot((r2 - ra) * math.cos(math.radians(de)), d2 - de)
+                if dd < 0.08 and (best is None or dd < best[0]): best = (dd, hid)
+    return best[1] if best else None
+
+ES_NAMES = {'Sirius': 'Sirio', 'Arcturus': 'Arturo', 'Spica': 'Espiga', 'Castor': 'Cástor', 'Pollux': 'Pólux',
+            'Procyon': 'Proción', 'Canopus': 'Canopo', 'Regulus': 'Régulo', 'Aldebaran': 'Aldebarán',
+            'Polaris': 'Polaris (la estrella Polar)', 'Rigil Kentaurus': 'Rigil Kentaurus (Alfa Centauri)'}
+GEN_FIX = {'Cru': 'Crucis'}
+SUP = str.maketrans('0123456789', '⁰¹²³⁴⁵⁶⁷⁸⁹')
+
+def star_label(hid):
+    v = N.get(str(hid), {})
+    con = v.get('c', '')
+    gen = GEN_FIX.get(con) or CONS.get(con, {}).get('gen', con)
+    b = v.get('bayer') or ''
+    greek = (GREEK.get(b[:1], b[:1]) + b[1:].translate(SUP)) if b else ''
+    if v.get('name'):
+        nm = ES_NAMES.get(v['name'], v['name'])
+        return nm + (f" ({greek} {gen})" if greek else "")
+    if greek: return f"{greek} {gen}"
+    if v.get('flam'): return f"{v['flam']} {gen}"
+    return None
+
+def facts(key, segs):
+    verts = {tuple(p) for s in segs for p in s}
+    stars = []
+    for ra, de in verts:
+        h = hip_at(ra, de)
+        if h is not None and h in MAG:
+            lab = star_label(h)
+            if lab: stars.append((MAG[h], lab))
+    stars = sorted(set(stars))[:3]
+    st = "|".join(f"{lab} · magnitud {m:.1f}".replace('.', ',') for m, lab in stars)
+    # centro (vector medio)
+    vx = vy = vz = 0
+    for ra, de in verts:
+        r, d = math.radians(ra), math.radians(de)
+        vx += math.cos(d) * math.cos(r); vy += math.cos(d) * math.sin(r); vz += math.sin(d)
+    ra0 = (math.degrees(math.atan2(vy, vx)) / 15) % 24
+    de0 = math.degrees(math.atan2(vz, math.hypot(vx, vy)))
+    # mes en que pasa por lo más alto hacia las 9 de la noche
+    k = round(((ra0 - 9) / 2) % 12)
+    month = MONTHS[(2 + k) % 12] if k < 12 else MONTHS[2]
+    if de0 >= 40: where = "Cielo norte: se ve muy bien desde el hemisferio norte y poco o nada desde el sur."
+    elif de0 <= -40: where = "Cielo sur: se ve muy bien desde el hemisferio sur y poco o nada desde el norte."
+    elif de0 >= 10: where = "Se ve desde casi todo el mundo, mejor desde el hemisferio norte."
+    elif de0 <= -10: where = "Se ve desde casi todo el mundo, mejor desde el hemisferio sur."
+    else: where = "Está sobre el ecuador celeste: se ve desde todo el mundo."
+    when = f"Mejor época: las noches de {month}, hacia las 9 de la noche, cuando está más alta."
+    return (key, MYTH[key], st, where, when, len(verts))
+
+kt_f = []
+for abbr, *_ in kt_iau: kt_f.append(facts(abbr, lines_of(abbr)))
+for cid, items in CULTURES:
+    for key, name, pop, note, segs in items: kt_f.append(facts(key, segs))
+fo = ["package com.tuestudio.constelia.ui", "",
+ "// ARCHIVO GENERADO por tools/gen.py: no editar a mano.",
+ "// Ficha ampliada: historia (tools/myths_es.py), estrellas principales y visibilidad",
+ "// (nombres y magnitudes de d3-celestial, © Olaf Frohn, licencia BSD-3).", "",
+ "internal object SkyFactsData {",
+ "    /** clave, historia, estrellas \"a|b|c\", desde dónde, cuándo, nº de estrellas de la figura */",
+ "    val all: Array<Array<String>> = arrayOf("]
+for key, myth, st, where, when, nv in kt_f:
+    fo.append(f"        arrayOf({q(key)}, {q(myth)}, {q(st)}, {q(where)}, {q(when)}, {q(str(nv))}),")
+fo += ["    )", "}"]
+open(__import__('os').path.join(__import__('os').path.dirname(__file__), '..', 'app/src/main/java/com/tuestudio/constelia/ui/SkyFactsData.kt'), 'w').write("\n".join(fo) + "\n")
+missing = [f[0] for f in kt_f if not f[2]]
+print("fichas", len(kt_f), "sin estrellas:", missing)
+for f in kt_f[:3] + [x for x in kt_f if x[0] in ('Ori', 'Cru', 'egi-sopdet', 'pol-matariki')]: print(f[0], f[2], f[4], f[3][:20])

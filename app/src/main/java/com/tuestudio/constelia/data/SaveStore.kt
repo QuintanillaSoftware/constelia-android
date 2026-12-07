@@ -51,6 +51,12 @@ class AppData {
     var tutorialDone = false
     /** ¿Ya vio el video de introducción? (se muestra solo la primera vez) */
     var promoSeen = false
+    /** Recompensas por vídeo (v0.8.0) */
+    var streakSaveKey = 0            // AAAAMMDD del último rescate de racha (1 por semana)
+    var archiveDays = 30             // días del Archivo disponibles (+30 por vídeo, hasta 365)
+    var dayStyle = ""                // cultura cuyo estilo de tablero está activo
+    var dayStyleUntil = 0L
+    val unlockedCards = LinkedHashSet<String>() // fichas ampliadas desbloqueadas (clave de constelación)
     var playerName = ""
     val records = ArrayList<SolveRecord>()
     /** Partidas en curso: "daily:20261205", "free", "challenge", "ancestral:azteca". */
@@ -126,6 +132,11 @@ class SaveStore(context: Context) {
         put("freeHintsTodayKey", d.freeHintsTodayKey)
         put("tutorialDone", d.tutorialDone)
         put("promoSeen", d.promoSeen)
+        put("streakSaveKey", d.streakSaveKey)
+        put("archiveDays", d.archiveDays)
+        put("dayStyle", d.dayStyle)
+        put("dayStyleUntil", d.dayStyleUntil)
+        put("unlockedCards", JSONArray(d.unlockedCards.toList()))
         put("playerName", d.playerName)
         put("records", JSONArray().apply {
             d.records.takeLast(500).forEach { r ->
@@ -163,6 +174,11 @@ class SaveStore(context: Context) {
         d.freeHintsTodayKey = o.optInt("freeHintsTodayKey")
         d.tutorialDone = o.optBoolean("tutorialDone", false)
         d.promoSeen = o.optBoolean("promoSeen", false)
+        d.streakSaveKey = o.optInt("streakSaveKey")
+        d.archiveDays = o.optInt("archiveDays", 30).coerceIn(30, 365)
+        d.dayStyle = o.optString("dayStyle", "")
+        d.dayStyleUntil = o.optLong("dayStyleUntil")
+        o.optJSONArray("unlockedCards")?.let { a -> for (i in 0 until a.length()) d.unlockedCards += a.getString(i) }
         d.playerName = o.optString("playerName", "")
         o.optJSONArray("records")?.let { a ->
             for (i in 0 until a.length()) {

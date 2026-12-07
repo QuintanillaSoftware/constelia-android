@@ -19,6 +19,7 @@ import com.tuestudio.constelia.core.Difficulty
 import com.tuestudio.constelia.core.GameSession
 import com.tuestudio.constelia.core.Generator
 import com.tuestudio.constelia.core.HintEngine
+import com.tuestudio.constelia.core.Rewards
 import com.tuestudio.constelia.core.InputMode
 import com.tuestudio.constelia.core.LogicSolver
 import com.tuestudio.constelia.core.Rules
@@ -353,6 +354,51 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
         get() = sessionKey?.takeIf { it.startsWith("ancestral:") }
             ?.let { com.tuestudio.constelia.ui.Cultures.byId(it.removePrefix("ancestral:")) }
 
+    // ---------------- Recompensas por vídeo (v0.8.0) ----------------
+
+    /** Estilo de cultura activo por 24 h (solo culturas desbloqueadas). */
+    val dayStyle: com.tuestudio.constelia.ui.CultureTheme?
+        get() = data.dayStyle.takeIf { it in data.unlockedCultures && System.currentTimeMillis() < data.dayStyleUntil }
+            ?.let { com.tuestudio.constelia.ui.Cultures.byId(it) }
+
+    /** Aspecto del tablero: el de su cultura en un nivel especial; si no, el estilo del día. */
+    val boardTheme: com.tuestudio.constelia.ui.CultureTheme? get() = currentCulture ?: dayStyle
+
+    fun activateDayStyle(id: String) {
+        if (id !in data.unlockedCultures) return
+        data.dayStyle = id
+        data.dayStyleUntil = System.currentTimeMillis() + Rewards.DAY_STYLE_MS
+        dataVersion++; persist()
+    }
+
+    fun clearDayStyle() { data.dayStyle = ""; data.dayStyleUntil = 0L; dataVersion++; persist() }
+
+    /** ¿Ayer no se jugó y la racha se puede salvar hoy con un vídeo? */
+    val streakAtRisk: Boolean
+        get() = Rewards.streakAtRisk(data.streak, data.lastDailySolved, todayKey(), todayKey(1), todayKey(2),
+            data.streakSaveKey, (0 until Rewards.STREAK_SAVE_EVERY_DAYS).map { todayKey(it) })
+
+    /** Racha que se muestra: si ya se rompió (y no se puede salvar), es 0. */
+    val shownStreak: Int
+        get() = if (data.lastDailySolved == todayKey() || data.lastDailySolved == todayKey(1) || streakAtRisk) data.streak else 0
+
+    fun saveStreak() {
+        if (!streakAtRisk) return
+        data.lastDailySolved = todayKey(1) // como si ayer se hubiera jugado: hoy la racha sigue
+        data.streakSaveKey = todayKey()
+        dataVersion++; persist()
+    }
+
+    fun extendArchive() {
+        data.archiveDays = (data.archiveDays + Rewards.ARCHIVE_STEP_DAYS).coerceAtMost(Rewards.ARCHIVE_MAX_DAYS)
+        dataVersion++; persist()
+    }
+
+    fun unlockCard(key: String) { if (data.unlockedCards.add(key)) { dataVersion++; persist() } }
+
+    /** Antes del 6.º cielo no hay anuncios: estas recompensas son gratis. */
+    val rewardsFree get() = !AdPolicy.adsAllowed(data.totalSolved)
+
     /** Cultura desbloqueada con el último cielo resuelto (para celebrarlo). */
     var lastUnlockedCulture: com.tuestudio.constelia.ui.CultureTheme? = null
         private set
@@ -390,6 +436,17 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
 
     /** Solo para pruebas (versión debug): muestra el aviso de nivel especial de una cultura. */
     fun debugOpenSpecial(id: String) = prepareSpecial(id, 6, Difficulty.FACIL, replay = false)
+
+    /** Solo pruebas: racha en riesgo y una cultura desbloqueada (para las capturas). */
+    fun debugRewards() {
+        data.streak = 4; data.lastDailySolved = todayKey(2); data.streakSaveKey = 0
+        data.unlockedCultures += "azteca"
+        dataVersion++; persist()
+        screen = Screen.HOME
+    }
+
+    /** Solo pruebas: ficha ampliada abierta. */
+    var debugFacts by mutableStateOf<String?>(null)
 
     /** Solo pruebas: cielo 5×5 con una estrella por poner y el rescate ofrecido (para las capturas). */
     fun debugRescue() {

@@ -112,16 +112,20 @@ fun AppRoot(vm: GameViewModel, ads: AdService) {
         when (vm.screen) {
             Screen.HOME -> HomeScreen(vm, ads)
             Screen.GAME -> GameScreen(vm, ads)
-            Screen.REVEAL -> RevealScreen(vm)
+            Screen.REVEAL -> RevealScreen(vm, ads)
             Screen.ARCHIVE -> ArchiveScreen(vm, ads)
             Screen.SETTINGS -> SettingsScreen(vm, ads)
             Screen.TUTORIAL -> TutorialScreen(vm)
             Screen.HOWTO -> HowToScreen(vm)
             Screen.PROFILE -> ProfileScreen(vm)
-            Screen.SHARED -> SharedSkyScreen(vm)
+            Screen.SHARED -> SharedSkyScreen(vm, ads)
             Screen.RECORDS -> RecordsScreen(vm)
             Screen.SPECIAL -> SpecialIntroScreen(vm)
             Screen.PROMO -> PromoScreen(vm, active = vm.openingDone)
+        }
+        vm.debugFacts?.let { k ->
+            val c = Constellations.byKey(k); val f = SkyFacts.of(k)
+            if (c != null && f != null) FactSheetDialog(c, f) { vm.debugFacts = null }
         }
         // Opening de marca cada vez que se abre la app (no al girar la pantalla).
         if (!vm.openingDone) OpeningSplash(active = vm.foreground) { vm.openingDone = true }
@@ -171,7 +175,7 @@ fun HomeScreen(vm: GameViewModel, ads: AdService) {
         Spacer(Modifier.height(10.dp))
         Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             StatBox("${d.totalSolved}", "cielos resueltos", Modifier.weight(1f).fillMaxHeight())
-            StatBox("${d.streak}", "racha diaria", Modifier.weight(1f).fillMaxHeight())
+            StatBox("${vm.shownStreak}", "racha diaria", Modifier.weight(1f).fillMaxHeight())
             StatBox(d.bestTimes.values.minOrNull()?.let { vm.formatTime(it) } ?: "—", "mejor tiempo", Modifier.weight(1f).fillMaxHeight())
         }
         Spacer(Modifier.height(12.dp))
@@ -183,7 +187,24 @@ fun HomeScreen(vm: GameViewModel, ads: AdService) {
             val todaySize = d.sessions["daily:$today"]?.n ?: if (newbie) 6 else dn
             val todayDiff = d.sessions["daily:$today"]?.puzzle?.difficulty ?: if (newbie) Difficulty.FACIL else dd
             Text("${vm.formatDate(today)} · ${todaySize}×${todaySize} · ${todayDiff.label}", color = Night.Mist)
-            Text("Racha diaria: ${d.streak} ✦ · mejor: ${d.bestStreak}", color = Night.Text)
+            Text("Racha diaria: ${vm.shownStreak} ✦ · mejor: ${d.bestStreak}", color = Night.Text)
+            if (vm.streakAtRisk) {
+                Spacer(Modifier.height(6.dp))
+                Surface(color = Night.Surface, shape = RoundedCornerShape(12.dp), border = BorderStroke(1.dp, Night.Gold.copy(alpha = 0.6f))) {
+                    Column(Modifier.padding(10.dp)) {
+                        Text("Ayer no jugaste: tu racha de ${d.streak} días se va a perder.", color = Night.Gold, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+                        Text(if (vm.rewardsFree) "Puedes salvarla gratis (una vez por semana)." else "Mira un vídeo opcional para salvarla (una vez por semana).",
+                            color = Night.Text, fontSize = 15.sp)
+                        OutlinedButton(onClick = {
+                            showReward(vm, ads, activity, "streak", { info = it }) {
+                                vm.saveStreak(); info = "¡Racha salvada! Resuelve el cielo de hoy para que siga creciendo."
+                            }
+                        }, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+                            Text(if (vm.rewardsFree) "✦ Salvar mi racha" else "▶ Salvar mi racha (vídeo)", color = Night.Gold, maxLines = 1)
+                        }
+                    }
+                }
+            }
             Text("La racha sube al resolver el Cielo del día en días seguidos. Los cielos libres suman a tus cielos resueltos y a tus récords.",
                 color = Night.Mist, fontSize = 15.sp)
             Spacer(Modifier.height(10.dp))
@@ -296,7 +317,7 @@ fun GameScreen(vm: GameViewModel, ads: AdService) {
         vm.currentCulture != null -> vm.currentCulture!!.title.removePrefix("Cielo ").uppercase()
         else -> "CIELO LIBRE"
     }
-    val theme = vm.currentCulture
+    val theme = vm.boardTheme
     // Leer boardVersion hace que esta pantalla se actualice en cada toque.
     val version = vm.boardVersion
     var timeText by remember { mutableStateOf(vm.formatTime(s.elapsedMs)) }
@@ -319,7 +340,7 @@ fun GameScreen(vm: GameViewModel, ads: AdService) {
         val sub = buildString {
             if (key.startsWith("daily:")) append(vm.formatDate(key.removePrefix("daily:").toInt())).append(" · ")
             append("${s.n}×${s.n} · ${s.puzzle.difficulty.label}")
-            if (key.startsWith("daily:")) append(" · racha ${vm.data.streak} ✦")
+            if (key.startsWith("daily:")) append(" · racha ${vm.shownStreak} ✦")
             val rec = vm.data.bestTimes[s.n]
             if (!vm.data.settings.zen) {
                 if (rec != null) append(" · récord ${vm.formatTime(rec)}") else append(" · ¡lo más rápido posible!")
@@ -450,12 +471,13 @@ fun GameScreen(vm: GameViewModel, ads: AdService) {
 // =====================================================================
 
 @Composable
-fun RevealScreen(vm: GameViewModel) {
+fun RevealScreen(vm: GameViewModel, ads: AdService) {
     val activity = LocalActivity.current
     val s = vm.session ?: return
     BackHandler { vm.goHome() }
     val code = s.puzzle.code
     val theme = vm.currentCulture
+    val shapes = vm.boardTheme
     val cons = remember(code) { vm.constellationFor(s) }
     val n = s.n
     val starCells = remember(code) { (0 until n).map { r -> r * n + s.puzzle.solution[r] } }
@@ -538,17 +560,19 @@ fun RevealScreen(vm: GameViewModel) {
                         // Destello al encenderse: el halo crece y se asienta.
                         val flash = 1f + (1f - lit) * 1.2f
                         val r = (cs * 0.30f * (1f - f) + 10.dp.toPx() * f) * flash
-                        revealStar(pos, r, t + k * 0.9f, pulse, alpha * lit, theme)
+                        revealStar(pos, r, t + k * 0.9f, pulse, alpha * lit, shapes)
                     }
                 }
                 // Estrellas de la constelación que no venían del tablero: aparecen al final.
-                for (k in starCells.size until pts.size) revealStar(pts[k], 10.dp.toPx(), t + k * 0.9f, 0.4f, f, theme)
+                for (k in starCells.size until pts.size) revealStar(pts[k], 10.dp.toPx(), t + k * 0.9f, 0.4f, f, shapes)
             }
+            Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()), horizontalAlignment = Alignment.CenterHorizontally) {
             if (done) {
                 Text(cons.name, fontFamily = Serif, fontSize = 28.sp, color = Night.Text)
                 Text(cons.popular, color = Night.Gold, textAlign = TextAlign.Center)
                 Spacer(Modifier.height(6.dp))
                 Text(cons.note, color = Night.Mist, textAlign = TextAlign.Center, fontSize = 17.sp)
+                FactSheetLink(vm, ads, cons)
                 Spacer(Modifier.height(12.dp))
                 Text(
                     "${n}×${n} ${s.puzzle.difficulty.label} · ${vm.formatTime(s.elapsedMs)} · " +
@@ -566,7 +590,8 @@ fun RevealScreen(vm: GameViewModel) {
             } else {
                 Text("Toca el cielo para saltar la animación", color = Night.Mist, fontSize = 15.sp)
             }
-            Spacer(Modifier.weight(1f))
+            }
+            Spacer(Modifier.height(8.dp))
             // Dos botones del mismo ancho: con letra grande ninguno se aplasta.
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 OutlinedButton(onClick = {
@@ -585,14 +610,20 @@ fun RevealScreen(vm: GameViewModel) {
 
 @Composable
 fun ArchiveScreen(vm: GameViewModel, ads: AdService) {
+    val activity = LocalActivity.current
     BackHandler { vm.goHome() }
+    @Suppress("UNUSED_VARIABLE") val dv = vm.dataVersion
+    var info by remember { mutableStateOf<String?>(null) }
+    info?.let { msg ->
+        AlertDialog(onDismissRequest = { info = null }, confirmButton = { TextButton(onClick = { info = null }) { Text("OK") } }, text = { Text(msg) })
+    }
     Column(Modifier.fillMaxSize().systemBarsPadding()) {
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(8.dp)) {
             TextButton(onClick = { vm.goHome() }) { Text("‹", fontSize = 26.sp, color = Night.Text) }
             Text("ARCHIVO DE CIELOS", fontFamily = Serif, letterSpacing = 3.sp, color = Night.Text)
         }
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 20.dp)) {
-            for (off in 0 until 30) {
+            for (off in 0 until vm.data.archiveDays) {
                 val k = vm.todayKey(off)
                 val (n, d, _) = vm.dailyParams(k)
                 val done = k in vm.data.dailySolved
@@ -606,6 +637,21 @@ fun ArchiveScreen(vm: GameViewModel, ads: AdService) {
                 }
                 HorizontalDivider(color = Night.Surface)
             }
+            if (vm.data.archiveDays < com.tuestudio.constelia.core.Rewards.ARCHIVE_MAX_DAYS) {
+                Spacer(Modifier.height(12.dp))
+                Card {
+                    Text("REVIVE MÁS CIELOS", fontFamily = Serif, letterSpacing = 3.sp, color = Night.Gold)
+                    Text("Tienes ${vm.data.archiveDays} días de cielos del día. Desbloquea 30 días más hacia atrás, para siempre (hasta un año).",
+                        color = Night.Mist, fontSize = 16.sp)
+                    Spacer(Modifier.height(8.dp))
+                    OutlinedButton(onClick = {
+                        showReward(vm, ads, activity, "archive", { info = it }) { vm.extendArchive(); info = "¡Listo! Ya puedes jugar ${vm.data.archiveDays} días de cielos pasados." }
+                    }, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+                        Text(if (vm.rewardsFree) "✦ +30 días de cielos" else "▶ +30 días de cielos (vídeo)", color = Night.Gold, maxLines = 1)
+                    }
+                }
+            }
+            Spacer(Modifier.height(20.dp))
         }
         AdBanner(enabled = AdPolicy.adsAllowed(vm.data.totalSolved) && ads.sdkReady)
     }
@@ -641,7 +687,7 @@ fun SettingsScreen(vm: GameViewModel, ads: AdService) {
             Text("ESTADÍSTICAS", fontFamily = Serif, letterSpacing = 3.sp, color = Night.Gold)
             val d = vm.data
             Text("Cielos resueltos: ${d.totalSolved}", color = Night.Text)
-            Text("Racha actual: ${d.streak} · Mejor racha: ${d.bestStreak}", color = Night.Text)
+            Text("Racha actual: ${vm.shownStreak} · Mejor racha: ${d.bestStreak}", color = Night.Text)
             for ((n, ms) in d.bestTimes.toSortedMap()) Text("Récord ${n}×${n}: ${vm.formatTime(ms)}", color = Night.Mist)
             TextButton(onClick = { vm.screen = Screen.RECORDS }) { Text("Ver mejores tiempos ›", color = Night.Gold) }
 
@@ -861,15 +907,52 @@ fun SpecialIntroScreen(vm: GameViewModel) {
 private fun AncestralCard(vm: GameViewModel, ads: AdService, onInfo: (String) -> Unit) {
     val activity = LocalActivity.current
     val unlocked = vm.data.unlockedCultures
+    var pick by remember { mutableStateOf<CultureTheme?>(null) }
+    pick?.let { c ->
+        val paid = !vm.rewardsFree
+        AlertDialog(
+            onDismissRequest = { pick = null },
+            icon = { CultureEmblem(c, Modifier.size(56.dp)) },
+            title = { Text(c.title, textAlign = TextAlign.Center) },
+            text = {
+                Column {
+                    Text("¿Qué quieres hacer?" + if (paid) " Cada opción es con un vídeo opcional." else " Por ahora, gratis.")
+                    Spacer(Modifier.height(10.dp))
+                    OutlinedButton(onClick = {
+                        pick = null
+                        if (!paid || activity == null) vm.replayCulture(c.id)
+                        else showReward(vm, ads, activity, "ancestral", onInfo) { vm.replayCulture(c.id) }
+                    }, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text((if (paid) "▶ " else "✦ ") + "Jugar un nivel especial", color = c.star) }
+                    Spacer(Modifier.height(6.dp))
+                    OutlinedButton(onClick = {
+                        pick = null
+                        showReward(vm, ads, activity, "style", onInfo) {
+                            vm.activateDayStyle(c.id)
+                            onInfo("¡Listo! Durante 24 horas tus cielos libres, del día y retos usan el marco y las estrellas del ${c.title}.")
+                        }
+                    }, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text((if (paid) "▶ " else "✦ ") + "Usar su estilo por 24 h", color = c.star) }
+                }
+            },
+            confirmButton = {},
+            dismissButton = { TextButton(onClick = { pick = null }) { Text("Cancelar", color = Night.Mist) } },
+        )
+    }
     Card {
         Text("CIELOS ANCESTRALES", fontFamily = Serif, letterSpacing = 3.sp, color = Night.Gold)
         Text("${unlocked.size} de ${Cultures.all.size} culturas desbloqueadas", color = Night.Text)
         Text(
             "Cada ${AncestralSky.EVERY}.º cielo libre es un nivel especial bajo el cielo de una cultura antigua. " +
-                "Resuélvelo para desbloquearla. Toca una cultura desbloqueada para volver a jugarla" +
-                if (AdPolicy.adsAllowed(vm.data.totalSolved)) " viendo un vídeo opcional." else " (por ahora, gratis).",
+                "Resuélvelo para desbloquearla. Toca una cultura desbloqueada para volver a jugarla o usar su estilo de tablero por 24 horas" +
+                if (AdPolicy.adsAllowed(vm.data.totalSolved)) ", con un vídeo opcional." else " (por ahora, gratis).",
             color = Night.Mist, fontSize = 16.sp,
         )
+        vm.dayStyle?.let { st ->
+            val left = ((vm.data.dayStyleUntil - System.currentTimeMillis()) / 3_600_000L + 1).coerceAtLeast(1)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("🎨 Estilo activo: ${st.title} (quedan $left h)", color = st.star, fontSize = 15.sp, modifier = Modifier.weight(1f))
+                TextButton(onClick = { vm.clearDayStyle() }) { Text("Quitar", color = Night.Mist) }
+            }
+        }
         Spacer(Modifier.height(6.dp))
         for (row in Cultures.all.chunked(3)) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -880,16 +963,7 @@ private fun AncestralCard(vm: GameViewModel, ads: AdService, onInfo: (String) ->
                             .background(if (open) c.bg else Night.Surface.copy(alpha = 0.6f))
                             .clickable {
                                 if (!open) { onInfo("El ${c.title} aparecerá como nivel especial en tus cielos libres. ¡Sigue jugando!"); return@clickable }
-                                if (!AdPolicy.adsAllowed(vm.data.totalSolved) || activity == null) { vm.replayCulture(c.id); return@clickable }
-                                ads.showRewarded(activity) { r ->
-                                    when (r) {
-                                        AdService.RewardResult.EARNED -> vm.replayCulture(c.id)
-                                        AdService.RewardResult.CLOSED_EARLY -> onInfo("El vídeo se cerró antes del final. Puedes intentarlo de nuevo.")
-                                        AdService.RewardResult.UNAVAILABLE ->
-                                            if (vm.tryFallbackReward("ancestral")) vm.replayCulture(c.id)
-                                            else onInfo("Ahora no hay vídeo disponible. Inténtalo más tarde.")
-                                    }
-                                }
+                                pick = c
                             }
                             .padding(vertical = 10.dp, horizontal = 4.dp),
                         horizontalAlignment = Alignment.CenterHorizontally,
@@ -900,7 +974,7 @@ private fun AncestralCard(vm: GameViewModel, ads: AdService, onInfo: (String) ->
                         Spacer(Modifier.height(4.dp))
                         Text(c.title.removePrefix("Cielo "), color = if (open) Night.Text else Night.Mist, fontSize = 15.sp,
                             maxLines = 1, textAlign = TextAlign.Center)
-                        Text(if (open) "▶ Jugar" else "🔒", color = if (open) c.star else Night.Mist, fontSize = 14.sp)
+                        Text(if (open) "▶ Elegir" else "🔒", color = if (open) c.star else Night.Mist, fontSize = 14.sp)
                     }
                 }
             }
@@ -945,4 +1019,70 @@ private fun RescueCard(vm: GameViewModel, ads: AdService, activity: android.app.
             TextButton(onClick = { vm.declineRescue() }, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text("No, gracias", color = Night.Mist, fontSize = 16.sp, maxLines = 1) }
         }
     }
+}
+
+/**
+ * Vídeo opcional con recompensa (contrato de anuncios): antes del 6.º cielo es
+ * gratis; si el vídeo no está disponible, la recompensa va por nuestra cuenta
+ * una vez al día por tipo; si se cierra antes, no se pierde nada.
+ */
+fun showReward(vm: GameViewModel, ads: AdService, activity: android.app.Activity?, type: String, onInfo: (String) -> Unit, grant: () -> Unit) {
+    if (vm.rewardsFree || activity == null) { grant(); return }
+    ads.showRewarded(activity) { r ->
+        when (r) {
+            AdService.RewardResult.EARNED -> grant()
+            AdService.RewardResult.CLOSED_EARLY -> onInfo("El vídeo se cerró antes del final. Puedes intentarlo de nuevo.")
+            AdService.RewardResult.UNAVAILABLE ->
+                if (vm.tryFallbackReward(type)) grant()
+                else onInfo("Ahora no hay vídeo disponible. Inténtalo más tarde.")
+        }
+    }
+}
+
+/** Enlace a la ficha ampliada de una constelación (se desbloquea una vez, para siempre). */
+@Composable
+fun FactSheetLink(vm: GameViewModel, ads: AdService, cons: Constellation) {
+    val activity = LocalActivity.current
+    @Suppress("UNUSED_VARIABLE") val dv = vm.dataVersion
+    val facts = SkyFacts.of(cons.key) ?: return
+    var open by remember { mutableStateOf(false) }
+    var info by remember { mutableStateOf<String?>(null) }
+    val unlocked = cons.key in vm.data.unlockedCards
+    TextButton(onClick = {
+        if (unlocked) open = true
+        else showReward(vm, ads, activity, "card", { info = it }) { vm.unlockCard(cons.key); open = true }
+    }, modifier = Modifier.heightIn(min = 48.dp)) {
+        Text(
+            when { unlocked -> "📜 Ver ficha completa ›"; vm.rewardsFree -> "📜 Desbloquear ficha completa ›"; else -> "▶ Ficha completa (vídeo) ›" },
+            color = Night.Gold, fontSize = 17.sp, fontWeight = FontWeight.SemiBold,
+        )
+    }
+    info?.let { msg -> AlertDialog(onDismissRequest = { info = null }, confirmButton = { TextButton(onClick = { info = null }) { Text("OK") } }, text = { Text(msg) }) }
+    if (open) FactSheetDialog(cons, facts) { open = false }
+}
+
+@Composable
+fun FactSheetDialog(cons: Constellation, facts: ConstellationFacts, onClose: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onClose,
+        containerColor = Night.Surface,
+        title = { Text(cons.name, fontFamily = Cinzel, color = Night.Gold) },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState())) {
+                Text(cons.popular, color = Night.Mist, fontSize = 15.sp)
+                Spacer(Modifier.height(10.dp))
+                Text("HISTORIA Y MITO", color = Night.Gold, fontSize = 14.sp, letterSpacing = 2.sp)
+                Text(facts.story, color = Night.Text, fontSize = 16.sp, lineHeight = 23.sp)
+                Spacer(Modifier.height(10.dp))
+                Text("ESTRELLAS PRINCIPALES", color = Night.Gold, fontSize = 14.sp, letterSpacing = 2.sp)
+                facts.stars.forEach { Text("✦ $it", color = Night.Text, fontSize = 16.sp) }
+                Text("Su figura une ${facts.figureStars} estrellas. A menor magnitud, más brillante.", color = Night.Mist, fontSize = 14.sp)
+                Spacer(Modifier.height(10.dp))
+                Text("CUÁNDO Y DÓNDE VERLA", color = Night.Gold, fontSize = 14.sp, letterSpacing = 2.sp)
+                Text(facts.whenToSee, color = Night.Text, fontSize = 16.sp)
+                Text(facts.where, color = Night.Text, fontSize = 16.sp)
+            }
+        },
+        confirmButton = { TextButton(onClick = onClose) { Text("Cerrar", color = Night.Gold) } },
+    )
 }
