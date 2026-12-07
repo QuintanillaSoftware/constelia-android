@@ -1,4 +1,18 @@
-# Constelia: Puzle de Estrellas · v0.7.0
+# Constelia: Puzle de Estrellas · v0.7.1
+
+**Novedades de la v0.7.1 (banda sonora épica y video más ágil):**
+- **Banda sonora épica propia** para el video (~30 s): tambores de guerra tipo taiko, metales graves, cuerdas en ostinato, coro "ah/oh", olas del mar al inicio, campanas de estrellas y un gran crescendo que termina en un acorde triunfal (de Re menor a Re mayor). Tema: los navegantes y guerreros que se guiaban por las estrellas en el mar.
+  - Es síntesis propia hecha con código (`tools/soundtrack.py`), sin muestras de terceros: **libre de derechos, no requiere créditos**. Archivos: `res/raw/promo_theme.ogg` (430 KB) y `res/raw/opening_sting.ogg` (50 KB).
+  - La música va sincronizada con las escenas (120 pulsos por minuto): cada estrella del tablero cae en un tiempo musical, el golpe de platillo llega cuando se forma la constelación, cada cultura entra con un tambor, y el redoble del reloj desemboca en el final triunfal.
+- **Opening con sintonía épica:** las campanitas se cambiaron por viento que sube, campanas, y en el destello un golpe de tambor con metales y coro. Las estrellas ahora giran en espiral al juntarse y el destello lanza rayos.
+- **Video más ágil (de ~44 s a ~30 s) y en movimiento continuo:**
+  - Fondo de estrellas que viaja todo el tiempo y se convierte en "salto a la velocidad de la luz" durante el crescendo.
+  - Transiciones cruzadas con acercamiento entre escenas (sin cortes ni pausas) y un zoom lento dentro de cada escena.
+  - Nueva escena del cielo: Orión se traza sobre un barco que navega entre olas.
+  - El tablero cae en cascada, las estrellas aparecen al ritmo y vuelan en curva hasta la constelación, que gira despacio con una onda de luz.
+  - Las 6 culturas pasan a un ritmo de 1 segundo cada una; el reloj late y se acelera; el final es un estallido de luz con anillo de estrellas.
+  - Los textos entran deslizándose. Si la app pasa a segundo plano, el video y la música se pausan juntos.
+  - La música respeta el ajuste de **Sonido** (si está apagado, el video es silencioso).
 
 **Novedades de la v0.7.0 (opening de marca y video de introducción):**
 - **Opening de marca (2,6 s) cada vez que se abre la app:** estrellas dispersas se juntan en el centro y forman la estrella de Constelia, hay un destello y el nombre CONSTELIA se enciende letra por letra, con un arpegio de campanas que sube. Se salta con un toque. No aparece al girar la pantalla.

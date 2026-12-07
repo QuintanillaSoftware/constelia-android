@@ -82,6 +82,13 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
 
     private var verifyArmed = false
     private var running = false
+
+    /** La app está a la vista (false en segundo plano): pausa el video y su música. */
+    var foreground by mutableStateOf(true)
+        private set
+
+    /** El opening de marca ya se mostró en este arranque. */
+    var openingDone by mutableStateOf(false)
     private var tickJob: Job? = null
 
     init {
@@ -435,6 +442,7 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
 
     fun onResume() {
         running = true
+        foreground = true
         startTicker()
         // Si volvemos a la constelación, vuelve su música de fondo.
         if (screen == Screen.SHARED || (screen == Screen.REVEAL && revealReady)) SoundPlayer.startAmbient()
@@ -442,6 +450,7 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
 
     fun onPause() {
         running = false
+        foreground = false
         SoundPlayer.stopAll()
         // Guardado inmediato al salir de la app (llamada, mensaje, etc.).
         store.saveNow(data)

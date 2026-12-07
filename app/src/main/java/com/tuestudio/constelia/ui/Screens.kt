@@ -120,11 +120,10 @@ fun AppRoot(vm: GameViewModel, ads: AdService) {
             Screen.SHARED -> SharedSkyScreen(vm)
             Screen.RECORDS -> RecordsScreen(vm)
             Screen.SPECIAL -> SpecialIntroScreen(vm)
-            Screen.PROMO -> PromoScreen(vm)
+            Screen.PROMO -> PromoScreen(vm, active = vm.openingDone)
         }
         // Opening de marca cada vez que se abre la app (no al girar la pantalla).
-        var opening by rememberSaveable { mutableStateOf(true) }
-        if (opening) OpeningSplash { opening = false }
+        if (!vm.openingDone) OpeningSplash(active = vm.foreground) { vm.openingDone = true }
         if (vm.loading) {
             Box(Modifier.fillMaxSize().background(Color(0xAA0B1026)), contentAlignment = Alignment.Center) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
