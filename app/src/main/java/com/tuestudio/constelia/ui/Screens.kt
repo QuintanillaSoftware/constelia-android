@@ -359,7 +359,6 @@ fun GameScreen(vm: GameViewModel, ads: AdService) {
                     )
                     Row {
                         if (hint.level < 3) TextButton(onClick = { vm.requestHint() }) { Text("Más detalle", color = Night.Gold) }
-                        else if (vm.rescueActive) TextButton(onClick = { vm.dismissHint(); vm.requestHint() }) { Text("Siguiente paso", color = Night.Gold) }
                         TextButton(onClick = { vm.dismissHint() }) { Text("Cerrar", color = Night.Mist) }
                     }
                 }
@@ -925,26 +924,25 @@ private fun RescueCard(vm: GameViewModel, ads: AdService, activity: android.app.
                 else "Mira un vídeo opcional y te mostramos paso a paso cómo resolverla.",
                 color = Night.Text, fontSize = 16.sp,
             )
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                TextButton(onClick = {
-                    if (vm.rescueIsFree || activity == null) { vm.acceptRescue(); return@TextButton }
-                    ads.showRewarded(activity) { r ->
-                        when (r) {
-                            AdService.RewardResult.EARNED -> vm.acceptRescue()
-                            AdService.RewardResult.CLOSED_EARLY -> vm.message = "El vídeo se cerró antes del final."
-                            AdService.RewardResult.UNAVAILABLE ->
-                                if (vm.tryFallbackReward("rescue")) {
-                                    vm.acceptRescue(); vm.message = "El anuncio falló; la ayuda va por nuestra cuenta."
-                                } else vm.message = "Ahora no hay vídeo disponible. Prueba Verificar, que es gratis."
-                        }
+            Spacer(Modifier.height(8.dp))
+            Button(onClick = {
+                if (vm.rescueIsFree || activity == null) { vm.acceptRescue(); return@Button }
+                ads.showRewarded(activity) { r ->
+                    when (r) {
+                        AdService.RewardResult.EARNED -> vm.acceptRescue()
+                        AdService.RewardResult.CLOSED_EARLY -> vm.message = "El vídeo se cerró antes del final."
+                        AdService.RewardResult.UNAVAILABLE ->
+                            if (vm.tryFallbackReward("rescue")) {
+                                vm.acceptRescue(); vm.message = "El anuncio falló; la ayuda va por nuestra cuenta."
+                            } else vm.message = "Ahora no hay vídeo disponible. Prueba Verificar, que es gratis."
                     }
-                    vm.declineRescue()
-                }, modifier = Modifier.heightIn(min = 48.dp)) {
-                    Text(if (vm.rescueIsFree) "✦ Muéstrame cómo" else "▶ Ver cómo (vídeo)", color = Night.Gold, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
                 }
-                Spacer(Modifier.weight(1f))
-                TextButton(onClick = { vm.declineRescue() }, modifier = Modifier.heightIn(min = 48.dp)) { Text("No, gracias", color = Night.Mist, fontSize = 16.sp) }
+                vm.declineRescue()
+            }, modifier = Modifier.fillMaxWidth().heightIn(min = 50.dp),
+                colors = ButtonDefaults.buttonColors(containerColor = Night.Gold, contentColor = Night.BgBottom)) {
+                Text(if (vm.rescueIsFree) "✦ Muéstrame cómo" else "▶ Ver cómo (vídeo)", fontSize = 17.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
             }
+            TextButton(onClick = { vm.declineRescue() }, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text("No, gracias", color = Night.Mist, fontSize = 16.sp, maxLines = 1) }
         }
     }
 }

@@ -11,7 +11,7 @@
     | 7×7 | 1:00 | 1:30 | 2:00 | 2:30 |
     | 8×8 | 1:10 | 1:45 | 2:20 | 2:55 |
     | 10×10 | 1:30 | 2:15 | 3:00 | 3:45 |
-  - Qué recibes: la pista completa al instante (zona, técnica, celda y explicación). Si alguna estrella está mal puesta, primero te dice cuál y por qué (casi siempre es la razón de que la última "no quepa"). Después queda activo el **modo rescate**: el botón **Siguiente paso** y el botón **Pista** dan pistas completas gratis hasta terminar ese cielo.
+  - Qué recibes: se resalta la fila y la columna que faltan, se marca la celda exacta y se explica por qué la última estrella va ahí. Si alguna estrella está mal puesta, primero te dice cuál (casi siempre es la razón de que la última "no quepa"). Después queda activo el **modo rescate**: el botón **Pista** da pistas completas gratis hasta terminar ese cielo.
   - Respeta el contrato de anuncios: se ofrece **una sola vez por cielo**, nunca interrumpe, es voluntario, en los primeros 5 cielos es **gratis** (sin vídeo) y si el vídeo falla la ayuda va por nuestra cuenta (una vez al día). Cuenta como pista en tu resultado.
 
 **Novedades de la v0.7.1 (banda sonora épica y video más ágil):**

@@ -64,7 +64,7 @@ adb shell am start -W -a android.intent.action.VIEW -d "constelia://cielo?rescat
 sleep 3; shot 15-rescate-aviso
 tap_text "✦ Muéstrame cómo" || tap_text "▶ Ver cómo (vídeo)" || true
 sleep 3; shot 15-rescate-pista
-tap_text "Siguiente paso" || true
+tap_text "Pista" || true
 shot 15-rescate-siguiente
 adb shell input keyevent 4; sleep 1
 adb shell input keyevent 4; sleep 2

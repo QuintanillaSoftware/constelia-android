@@ -302,3 +302,27 @@ class RescueTest {
         assertFalse(Rescue.shouldOffer(6, Difficulty.MEDIO, 6, t, false, true))        // resuelto
     }
 }
+
+class LastStarHintTest {
+    @Test fun dicePorDondeVaLaUltima() {
+        for (seed in 1..20) {
+            val p = Generator.generate(6, Difficulty.MEDIO, seed)
+            val s = GameSession(p)
+            val skip = seed % p.n
+            for (r in 0 until p.n) if (r != skip) s.cells[r * p.n + p.solution[r]] = Cell.STAR
+            val h = HintEngine.lastStarHint(s)!!
+            assertEquals(skip * p.n + p.solution[skip], h.cell)
+            assertFalse(h.isError)
+        }
+    }
+
+    @Test fun primeroSenalaLaEstrellaEquivocada() {
+        val p = Generator.generate(6, Difficulty.MEDIO, 9)
+        val s = GameSession(p)
+        for (r in 0 until p.n - 2) s.cells[r * p.n + p.solution[r]] = Cell.STAR
+        val r = p.n - 2
+        val wrong = (0 until p.n).first { it != p.solution[r] }
+        s.cells[r * p.n + wrong] = Cell.STAR
+        assertTrue(HintEngine.lastStarHint(s)!!.isError)
+    }
+}

@@ -39,6 +39,29 @@ object HintEngine {
         val isError: Boolean,
     )
 
+    /**
+     * Pista del rescate de la última estrella: si hay una marca equivocada la
+     * señala primero (suele ser la razón de que la última "no quepa"); si las
+     * demás estrellas están bien, dice exactamente dónde va la última y por qué.
+     */
+    fun lastStarHint(session: GameSession): Hint? {
+        val p = session.puzzle
+        val n = p.n
+        val stars = (0 until n * n).filter { session.cells[it] == Cell.STAR }
+        if (stars.size != n - 1 || !Verifier.check(session).ok) return hint(session)
+        val r = (0 until n).firstOrNull { row -> stars.none { it / n == row } } ?: return hint(session)
+        val c = (0 until n).firstOrNull { col -> stars.none { it % n == col } } ?: return hint(session)
+        val cell = r * n + c
+        if (!p.isSolutionCell(cell)) return hint(session)
+        val focus = (0 until n * n).filter { it / n == r || it % n == c }
+        return Hint(
+            focus, cell, "La última estrella",
+            "Solo la fila ${r + 1} y la columna ${c + 1} siguen sin estrella, así que la última tiene que ir donde se cruzan: " +
+                "fila ${r + 1}, columna ${c + 1}. Además es la única zona de color que falta y no toca a ninguna otra estrella. ¡Ponla y enciende el cielo!",
+            isError = false,
+        )
+    }
+
     fun hint(session: GameSession): Hint? {
         val p = session.puzzle
         val n = p.n

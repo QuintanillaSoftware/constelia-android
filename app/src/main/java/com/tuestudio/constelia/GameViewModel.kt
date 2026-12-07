@@ -590,7 +590,7 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
     fun giveNewHint(level: Int = 1) {
         val s = session ?: return
         offerRewardedHint = false
-        val h = HintEngine.hint(s) ?: return
+        val h = (if (rescueActive) HintEngine.lastStarHint(s) else HintEngine.hint(s)) ?: return
         s.hintsUsed++
         hintState = HintState(h, level)
         boardVersion++
