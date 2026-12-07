@@ -1,4 +1,18 @@
-# Constelia: Puzle de Estrellas · v0.7.1
+# Constelia: Puzle de Estrellas · v0.7.2
+
+**Novedades de la v0.7.2 (rescate de la última estrella):**
+- **Rescate de la última estrella.** Si solo te falta una estrella y llevas un buen rato sin avanzar, aparece un aviso discreto dentro del panel (no es una ventana que tape el juego): *"¿Se te resiste la última estrella?"*. Con **▶ Ver cómo (vídeo)** ves un vídeo opcional y te mostramos paso a paso cómo resolverla; con **No, gracias** desaparece.
+  - **Cuánto es "un buen rato"** (tiempo de juego desde que te quedaste con una sola estrella por poner; crece con el tamaño y la dificultad): base de 40 s en 5×5 y 10 s más por cada fila extra, multiplicada por 1 (Fácil), 1,5 (Medio), 2 (Difícil) o 2,5 (Experto).
+
+    | Tablero | Fácil | Medio | Difícil | Experto |
+    |---|---|---|---|---|
+    | 5×5 | 0:40 | 1:00 | 1:20 | 1:40 |
+    | 6×6 | 0:50 | 1:15 | 1:40 | 2:05 |
+    | 7×7 | 1:00 | 1:30 | 2:00 | 2:30 |
+    | 8×8 | 1:10 | 1:45 | 2:20 | 2:55 |
+    | 10×10 | 1:30 | 2:15 | 3:00 | 3:45 |
+  - Qué recibes: la pista completa al instante (zona, técnica, celda y explicación). Si alguna estrella está mal puesta, primero te dice cuál y por qué (casi siempre es la razón de que la última "no quepa"). Después queda activo el **modo rescate**: el botón **Siguiente paso** y el botón **Pista** dan pistas completas gratis hasta terminar ese cielo.
+  - Respeta el contrato de anuncios: se ofrece **una sola vez por cielo**, nunca interrumpe, es voluntario, en los primeros 5 cielos es **gratis** (sin vídeo) y si el vídeo falla la ayuda va por nuestra cuenta (una vez al día). Cuenta como pista en tu resultado.
 
 **Novedades de la v0.7.1 (banda sonora épica y video más ágil):**
 - **Banda sonora épica propia** para el video (~30 s): tambores de guerra tipo taiko, metales graves, cuerdas en ostinato, coro "ah/oh", olas del mar al inicio, campanas de estrellas y un gran crescendo que termina en un acorde triunfal (de Re menor a Re mayor). Tema: los navegantes y guerreros que se guiaban por las estrellas en el mar.

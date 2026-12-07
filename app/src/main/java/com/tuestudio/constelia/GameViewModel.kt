@@ -70,6 +70,19 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
         private set
     /** Se activa cuando el jugador pide una pista que necesita vídeo opcional. */
     var offerRewardedHint by mutableStateOf(false)
+
+    /** Rescate de la última estrella (core/Rescue.kt): aviso discreto, una vez por cielo. */
+    var offerRescue by mutableStateOf(false)
+        private set
+    /** Tras aceptar el rescate, las pistas de este cielo son gratis y completas. */
+    var rescueActive by mutableStateOf(false)
+        private set
+    private var rescueOffered = false
+    private var stuckStars = -1
+    private var stuckSinceMs = 0L
+
+    /** Antes del 6.º cielo no hay anuncios: el rescate es gratis. */
+    val rescueIsFree get() = !AdPolicy.adsAllowed(data.totalSolved)
     /** Número que cambia cada vez que se resuelve un cielo (la UI reacciona). */
     var solvedEvent by mutableIntStateOf(0)
         private set
@@ -378,6 +391,15 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
     /** Solo para pruebas (versión debug): muestra el aviso de nivel especial de una cultura. */
     fun debugOpenSpecial(id: String) = prepareSpecial(id, 6, Difficulty.FACIL, replay = false)
 
+    /** Solo pruebas: cielo 5×5 con una estrella por poner y el rescate ofrecido (para las capturas). */
+    fun debugRescue() {
+        val p = Generator.generate(5, Difficulty.FACIL, 4242)
+        val s = GameSession(p)
+        for (r in 0 until p.n - 1) s.cells[r * p.n + p.solution[r]] = com.tuestudio.constelia.core.Cell.STAR
+        startSession("challenge", s)
+        rescueOffered = true; offerRescue = true
+    }
+
     /** Constelación que revela un cielo (oficial o de su cultura). */
     fun constellationFor(s: GameSession): com.tuestudio.constelia.ui.Constellation =
         com.tuestudio.constelia.ui.Constellations.forPuzzle(s.puzzle.code, s.n, currentCulture?.id)
@@ -425,6 +447,7 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
         sessionKey = key
         selectedCell = -1
         clearTransient()
+        offerRescue = false; rescueActive = false; rescueOffered = false; stuckStars = -1
         boardVersion++
         screen = if (s.solved) Screen.REVEAL else Screen.GAME
         revealReady = true
@@ -470,6 +493,7 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
                     s.elapsedMs += dt
                     sinceSave += dt
                     if (sinceSave >= 10_000) { persist(); sinceSave = 0 }
+                    checkRescue(s)
                 }
                 last = now
             }
@@ -558,19 +582,43 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
             boardVersion++
             return
         }
+        if (rescueActive) { giveNewHint(level = 3); return }
         val freeHint = s.hintsUsed == 0 || !AdPolicy.adsAllowed(data.totalSolved)
         if (freeHint) giveNewHint() else offerRewardedHint = true
     }
 
-    fun giveNewHint() {
+    fun giveNewHint(level: Int = 1) {
         val s = session ?: return
         offerRewardedHint = false
         val h = HintEngine.hint(s) ?: return
         s.hintsUsed++
-        hintState = HintState(h, 1)
+        hintState = HintState(h, level)
         boardVersion++
         persist()
     }
+
+    // ---------------- Rescate de la última estrella ----------------
+
+    private fun checkRescue(s: GameSession) {
+        val stars = s.cells.count { it == com.tuestudio.constelia.core.Cell.STAR }
+        if (stars != stuckStars) { stuckStars = stars; stuckSinceMs = s.elapsedMs }
+        if (offerRescue && stars != s.n - 1) offerRescue = false
+        if (hintState != null || rescueActive || offerRewardedHint) return
+        if (com.tuestudio.constelia.core.Rescue.shouldOffer(s.n, s.puzzle.difficulty, stars, s.elapsedMs - stuckSinceMs, rescueOffered, s.solved)) {
+            rescueOffered = true
+            offerRescue = true
+        }
+    }
+
+    /** El jugador aceptó (y vio el vídeo, o era gratis): pista completa y modo rescate. */
+    fun acceptRescue() {
+        offerRescue = false
+        rescueActive = true
+        message = null
+        giveNewHint(level = 3)
+    }
+
+    fun declineRescue() { offerRescue = false }
 
     fun dismissHint() { hintState = null; boardVersion++ }
 

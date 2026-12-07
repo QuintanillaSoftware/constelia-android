@@ -24,7 +24,7 @@ android {
         // En GitHub cada compilación sube el número de versión solo, para que
         // el APK nuevo se instale ENCIMA del anterior sin desinstalar.
         versionCode = System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull()?.plus(100) ?: 2
-        versionName = "0.7.1"   // súbelo en cada entrega
+        versionName = "0.7.2"   // súbelo en cada entrega
     }
 
     // Llave de DEPURACIÓN fija (app/debug.keystore). Así todos los APK de prueba,

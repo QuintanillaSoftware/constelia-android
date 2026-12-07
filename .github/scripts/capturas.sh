@@ -59,6 +59,14 @@ for c in azteca egipcia arabe hindu polinesia nordica; do
   adb shell input tap $((W*30/100)) $((H*28/100)); adb shell input tap $((W*62/100)) $((H*44/100))
   shot "11-tablero-$c"
 done
+# Rescate de la última estrella (enlace de prueba: 5×5 con una estrella por poner).
+adb shell am start -W -a android.intent.action.VIEW -d "constelia://cielo?rescate=1" >/dev/null
+sleep 3; shot 15-rescate-aviso
+tap_text "✦ Muéstrame cómo" || tap_text "▶ Ver cómo (vídeo)" || true
+sleep 3; shot 15-rescate-pista
+tap_text "Siguiente paso" || true
+shot 15-rescate-siguiente
+adb shell input keyevent 4; sleep 1
 adb shell input keyevent 4; sleep 2
 for k in 1 2; do adb shell input swipe $((W/2)) $((H*80/100)) $((W/2)) $((H*30/100)) 250; sleep 0.5; done
 shot 12-inicio-culturas

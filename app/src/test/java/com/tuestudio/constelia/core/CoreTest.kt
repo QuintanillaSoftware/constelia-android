@@ -280,3 +280,25 @@ class SkyCatalogTest {
         }
     }
 }
+
+class RescueTest {
+    @Test fun umbralCreceConTamanoYDificultad() {
+        assertEquals(40_000L, Rescue.stuckThresholdMs(5, Difficulty.FACIL))
+        assertEquals(225_000L, Rescue.stuckThresholdMs(10, Difficulty.EXPERTO))
+        for (d in Difficulty.values()) for (n in 5..9)
+            assertTrue(Rescue.stuckThresholdMs(n + 1, d) > Rescue.stuckThresholdMs(n, d))
+        for (n in 5..10) {
+            val ds = Difficulty.values()
+            for (k in 1 until ds.size) assertTrue(Rescue.stuckThresholdMs(n, ds[k]) > Rescue.stuckThresholdMs(n, ds[k - 1]))
+        }
+    }
+
+    @Test fun soloConLaUltimaEstrellaYUnaVezPorCielo() {
+        val t = Rescue.stuckThresholdMs(6, Difficulty.MEDIO)
+        assertTrue(Rescue.shouldOffer(6, Difficulty.MEDIO, 5, t, alreadyOffered = false, solved = false))
+        assertFalse(Rescue.shouldOffer(6, Difficulty.MEDIO, 5, t - 1, false, false))   // aún no es "mucho"
+        assertFalse(Rescue.shouldOffer(6, Difficulty.MEDIO, 4, t * 5, false, false))   // faltan dos
+        assertFalse(Rescue.shouldOffer(6, Difficulty.MEDIO, 5, t, true, false))        // ya se ofreció
+        assertFalse(Rescue.shouldOffer(6, Difficulty.MEDIO, 6, t, false, true))        // resuelto
+    }
+}

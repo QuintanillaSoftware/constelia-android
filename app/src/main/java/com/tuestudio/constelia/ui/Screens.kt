@@ -8,6 +8,7 @@ import androidx.activity.compose.LocalActivity
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -347,6 +348,7 @@ fun GameScreen(vm: GameViewModel, ads: AdService) {
         if (hint != null) {
             Surface(color = Night.Surface, shape = RoundedCornerShape(12.dp), modifier = Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(12.dp)) {
+                    if (vm.rescueActive) Text("✦ Rescate de la última estrella", color = Night.Gold, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
                     Text(
                         when (hint.level) {
                             1 -> if (hint.hint.isError) "Revisa la zona resaltada." else "Mira la zona resaltada."
@@ -357,10 +359,13 @@ fun GameScreen(vm: GameViewModel, ads: AdService) {
                     )
                     Row {
                         if (hint.level < 3) TextButton(onClick = { vm.requestHint() }) { Text("Más detalle", color = Night.Gold) }
+                        else if (vm.rescueActive) TextButton(onClick = { vm.dismissHint(); vm.requestHint() }) { Text("Siguiente paso", color = Night.Gold) }
                         TextButton(onClick = { vm.dismissHint() }) { Text("Cerrar", color = Night.Mist) }
                     }
                 }
             }
+        } else if (vm.offerRescue) {
+            RescueCard(vm, ads, activity)
         } else {
             val placed = s.cells.count { it == com.tuestudio.constelia.core.Cell.STAR }
             val clash = s.conflicts().isNotEmpty()
@@ -901,6 +906,45 @@ private fun AncestralCard(vm: GameViewModel, ads: AdService, onInfo: (String) ->
                 }
             }
             Spacer(Modifier.height(8.dp))
+        }
+    }
+}
+
+/**
+ * Aviso discreto (no es una ventana emergente) cuando el jugador lleva rato
+ * atascado con la última estrella. Se ofrece una sola vez por cielo; el vídeo
+ * es opcional y, si falla, la ayuda va por nuestra cuenta.
+ */
+@Composable
+private fun RescueCard(vm: GameViewModel, ads: AdService, activity: android.app.Activity?) {
+    Surface(color = Night.Surface, shape = RoundedCornerShape(12.dp), border = BorderStroke(1.dp, Night.Gold.copy(alpha = 0.6f)), modifier = Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(12.dp)) {
+            Text("¿Se te resiste la última estrella?", color = Night.Gold, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
+            Text(
+                if (vm.rescueIsFree) "Te mostramos paso a paso cómo resolverla, gratis."
+                else "Mira un vídeo opcional y te mostramos paso a paso cómo resolverla.",
+                color = Night.Text, fontSize = 16.sp,
+            )
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                TextButton(onClick = {
+                    if (vm.rescueIsFree || activity == null) { vm.acceptRescue(); return@TextButton }
+                    ads.showRewarded(activity) { r ->
+                        when (r) {
+                            AdService.RewardResult.EARNED -> vm.acceptRescue()
+                            AdService.RewardResult.CLOSED_EARLY -> vm.message = "El vídeo se cerró antes del final."
+                            AdService.RewardResult.UNAVAILABLE ->
+                                if (vm.tryFallbackReward("rescue")) {
+                                    vm.acceptRescue(); vm.message = "El anuncio falló; la ayuda va por nuestra cuenta."
+                                } else vm.message = "Ahora no hay vídeo disponible. Prueba Verificar, que es gratis."
+                        }
+                    }
+                    vm.declineRescue()
+                }, modifier = Modifier.heightIn(min = 48.dp)) {
+                    Text(if (vm.rescueIsFree) "✦ Muéstrame cómo" else "▶ Ver cómo (vídeo)", color = Night.Gold, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
+                }
+                Spacer(Modifier.weight(1f))
+                TextButton(onClick = { vm.declineRescue() }, modifier = Modifier.heightIn(min = 48.dp)) { Text("No, gracias", color = Night.Mist, fontSize = 16.sp) }
+            }
         }
     }
 }
