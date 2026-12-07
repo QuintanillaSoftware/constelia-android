@@ -34,7 +34,7 @@ import kotlinx.coroutines.withContext
 import java.util.Calendar
 import kotlin.random.Random
 
-enum class Screen { HOME, GAME, REVEAL, ARCHIVE, SETTINGS, TUTORIAL, HOWTO, PROFILE, SHARED, RECORDS, SPECIAL }
+enum class Screen { HOME, GAME, REVEAL, ARCHIVE, SETTINGS, TUTORIAL, HOWTO, PROFILE, SHARED, RECORDS, SPECIAL, PROMO }
 
 /** Estado de la pista gradual que se está mostrando. */
 class HintState(val hint: HintEngine.Hint, val level: Int)
@@ -110,9 +110,29 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
     // inicializa en orden de arriba abajo; si se llama antes, la app se cierra
     // al abrirse por primera vez (error de la v0.2.0).
     init {
-        // Primera vez: nombre de jugador y luego el tutorial obligatorio.
-        if (data.playerName.isBlank()) screen = Screen.PROFILE
+        // Primera vez: video de introducción, nombre de jugador y luego el tutorial obligatorio.
+        if (!data.promoSeen) screen = Screen.PROMO
+        else if (data.playerName.isBlank()) screen = Screen.PROFILE
         else if (!data.tutorialDone) startTutorial()
+    }
+
+    // ---------------- Video de introducción ----------------
+
+    private var promoFromHowTo = false
+
+    /** Desde "¿Cómo se juega?": volver a ver el video. */
+    fun openPromo() { promoFromHowTo = true; screen = Screen.PROMO }
+
+    /** Fin del video (o "Saltar"): sigue el camino normal. */
+    fun finishPromo() {
+        SoundPlayer.stopAmbient()
+        if (!data.promoSeen) { data.promoSeen = true; persist() }
+        screen = when {
+            promoFromHowTo -> { promoFromHowTo = false; Screen.HOWTO }
+            data.playerName.isBlank() -> Screen.PROFILE
+            !data.tutorialDone -> { startTutorial(); Screen.TUTORIAL }
+            else -> Screen.HOME
+        }
     }
 
     // ---------------- Perfil ----------------

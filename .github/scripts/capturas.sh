@@ -20,6 +20,9 @@ tap_text() {
   echo "no encontré: $1"
   return 1
 }
+rawshot() { adb exec-out screencap -p > "capturas/$1.png"; echo "captura $1"; }
+shot 00-video-primera-vez
+tap_text "Saltar ›" || true
 shot 01-perfil
 tap_text "Nombre de jugador" || true
 adb shell input text "Aldo"
@@ -59,4 +62,19 @@ done
 adb shell input keyevent 4; sleep 2
 for k in 1 2; do adb shell input swipe $((W/2)) $((H*80/100)) $((W/2)) $((H*30/100)) 250; sleep 0.5; done
 shot 12-inicio-culturas
+# Video de introducción desde "Cómo se juega"
+for k in 1 2 3 4 5 6; do adb shell input swipe $((W/2)) $((H*25/100)) $((W/2)) $((H*80/100)) 250; sleep 0.4; done
+tap_text "Cómo se juega" || true
+sleep 2
+tap_text "▶ Ver el video" || true
+for s in 2 6 13 19 26 35 40; do
+  sleep $(( s - ${last:-0} )); last=$s
+  rawshot "13-video-${s}s"
+done
+# Opening de marca al abrir la app
+adb shell am force-stop com.tuestudio.constelia
+adb shell am start -n com.tuestudio.constelia/.MainActivity >/dev/null
+sleep 0.7; rawshot 14-opening-a
+sleep 0.6; rawshot 14-opening-b
+sleep 0.5; rawshot 14-opening-c
 exit 0

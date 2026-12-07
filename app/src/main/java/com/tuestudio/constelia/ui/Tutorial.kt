@@ -348,8 +348,9 @@ fun HowToScreen(vm: GameViewModel) {
     BackHandler { vm.closeHowTo() }
     Column(Modifier.fillMaxSize()) {
         Box(Modifier.weight(1f)) { RulesPager(onFinish = { vm.closeHowTo() }, finishLabel = "Entendido") }
-        TextButton(onClick = { vm.startTutorial(); vm.startGuidedSky() }, modifier = Modifier.align(Alignment.CenterHorizontally).padding(bottom = 24.dp)) {
-            Text("Repetir el cielo guiado", color = Night.Mist)
+        Row(Modifier.fillMaxWidth().padding(bottom = 24.dp), horizontalArrangement = Arrangement.SpaceEvenly) {
+            TextButton(onClick = { vm.openPromo() }) { Text("▶ Ver el video", color = Night.Gold) }
+            TextButton(onClick = { vm.startTutorial(); vm.startGuidedSky() }) { Text("Repetir el cielo guiado", color = Night.Mist) }
         }
     }
 }

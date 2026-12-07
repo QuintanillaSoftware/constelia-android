@@ -1,4 +1,16 @@
-# Constelia: Puzle de Estrellas · v0.6.1
+# Constelia: Puzle de Estrellas · v0.7.0
+
+**Novedades de la v0.7.0 (opening de marca y video de introducción):**
+- **Opening de marca (2,6 s) cada vez que se abre la app:** estrellas dispersas se juntan en el centro y forman la estrella de Constelia, hay un destello y el nombre CONSTELIA se enciende letra por letra, con un arpegio de campanas que sube. Se salta con un toque. No aparece al girar la pantalla.
+- **Video de introducción (~44 s), animado dentro de la app** (no es un archivo de video: pesa casi nada y se ve nítido en cualquier pantalla). Escenas:
+  1. Logo y nombre.
+  2. "Cada cielo esconde una constelación": Orión se dibuja con sus estrellas reales.
+  3. Un tablero 5×5 se resuelve estrella por estrella (con la regla resaltada), las estrellas palpitan, vuelan y forman una constelación con su nombre, significado y dato curioso.
+  4. "Cielos ancestrales": desfilan los emblemas de las 6 culturas con una de sus constelaciones y sus estrellas propias.
+  5. "Tu reto: el menor tiempo posible", con un reloj.
+  6. "¿Listo para encender el cielo?" → botón **Ver cómo se juega** → reglas → cielo guiado → juego.
+  - Tiene barra de progreso, botón **Saltar** y música de fondo con campanas sincronizadas.
+  - Sale solo **la primera vez** (también una vez a quien actualiza desde una versión anterior). Después se ve en **Cómo se juega → ▶ Ver el video**.
 
 **Novedades de la v0.6.1:**
 - Portada: los accesos ya no se repiten. Arriba quedan **Cómo se juega** y **Mejores tiempos**; al final quedan **Archivo** y **Ajustes**.

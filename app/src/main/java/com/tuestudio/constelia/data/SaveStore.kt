@@ -49,6 +49,8 @@ class AppData {
     val history = LinkedHashSet<String>() // claves canónicas de cielos jugados
     var freeHintsTodayKey = 0
     var tutorialDone = false
+    /** ¿Ya vio el video de introducción? (se muestra solo la primera vez) */
+    var promoSeen = false
     var playerName = ""
     val records = ArrayList<SolveRecord>()
     /** Partidas en curso: "daily:20261205", "free", "challenge", "ancestral:azteca". */
@@ -123,6 +125,7 @@ class SaveStore(context: Context) {
         put("lastDailySolved", d.lastDailySolved)
         put("freeHintsTodayKey", d.freeHintsTodayKey)
         put("tutorialDone", d.tutorialDone)
+        put("promoSeen", d.promoSeen)
         put("playerName", d.playerName)
         put("records", JSONArray().apply {
             d.records.takeLast(500).forEach { r ->
@@ -159,6 +162,7 @@ class SaveStore(context: Context) {
         d.lastDailySolved = o.optInt("lastDailySolved")
         d.freeHintsTodayKey = o.optInt("freeHintsTodayKey")
         d.tutorialDone = o.optBoolean("tutorialDone", false)
+        d.promoSeen = o.optBoolean("promoSeen", false)
         d.playerName = o.optString("playerName", "")
         o.optJSONArray("records")?.let { a ->
             for (i in 0 until a.length()) {

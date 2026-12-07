@@ -56,6 +56,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -106,7 +107,7 @@ fun AppRoot(vm: GameViewModel, ads: AdService) {
     Box(Modifier.fillMaxSize().background(Night.BgBottom)) {
         // Cielo vivo detrás de todas las pantallas (más tranquilo en el tablero
         // y cuando la constelación propia está en primer plano).
-        LivingSky(calm = vm.screen == Screen.GAME || vm.screen == Screen.REVEAL || vm.screen == Screen.SHARED)
+        LivingSky(calm = vm.screen == Screen.GAME || vm.screen == Screen.REVEAL || vm.screen == Screen.SHARED || vm.screen == Screen.PROMO)
         when (vm.screen) {
             Screen.HOME -> HomeScreen(vm, ads)
             Screen.GAME -> GameScreen(vm, ads)
@@ -119,7 +120,11 @@ fun AppRoot(vm: GameViewModel, ads: AdService) {
             Screen.SHARED -> SharedSkyScreen(vm)
             Screen.RECORDS -> RecordsScreen(vm)
             Screen.SPECIAL -> SpecialIntroScreen(vm)
+            Screen.PROMO -> PromoScreen(vm)
         }
+        // Opening de marca cada vez que se abre la app (no al girar la pantalla).
+        var opening by rememberSaveable { mutableStateOf(true) }
+        if (opening) OpeningSplash { opening = false }
         if (vm.loading) {
             Box(Modifier.fillMaxSize().background(Color(0xAA0B1026)), contentAlignment = Alignment.Center) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
