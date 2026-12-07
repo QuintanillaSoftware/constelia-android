@@ -78,6 +78,12 @@ jobs:
             adb shell pidof com.tuestudio.constelia || (echo "LA APP SE CERRÓ AL ABRIR UN ENLACE COMPARTIDO" && exit 1)
             test ! -s crash2.txt || (echo "CIERRE INESPERADO CON ENLACE" && exit 1)
             sleep 2; adb exec-out screencap -p > capturas/08-enlace-compartido.png || true
+            # Exportar todo el arte del juego a PNG (paquete de imágenes del proyecto).
+            adb shell am start -W -a android.intent.action.VIEW -d "constelia://cielo?galeria=1" >/dev/null || true
+            for i in $(seq 1 90); do adb shell run-as com.tuestudio.constelia ls files/galeria/LISTO >/dev/null 2>&1 && break; sleep 4; done
+            adb exec-out run-as com.tuestudio.constelia tar cf - -C files galeria > galeria.tar 2>/dev/null || true
+            mkdir -p galeria && tar xf galeria.tar 2>/dev/null || true
+            find galeria -name "*.png" | wc -l || true
       - uses: actions/upload-artifact@v4
         with:
           name: constelia-v${{ env.VN }}-apk
@@ -88,6 +94,7 @@ jobs:
           cp app/build/outputs/apk/debug/app-debug.apk "/tmp/out/constelia-v${VN}.apk"
           cp app/build/outputs/apk/debug/app-debug.apk /tmp/out/constelia-latest.apk
           if [ -d capturas ]; then cp -r capturas /tmp/out/; fi
+          if [ -d galeria ]; then cp -r galeria /tmp/out/; rm -f /tmp/out/galeria/LISTO; fi
           cd /tmp/out
           git init -q -b apk
           git config user.name "github-actions"

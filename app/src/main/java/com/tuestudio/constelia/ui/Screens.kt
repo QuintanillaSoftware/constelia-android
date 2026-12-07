@@ -125,6 +125,7 @@ fun AppRoot(vm: GameViewModel, ads: AdService) {
             Screen.ABOUT -> AboutScreen(vm)
             Screen.PRIVACY -> PrivacyScreen(vm)
         }
+        if (vm.debugGallery) GalleryExport { vm.debugGallery = false }
         vm.debugFacts?.let { k ->
             val c = Constellations.byKey(k); val f = SkyFacts.of(k)
             if (c != null && f != null) FactSheetDialog(c, f) { vm.debugFacts = null }

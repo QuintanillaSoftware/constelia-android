@@ -445,6 +445,9 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
         screen = Screen.HOME
     }
 
+    /** Solo pruebas: exportar el arte del juego a PNG. */
+    var debugGallery by mutableStateOf(false)
+
     /** Solo pruebas: ficha ampliada abierta. */
     var debugFacts by mutableStateOf<String?>(null)
 
