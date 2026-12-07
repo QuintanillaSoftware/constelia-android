@@ -141,7 +141,7 @@ fun AboutScreen(vm: GameViewModel) {
                 Spacer(Modifier.height(12.dp))
                 Text("Diseño y desarrollo", fontFamily = Inter, fontSize = 13.sp, letterSpacing = 1.sp, color = Studio.BlancoNiebla.copy(alpha = 0.7f))
                 Text(Studio.FOUNDER, fontFamily = Inter, fontWeight = FontWeight.SemiBold, fontSize = 16.sp, color = Studio.BlancoNiebla, textAlign = TextAlign.Center)
-                if (Studio.EMAIL.isNotBlank()) TextButton(onClick = { open("mailto:${Studio.EMAIL}") }) { Text(Studio.EMAIL, fontFamily = Inter, color = Studio.LimaVector) }
+                if (Studio.EMAIL.isNotBlank()) TextButton(onClick = { open("mailto:${Studio.EMAIL}") }) { Text(Studio.EMAIL, fontFamily = Inter, fontSize = 14.sp, maxLines = 1, color = Studio.LimaVector) }
                 if (Studio.WEB.isNotBlank()) TextButton(onClick = { open(Studio.WEB) }) { Text(Studio.WEB.removePrefix("https://"), fontFamily = Inter, color = Studio.LimaVector) }
             }
 
