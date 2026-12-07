@@ -123,6 +123,7 @@ fun AppRoot(vm: GameViewModel, ads: AdService) {
             Screen.SPECIAL -> SpecialIntroScreen(vm)
             Screen.PROMO -> PromoScreen(vm, active = vm.openingDone)
             Screen.ABOUT -> AboutScreen(vm)
+            Screen.PRIVACY -> PrivacyScreen(vm)
         }
         vm.debugFacts?.let { k ->
             val c = Constellations.byKey(k); val f = SkyFacts.of(k)
@@ -716,6 +717,7 @@ fun SettingsScreen(vm: GameViewModel, ads: AdService) {
 
             Spacer(Modifier.height(16.dp))
             OutlinedButton(onClick = { vm.screen = Screen.ABOUT }, modifier = Modifier.fillMaxWidth()) { Text("Acerca de Constelia", color = Night.Text) }
+            OutlinedButton(onClick = { vm.screen = Screen.PRIVACY }, modifier = Modifier.fillMaxWidth()) { Text("Política de privacidad", color = Night.Text) }
             OutlinedButton(onClick = {
                 val code = vm.session?.puzzle?.code ?: "-"
                 val body = "Código del cielo: $code\nHora: ${java.util.Date()}\nPantalla: ${vm.screen}\n\nCuéntanos qué pasó:"

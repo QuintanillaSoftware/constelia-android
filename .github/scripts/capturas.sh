@@ -66,6 +66,9 @@ adb shell input swipe $((W/2)) $((H*80/100)) $((W/2)) $((H*25/100)) 400; sleep 1
 shot 20-acerca-de-2
 adb shell input swipe $((W/2)) $((H*80/100)) $((W/2)) $((H*25/100)) 400; sleep 1
 shot 20-acerca-de-3
+tap_text "Leer la política de privacidad completa ›" || true
+shot 21-privacidad
+adb shell input keyevent 4; sleep 1
 adb shell input keyevent 4; sleep 1
 # Recompensas por vídeo (v0.8.0): racha en riesgo, culturas, estilo, archivo y ficha.
 adb shell am start -W -a android.intent.action.VIEW -d "constelia://cielo?recompensas=1" >/dev/null

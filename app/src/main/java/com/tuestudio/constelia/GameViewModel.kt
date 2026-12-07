@@ -35,7 +35,7 @@ import kotlinx.coroutines.withContext
 import java.util.Calendar
 import kotlin.random.Random
 
-enum class Screen { HOME, GAME, REVEAL, ARCHIVE, SETTINGS, TUTORIAL, HOWTO, PROFILE, SHARED, RECORDS, SPECIAL, PROMO, ABOUT }
+enum class Screen { HOME, GAME, REVEAL, ARCHIVE, SETTINGS, TUTORIAL, HOWTO, PROFILE, SHARED, RECORDS, SPECIAL, PROMO, ABOUT, PRIVACY }
 
 /** Estado de la pista gradual que se está mostrando. */
 class HintState(val hint: HintEngine.Hint, val level: Int)

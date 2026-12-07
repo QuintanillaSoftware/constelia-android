@@ -42,6 +42,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.tuestudio.constelia.BuildConfig
 import com.tuestudio.constelia.GameViewModel
+import com.tuestudio.constelia.Screen
 
 /**
  * Identidad comercial (Manual de marca QS v1.1). Un solo lugar para los datos
@@ -55,10 +56,13 @@ object Studio {
     const val COUNTRY = "El Salvador"
     const val FOUNDER = "Aldo Moisés Quintanilla Quintanilla"
     const val YEAR = "2026"
-    /** Pendientes de confirmar: si quedan vacíos, no se muestran. */
-    const val EMAIL = ""
-    const val WEB = ""
-    const val PRIVACY_URL = ""
+    /**
+     * SUPUESTOS hasta la versión final: cámbialos aquí y en tools/privacy.py
+     * (la página pública de la política de privacidad).
+     */
+    const val EMAIL = "soporte@quintanillasoftware.com"
+    const val WEB = "https://quintanillasoftware.com"
+    const val PRIVACY_URL = "https://quintanillasoftware.com/constelia/privacidad"
 
     // Paleta funcional QS (manual v1.1, sección 05)
     val AzulPulso = Color(0xFF3458F5)
@@ -145,7 +149,7 @@ fun AboutScreen(vm: GameViewModel) {
             Section("TU PRIVACIDAD")
             Para("Constelia no tiene cuentas ni servidores: tu nombre, tus cielos, rachas y récords se guardan solo en tu teléfono.")
             Para("Los anuncios los sirve Google AdMob, que puede usar el identificador de publicidad del teléfono según tu consentimiento. Puedes cambiarlo en Ajustes → Opciones de privacidad.")
-            if (Studio.PRIVACY_URL.isNotBlank()) TextButton(onClick = { open(Studio.PRIVACY_URL) }) { Text("Leer la política de privacidad ›", color = Night.Gold) }
+            TextButton(onClick = { vm.screen = Screen.PRIVACY }, modifier = Modifier.heightIn(min = 48.dp)) { Text("Leer la política de privacidad completa ›", color = Night.Gold) }
 
             // --- Créditos
             Section("CRÉDITOS Y LICENCIAS")
@@ -181,5 +185,29 @@ private fun Credit(what: String, who: String) {
     Column(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
         Text(what, color = Night.Text, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
         Text(who, color = Night.Mist, fontSize = 15.sp)
+    }
+}
+
+/** Política de privacidad completa dentro del juego (Google Play pide que esté en la app y en una página pública). */
+@Composable
+fun PrivacyScreen(vm: GameViewModel) {
+    BackHandler { vm.screen = Screen.ABOUT }
+    Column(Modifier.fillMaxSize().systemBarsPadding()) {
+        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(8.dp)) {
+            TextButton(onClick = { vm.screen = Screen.ABOUT }) { Text("‹", fontSize = 26.sp, color = Night.Text) }
+            Text("PRIVACIDAD", fontFamily = Cinzel, letterSpacing = 3.sp, color = Night.Text)
+        }
+        Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 20.dp)) {
+            Text("Política de privacidad", fontFamily = Cinzel, fontSize = 24.sp, color = Night.Gold)
+            Text("Constelia: Puzle de estrellas · ${Studio.NAME}", color = Night.Mist, fontSize = 15.sp)
+            Text("Última actualización: ${PrivacyText.UPDATED}", color = Night.Mist, fontSize = 15.sp)
+            for ((title, paras) in PrivacyText.sections) {
+                Section(title.uppercase())
+                paras.forEach { Para(it) }
+            }
+            Spacer(Modifier.height(14.dp))
+            Text("También en: ${Studio.PRIVACY_URL}", color = Night.Mist, fontSize = 14.sp)
+            Spacer(Modifier.height(32.dp))
+        }
     }
 }
