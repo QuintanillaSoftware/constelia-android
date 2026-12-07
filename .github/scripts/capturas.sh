@@ -68,6 +68,8 @@ shot 16-racha-en-riesgo
 tap_text "✦ Salvar mi racha" || tap_text "▶ Salvar mi racha (vídeo)" || true
 shot 16-racha-salvada
 adb shell input keyevent 4; sleep 1
+for k in 1 2; do adb shell input swipe $((W/2)) $((H*80/100)) $((W/2)) $((H*35/100)) 400; sleep 0.5; done
+sleep 2
 tap_text "▶ Elegir" || true
 shot 17-cultura-elegir
 tap_text "✦ Usar su estilo por 24 h" || tap_text "▶ Usar su estilo por 24 h" || true
