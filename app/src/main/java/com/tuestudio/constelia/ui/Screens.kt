@@ -802,6 +802,7 @@ private fun androidx.compose.ui.graphics.drawscope.DrawScope.revealStar(
     pos: Offset, r: Float, phase: Float, pulse: Float, alpha: Float, theme: CultureTheme?,
 ) {
     if (theme == null) { glowingStar(pos, r, phase, pulse, alpha); return }
+    if (r < 0.5f || alpha <= 0f) return
     val glow = r * (2.2f + pulse * 0.8f * (0.5f + 0.5f * kotlin.math.sin(phase * 2f)))
     drawCircle(
         androidx.compose.ui.graphics.Brush.radialGradient(

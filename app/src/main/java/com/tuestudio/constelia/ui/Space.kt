@@ -99,6 +99,7 @@ fun DrawScope.drawConstellation(
 
 /** Estrella con halo que palpita. */
 fun DrawScope.glowingStar(center: Offset, radius: Float, phase: Float, pulse: Float, alpha: Float = 1f) {
+    if (radius < 0.5f || alpha <= 0f) return // un degradado de radio 0 cierra la app
     val beat = 1f + pulse * 0.25f * sin(phase * 2f)
     val glow = radius * (2.2f + pulse * 0.8f * (0.5f + 0.5f * sin(phase * 2f)))
     drawCircle(
