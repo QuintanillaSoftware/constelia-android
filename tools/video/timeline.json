@@ -1,0 +1,16 @@
+{"segments":[
+ {"card":"intro","dur":2.5},
+ {"clip":"01-inicio","from":2.5,"dur":3.0,"speed":1.5,"phone_in":2.5},
+ {"clip":"02-partida","from":2.5,"dur":12.0,"speed":2.0},
+ {"clip":"02-partida","from":36.0,"dur":3.5,"speed":1.6},
+ {"clip":"03-ancestral","from":0.5,"dur":1.2,"speed":1.5},
+ {"clip":"03-ancestral","from":6.3,"dur":2.0,"speed":2.5},
+ {"clip":"03-ancestral","from":22.0,"dur":2.3,"speed":2.0},
+ {"card":"end","dur":3.5}],
+ "captions":[
+ {"t0":2.8,"t1":5.5,"title":"Un cielo nuevo\ncada día","sub":"Y cielos libres de 5×5 a 10×10."},
+ {"t0":5.7,"t1":9.9,"title":"Una estrella\npor fila, columna\ny zona","sub":"…y sin que se toquen."},
+ {"t0":10.0,"t1":13.6,"title":"Pistas\nque enseñan","sub":"Si algo no encaja, el cielo te avisa."},
+ {"t0":13.7,"t1":17.4,"title":"Pura lógica","sub":"Nunca hay que adivinar."},
+ {"t0":17.6,"t1":21.0,"title":"Descubre la\nconstelación","sub":"Cada cielo resuelto revela una\nconstelación real."},
+ {"t0":21.1,"t1":26.4,"title":"Cielos\nancestrales","sub":"Juega bajo los cielos de Egipto,\nlos aztecas, los nórdicos y más."}]}
