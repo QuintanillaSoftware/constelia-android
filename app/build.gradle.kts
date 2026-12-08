@@ -16,9 +16,10 @@ android {
     }
 
     defaultConfig {
-        // TODO: cambia "tuestudio" por el nombre de tu estudio ANTES de subir a Play.
-        // Una vez publicado, el applicationId no se puede cambiar nunca.
-        applicationId = "com.tuestudio.constelia"
+        // Identificador en Google Play. Una vez publicado no se puede cambiar nunca.
+        // (El paquete del código, "namespace", sigue siendo com.tuestudio.constelia:
+        // es interno y no lo ve nadie.)
+        applicationId = "com.quintanillasoftware.constelia"
         minSdk = 24          // Android 7.0: teléfonos de gama baja
         targetSdk = 36       // exigido por Google Play
         // En GitHub cada compilación sube el número de versión solo, para que

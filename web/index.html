@@ -64,7 +64,7 @@ if(data){
 }
 // Abrir la app (Android). Si no está instalada, el navegador vuelve a esta página con noapp=1.
 const here=location.origin+location.pathname+'?d='+encodeURIComponent(d)+'&noapp=1';
-const intentUrl='intent://cielo?d='+encodeURIComponent(d)+'#Intent;scheme=constelia;package=com.tuestudio.constelia;S.browser_fallback_url='+encodeURIComponent(here)+';end';
+const intentUrl='intent://cielo?d='+encodeURIComponent(d)+'#Intent;scheme=constelia;package=com.quintanillasoftware.constelia;S.browser_fallback_url='+encodeURIComponent(here)+';end';
 const isAndroid=/Android/i.test(navigator.userAgent);
 const btn=document.getElementById('open');
 btn.href=isAndroid?intentUrl:'constelia://cielo?d='+encodeURIComponent(d);

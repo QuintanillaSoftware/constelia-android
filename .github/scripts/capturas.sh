@@ -127,8 +127,8 @@ for s in 1.5 4.5 8.5 10.5 12.5 17.4 20.4 23.5 26.5; do
   rawshot "13-video-${s}s"
 done
 # Opening de marca al abrir la app
-adb shell am force-stop com.tuestudio.constelia
-adb shell am start -n com.tuestudio.constelia/.MainActivity >/dev/null
+adb shell am force-stop com.quintanillasoftware.constelia
+adb shell am start -n com.quintanillasoftware.constelia/com.tuestudio.constelia.MainActivity >/dev/null
 sleep 1.4; rawshot 14-opening-a
 sleep 0.5; rawshot 14-opening-b
 sleep 0.5; rawshot 14-opening-c

@@ -1,9 +1,14 @@
 # Constelia: Puzle de Estrellas · v0.9.1
 
-**Novedades de la v0.9.1 (Acerca de con datos reales):**
+**Novedades de la v0.9.1 (primera subida a Google Play):**
 - **Acerca de:** muestra *Soporte* (`quintanillasoftware@gmail.com`, abre el correo con el asunto "Constelia 0.9.1") y *Sitio web* (`quintanillasoftware.github.io`), los dos tocables.
 - Nuevo botón **Ver la política en la web ›**, y en la pantalla de privacidad la dirección web ahora es un enlace que se abre.
 - Une el trabajo del video promocional (v0.9.0): grabación de partidas reales en el emulador y montaje 16:9 de 30 s. Esas herramientas solo funcionan en la versión de prueba.
+- **Identificador definitivo en Google Play:** `com.quintanillasoftware.constelia` (en `app/build.gradle.kts`, `applicationId`). Una vez subido ya no se puede cambiar. El paquete interno del código sigue siendo `com.tuestudio.constelia`; no lo ve nadie y no hace falta tocarlo.
+- Por el cambio de identificador, el teléfono la trata como **otra app**: quien tenga una versión de prueba anterior (0.9.0 o menos) verá dos Constelias. Hay que desinstalar la vieja una vez; el progreso de la vieja no pasa a la nueva.
+- La página de enlaces compartidos (`web/index.html`) abre el nuevo identificador.
+- Arreglada la prueba en emulador del flujo **Compilar AAB**: cada línea del script corre en su propia consola (la variable con el paquete llegaba vacía) y el registro de cierres ahora solo cuenta los de Constelia, no los del sistema del emulador.
+- **Anuncios:** siguen los IDs de prueba de Google. Para la prueba cerrada está bien (y es lo seguro). Antes de producción hay que crear la app y sus bloques en AdMob y poner los IDs reales (sección 7).
 
 **Novedades de la v0.9.0 (lista para Google Play):**
 - **Datos reales del estudio:** correo `quintanillasoftware@gmail.com`, web `https://quintanillasoftware.github.io` y política de privacidad en `https://quintanillasoftware.github.io/constelia/privacidad.html` (en `ui/About.kt`, objeto `Studio`, y en `tools/privacy.py`). El botón "Reportar cielo o anuncio" ya usa el correo real.
@@ -246,10 +251,10 @@ Para volver al estado inicial, borra los datos de la app (Ajustes del teléfono 
 
 ## 7. Antes de publicar (no lo hagas aún)
 
-1. **Nombre del paquete:** en `app/build.gradle.kts`, cambia `com.tuestudio.constelia` por el tuyo (por ejemplo, `com.<tu_estudio>.constelia`). Después de publicar ya no se puede cambiar.
+1. **Nombre del paquete:** hecho en la v0.9.1 (`com.quintanillasoftware.constelia`).
 2. **IDs de AdMob reales:** cámbialos en `app/src/main/AndroidManifest.xml` y en `app/src/main/java/.../ads/AdService.kt`. Nunca toques tus propios anuncios mientras pruebas (AdMob puede suspender la cuenta): para probar con IDs reales, registra tu teléfono como dispositivo de prueba en AdMob.
 3. En la consola de AdMob: clasificación máxima de anuncios **G**, bloqueo de categorías sensibles y mensaje de privacidad (UMP) para el EEE, el Reino Unido y Suiza.
-4. Cambia el correo `soporte@tuestudio.com` en `ui/Screens.kt` (botón "Reportar cielo o anuncio").
+4. Correo de soporte: hecho en la v0.9.0 (`quintanillasoftware@gmail.com`).
 5. Sustituye las formas aproximadas de `ui/Constellations.kt` por datos reales del catálogo (sección 8.1 de la ficha).
 
 ## 8. Mapa del código

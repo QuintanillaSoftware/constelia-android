@@ -60,7 +60,10 @@ jobs:
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
       # La versión de publicación pasa por R8 (código reducido): se abre en un
-      # teléfono virtual para comprobar que no se cierra.
+      # teléfono virtual para comprobar que no se cierra. Cada línea del script
+      # corre en su propia consola, así que no se usan variables entre líneas.
+      # Del registro de cierres solo cuentan los de Constelia (el sistema del
+      # emulador también deja errores propios ahí).
       - name: Probar el APK de publicación en un emulador
         uses: reactivecircus/android-emulator-runner@v2
         with:
@@ -69,15 +72,15 @@ jobs:
           target: google_apis
           disable-animations: true
           script: |
-            PKG=$(grep -oP 'applicationId = "\K[^"]+' app/build.gradle.kts)
             adb install app/build/outputs/apk/release/app-release.apk
             adb logcat -c
-            adb shell am start -W -n $PKG/com.tuestudio.constelia.MainActivity
+            adb shell am start -W -n com.quintanillasoftware.constelia/com.tuestudio.constelia.MainActivity
             sleep 20
             adb logcat -d -b crash > crash.txt || true
-            cat crash.txt
-            adb shell pidof $PKG || (echo "LA VERSIÓN DE PUBLICACIÓN SE CERRÓ AL ABRIR" && adb logcat -d | grep -iE "AndroidRuntime|R8|ClassNotFound|NoSuchMethod" | tail -60 && exit 1)
-            test ! -s crash.txt || (echo "HUBO UN CIERRE INESPERADO" && exit 1)
+            grep -i "constelia" crash.txt > crash-app.txt || true
+            cat crash-app.txt
+            adb shell pidof com.quintanillasoftware.constelia || (echo "LA VERSIÓN DE PUBLICACIÓN SE CERRÓ AL ABRIR" && adb logcat -d | grep -iE "AndroidRuntime|R8|ClassNotFound|NoSuchMethod|constelia" | tail -60 && exit 1)
+            test ! -s crash-app.txt || (echo "HUBO UN CIERRE INESPERADO" && exit 1)
             mkdir -p capturas-release; adb exec-out screencap -p > capturas-release/01-portada.png || true
       - name: Publicar en la rama "aab"
         run: |

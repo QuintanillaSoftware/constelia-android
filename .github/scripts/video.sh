@@ -63,8 +63,8 @@ x_row() { adb shell input swipe "$(cx 0)" "$(cy $1)" "$(cx $((BN-1)))" "$(cy $1)
 x_col() { adb shell input swipe "$(cx $1)" "$(cy 0)" "$(cx $1)" "$(cy $((BN-1)))" 700; }
 
 # ---------- Jugador nuevo ----------
-adb shell pm clear com.tuestudio.constelia
-adb shell am start -W -n com.tuestudio.constelia/.MainActivity >/dev/null
+adb shell pm clear com.quintanillasoftware.constelia
+adb shell am start -W -n com.quintanillasoftware.constelia/com.tuestudio.constelia.MainActivity >/dev/null
 sleep 8
 tap_text "Saltar ›" || true; sleep 2
 tap_text "Nombre de jugador" || true
