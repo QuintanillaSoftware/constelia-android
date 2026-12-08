@@ -1,4 +1,9 @@
-# Constelia: Puzle de Estrellas · v0.9.0
+# Constelia: Puzle de Estrellas · v0.9.1
+
+**Novedades de la v0.9.1 (Acerca de con datos reales):**
+- **Acerca de:** muestra *Soporte* (`quintanillasoftware@gmail.com`, abre el correo con el asunto "Constelia 0.9.1") y *Sitio web* (`quintanillasoftware.github.io`), los dos tocables.
+- Nuevo botón **Ver la política en la web ›**, y en la pantalla de privacidad la dirección web ahora es un enlace que se abre.
+- Une el trabajo del video promocional (v0.9.0): grabación de partidas reales en el emulador y montaje 16:9 de 30 s. Esas herramientas solo funcionan en la versión de prueba.
 
 **Novedades de la v0.9.0 (lista para Google Play):**
 - **Datos reales del estudio:** correo `quintanillasoftware@gmail.com`, web `https://quintanillasoftware.github.io` y política de privacidad en `https://quintanillasoftware.github.io/constelia/privacidad.html` (en `ui/About.kt`, objeto `Studio`, y en `tools/privacy.py`). El botón "Reportar cielo o anuncio" ya usa el correo real.
