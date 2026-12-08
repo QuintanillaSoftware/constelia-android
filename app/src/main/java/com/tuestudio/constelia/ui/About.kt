@@ -142,8 +142,11 @@ fun AboutScreen(vm: GameViewModel) {
                 Spacer(Modifier.height(12.dp))
                 Text("Diseño y desarrollo", fontFamily = Inter, fontSize = 13.sp, letterSpacing = 1.sp, color = Studio.BlancoNiebla.copy(alpha = 0.7f))
                 Text(Studio.FOUNDER, fontFamily = Inter, fontWeight = FontWeight.SemiBold, fontSize = 16.sp, color = Studio.BlancoNiebla, textAlign = TextAlign.Center)
-                if (Studio.EMAIL.isNotBlank()) TextButton(onClick = { open("mailto:${Studio.EMAIL}") }) { Text(Studio.EMAIL, fontFamily = Inter, fontSize = 14.sp, maxLines = 1, color = Studio.LimaVector) }
-                if (Studio.WEB.isNotBlank()) TextButton(onClick = { open(Studio.WEB) }) { Text(Studio.WEB.removePrefix("https://"), fontFamily = Inter, color = Studio.LimaVector) }
+                Spacer(Modifier.height(12.dp))
+                Text("Soporte", fontFamily = Inter, fontSize = 13.sp, letterSpacing = 1.sp, color = Studio.BlancoNiebla.copy(alpha = 0.7f))
+                if (Studio.EMAIL.isNotBlank()) TextButton(onClick = { open("mailto:${Studio.EMAIL}?subject=Constelia%20${BuildConfig.VERSION_NAME}") }) { Text(Studio.EMAIL, fontFamily = Inter, fontSize = 14.sp, maxLines = 1, color = Studio.LimaVector) }
+                Text("Sitio web", fontFamily = Inter, fontSize = 13.sp, letterSpacing = 1.sp, color = Studio.BlancoNiebla.copy(alpha = 0.7f))
+                if (Studio.WEB.isNotBlank()) TextButton(onClick = { open(Studio.WEB) }) { Text(Studio.WEB.removePrefix("https://"), fontFamily = Inter, fontSize = 14.sp, maxLines = 1, color = Studio.LimaVector) }
             }
 
             // --- Privacidad
@@ -151,6 +154,7 @@ fun AboutScreen(vm: GameViewModel) {
             Para("Constelia no tiene cuentas ni servidores: tu nombre, tus cielos, rachas y récords se guardan solo en tu teléfono.")
             Para("Los anuncios los sirve Google AdMob, que puede usar el identificador de publicidad del teléfono según tu consentimiento. Puedes cambiarlo en Ajustes → Opciones de privacidad.")
             TextButton(onClick = { vm.screen = Screen.PRIVACY }, modifier = Modifier.heightIn(min = 48.dp)) { Text("Leer la política de privacidad completa ›", color = Night.Gold) }
+            TextButton(onClick = { open(Studio.PRIVACY_URL) }, modifier = Modifier.heightIn(min = 48.dp)) { Text("Ver la política en la web ›", color = Night.Gold) }
 
             // --- Créditos
             Section("CRÉDITOS Y LICENCIAS")
@@ -192,6 +196,7 @@ private fun Credit(what: String, who: String) {
 /** Política de privacidad completa dentro del juego (Google Play pide que esté en la app y en una página pública). */
 @Composable
 fun PrivacyScreen(vm: GameViewModel) {
+    val ctx = LocalContext.current
     BackHandler { vm.screen = Screen.ABOUT }
     Column(Modifier.fillMaxSize().systemBarsPadding()) {
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(8.dp)) {
@@ -207,7 +212,10 @@ fun PrivacyScreen(vm: GameViewModel) {
                 paras.forEach { Para(it) }
             }
             Spacer(Modifier.height(14.dp))
-            Text("También en: ${Studio.PRIVACY_URL}", color = Night.Mist, fontSize = 14.sp)
+            Text("También en la web:", color = Night.Mist, fontSize = 14.sp)
+            TextButton(onClick = { runCatching { ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(Studio.PRIVACY_URL))) } }, modifier = Modifier.heightIn(min = 48.dp)) {
+                Text(Studio.PRIVACY_URL.removePrefix("https://"), color = Night.Gold, fontSize = 14.sp)
+            }
             Spacer(Modifier.height(32.dp))
         }
     }
