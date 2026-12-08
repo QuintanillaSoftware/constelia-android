@@ -22,6 +22,9 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInWindow
+import com.tuestudio.constelia.BuildConfig
 import androidx.compose.ui.unit.dp
 import com.tuestudio.constelia.core.Cell
 import com.tuestudio.constelia.core.GameSession
@@ -71,6 +74,14 @@ fun Board(
     Canvas(
         modifier = modifier
             .aspectRatio(1f)
+            .onGloballyPositioned { lc ->
+                // Solo pruebas: posición del tablero, para el video promocional (toques reales con adb).
+                if (BuildConfig.DEBUG) {
+                    val o = lc.positionInWindow()
+                    val w = lc.size.width.toFloat()
+                    android.util.Log.i("ConsteliaDemo", "board ${o.x.toInt()} ${o.y.toInt()} ${w.toInt()} $n ${(w * insetFrac).toInt()}")
+                }
+            }
             .pointerInput(n) {
                 detectTapGestures(
                     onTap = { tap(cellAt(it, size.width.toFloat()), false) },

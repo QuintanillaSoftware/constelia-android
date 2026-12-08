@@ -445,6 +445,15 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
         screen = Screen.HOME
     }
 
+    /** Solo pruebas: cielo fijo para grabar el video promocional ("n,semilla,dificultad"). */
+    fun debugDemo(spec: String) {
+        val parts = spec.split(",")
+        val n = parts.getOrNull(0)?.toIntOrNull() ?: 7
+        val seed = parts.getOrNull(1)?.toIntOrNull() ?: 2026
+        val d = Difficulty.entries.firstOrNull { it.name == parts.getOrNull(2) } ?: Difficulty.MEDIO
+        generateAndStart("free") { Generator.generate(n, d, seed) }
+    }
+
     /** Solo pruebas: exportar el arte del juego a PNG. */
     var debugGallery by mutableStateOf(false)
 
@@ -500,6 +509,7 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     private fun startSession(key: String, s: GameSession) {
+        if (BuildConfig.DEBUG) android.util.Log.i("ConsteliaDemo", "solution ${s.n} ${s.puzzle.solution.joinToString(",")}")
         message = null // un aviso de la partida anterior no debe aparecer en la nueva
         data.sessions[key] = s
         data.activeKey = key
