@@ -1,0 +1,95 @@
+# Compila el paquete para Google Play (AAB firmado con la llave de subida).
+# Se lanza a mano: pestaña Actions -> "Compilar AAB" -> Run workflow.
+# Necesita 4 secretos del repositorio (Settings -> Secrets and variables -> Actions):
+#   UPLOAD_KEYSTORE_BASE64, UPLOAD_STORE_PASSWORD, UPLOAD_KEY_ALIAS, UPLOAD_KEY_PASSWORD
+# Resultado: rama "aab" con constelia-vX.Y.Z.aab y el APK de publicación probado.
+name: Compilar AAB
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: compilar-aab
+  cancel-in-progress: false
+
+jobs:
+  aab:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+      - name: Aceptar licencias del SDK de Android
+        run: |
+          SDKM=$(ls -d "$ANDROID_HOME"/cmdline-tools/*/bin | sort -V | tail -1)/sdkmanager
+          yes | "$SDKM" --licenses > /dev/null || true
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Leer la versión
+        run: |
+          echo "VN=$(grep -oP 'versionName = "\K[^"]+' app/build.gradle.kts)" >> "$GITHUB_ENV"
+          echo "VERSION_CODE=$(( ${{ github.run_number }} + 1000 ))" >> "$GITHUB_ENV"
+      - name: Reconstruir la llave de subida desde los secretos
+        env:
+          KS: ${{ secrets.UPLOAD_KEYSTORE_BASE64 }}
+        run: |
+          if [ -z "$KS" ]; then echo "FALTA el secreto UPLOAD_KEYSTORE_BASE64 (ver LEEME, sección Publicar en Google Play)"; exit 1; fi
+          echo "$KS" | base64 -d > "$RUNNER_TEMP/upload.jks"
+          echo "UPLOAD_STORE_FILE=$RUNNER_TEMP/upload.jks" >> "$GITHUB_ENV"
+      - name: Pruebas de la lógica
+        run: ./gradlew testDebugUnitTest
+      - name: Compilar AAB y APK de publicación
+        env:
+          UPLOAD_STORE_PASSWORD: ${{ secrets.UPLOAD_STORE_PASSWORD }}
+          UPLOAD_KEY_ALIAS: ${{ secrets.UPLOAD_KEY_ALIAS }}
+          UPLOAD_KEY_PASSWORD: ${{ secrets.UPLOAD_KEY_PASSWORD }}
+        run: ./gradlew bundleRelease assembleRelease
+      - name: Comprobar la firma
+        run: |
+          ls -la app/build/outputs/bundle/release/ app/build/outputs/apk/release/
+          test -f app/build/outputs/bundle/release/app-release.aab
+          test -f app/build/outputs/apk/release/app-release.apk || (echo "EL APK DE PUBLICACIÓN NO SE FIRMÓ" && exit 1)
+          jarsigner -verify app/build/outputs/bundle/release/app-release.aab | tail -1
+      - name: Activar KVM para el emulador
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      # La versión de publicación pasa por R8 (código reducido): se abre en un
+      # teléfono virtual para comprobar que no se cierra.
+      - name: Probar el APK de publicación en un emulador
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          disable-animations: true
+          script: |
+            PKG=$(grep -oP 'applicationId = "\K[^"]+' app/build.gradle.kts)
+            adb install app/build/outputs/apk/release/app-release.apk
+            adb logcat -c
+            adb shell am start -W -n $PKG/com.tuestudio.constelia.MainActivity
+            sleep 20
+            adb logcat -d -b crash > crash.txt || true
+            cat crash.txt
+            adb shell pidof $PKG || (echo "LA VERSIÓN DE PUBLICACIÓN SE CERRÓ AL ABRIR" && adb logcat -d | grep -iE "AndroidRuntime|R8|ClassNotFound|NoSuchMethod" | tail -60 && exit 1)
+            test ! -s crash.txt || (echo "HUBO UN CIERRE INESPERADO" && exit 1)
+            mkdir -p capturas-release; adb exec-out screencap -p > capturas-release/01-portada.png || true
+      - name: Publicar en la rama "aab"
+        run: |
+          mkdir /tmp/out
+          cp app/build/outputs/bundle/release/app-release.aab "/tmp/out/constelia-v${VN}.aab"
+          cp app/build/outputs/apk/release/app-release.apk "/tmp/out/constelia-v${VN}-release.apk"
+          if [ -d capturas-release ]; then cp -r capturas-release /tmp/out/; fi
+          echo "versionName ${VN} · versionCode ${VERSION_CODE} · ${GITHUB_SHA::7}" > /tmp/out/VERSION.txt
+          cd /tmp/out
+          git init -q -b aab
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          git add .
+          git commit -qm "constelia-v${VN} AAB (versionCode ${VERSION_CODE})"
+          git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}" aab

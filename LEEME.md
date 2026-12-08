@@ -1,4 +1,18 @@
-# Constelia: Puzle de Estrellas · v0.8.1
+# Constelia: Puzle de Estrellas · v0.9.0
+
+**Novedades de la v0.9.0 (lista para Google Play):**
+- **Datos reales del estudio:** correo `quintanillasoftware@gmail.com`, web `https://quintanillasoftware.github.io` y política de privacidad en `https://quintanillasoftware.github.io/constelia/privacidad.html` (en `ui/About.kt`, objeto `Studio`, y en `tools/privacy.py`). El botón "Reportar cielo o anuncio" ya usa el correo real.
+- **Paquete para Google Play (AAB):** nuevo flujo de GitHub **Compilar AAB** (pestaña Actions → *Compilar AAB* → *Run workflow*). Firma con la llave de subida, compila también el APK de publicación, lo abre en un emulador para comprobar que la versión reducida por R8 no se cierra y deja `constelia-v0.9.0.aab` en la rama `aab`.
+- La llave de subida **no** está en el repositorio: el flujo la toma de 4 secretos de GitHub (ver *Publicar en Google Play*, abajo).
+- El `versionCode` de cada AAB es el número de ese flujo + 1000, así siempre sube.
+
+## Publicar en Google Play
+
+1. En GitHub: *Settings → Secrets and variables → Actions → New repository secret*, crea estos 4 secretos: `UPLOAD_KEYSTORE_BASE64`, `UPLOAD_STORE_PASSWORD`, `UPLOAD_KEY_ALIAS` y `UPLOAD_KEY_PASSWORD`.
+2. *Actions → Compilar AAB → Run workflow*.
+3. Descarga `constelia-vX.Y.Z.aab` de la rama `aab` y súbelo en Play Console → *Prueba cerrada*. Acepta **Play App Signing** (Google guarda la llave final; si pierdes la de subida, se puede restablecer).
+4. Guarda la llave de subida y sus claves en un lugar seguro fuera de GitHub.
+
 
 **Novedades de la v0.8.1 (Acerca de e identidad del estudio):**
 - **Pantalla "Acerca de"**, desde la portada (*Versión 0.8.1 · Acerca de ›*, al final) y desde **Ajustes → Acerca de Constelia**. Muestra:

@@ -23,8 +23,10 @@ android {
         targetSdk = 36       // exigido por Google Play
         // En GitHub cada compilación sube el número de versión solo, para que
         // el APK nuevo se instale ENCIMA del anterior sin desinstalar.
-        versionCode = System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull()?.plus(100) ?: 2
-        versionName = "0.8.1"   // súbelo en cada entrega
+        // VERSION_CODE lo fija el flujo "Compilar AAB" (número de ese flujo + 1000) para Google Play.
+        versionCode = System.getenv("VERSION_CODE")?.toIntOrNull()
+            ?: System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull()?.plus(100) ?: 2
+        versionName = "0.9.0"   // súbelo en cada entrega
     }
 
     // Llave de DEPURACIÓN fija (app/debug.keystore). Así todos los APK de prueba,
@@ -37,6 +39,18 @@ android {
             keyAlias = "androiddebugkey"
             keyPassword = "android"
         }
+        // Llave de SUBIDA a Google Play. Nunca vive en el repositorio: el flujo
+        // "Compilar AAB" la reconstruye desde los secretos de GitHub y pasa la
+        // ruta y las claves por variables de entorno. Sin ellas no se firma.
+        val uploadStore = System.getenv("UPLOAD_STORE_FILE")
+        if (!uploadStore.isNullOrBlank()) {
+            create("upload") {
+                storeFile = file(uploadStore)
+                storePassword = System.getenv("UPLOAD_STORE_PASSWORD")
+                keyAlias = System.getenv("UPLOAD_KEY_ALIAS")
+                keyPassword = System.getenv("UPLOAD_KEY_PASSWORD")
+            }
+        }
     }
 
     buildTypes {
@@ -47,6 +61,7 @@ android {
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+            signingConfigs.findByName("upload")?.let { signingConfig = it }
         }
     }
     compileOptions {

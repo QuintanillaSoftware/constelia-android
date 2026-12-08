@@ -57,12 +57,13 @@ object Studio {
     const val FOUNDER = "Aldo Moisés Quintanilla Quintanilla"
     const val YEAR = "2026"
     /**
-     * SUPUESTOS hasta la versión final: cámbialos aquí y en tools/privacy.py
-     * (la página pública de la política de privacidad).
+     * Datos reales (8-dic-2026). Si cambian, cámbialos aquí y en tools/privacy.py.
+     * La web oficial es el sitio de GitHub Pages del estudio (repositorio
+     * QuintanillaSoftware/quintanillasoftware.github.io), que también aloja app-ads.txt.
      */
-    const val EMAIL = "soporte@quintanillasoftware.com"
-    const val WEB = "https://quintanillasoftware.com"
-    const val PRIVACY_URL = "https://quintanillasoftware.com/constelia/privacidad"
+    const val EMAIL = "quintanillasoftware@gmail.com"
+    const val WEB = "https://quintanillasoftware.github.io"
+    const val PRIVACY_URL = "https://quintanillasoftware.github.io/constelia/privacidad.html"
 
     // Paleta funcional QS (manual v1.1, sección 05)
     val AzulPulso = Color(0xFF3458F5)

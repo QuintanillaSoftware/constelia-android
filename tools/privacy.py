@@ -8,7 +8,7 @@ Genera:
 Cubre lo que exige la política de Datos del usuario de Google Play: quién es el
 desarrollador y cómo contactarlo, qué datos se usan, recogen o comparten y con
 quién, para qué, cómo se protegen, cuánto se guardan y cómo borrarlos.
-Correo y web son SUPUESTOS hasta la versión final (cámbialos en STUDIO).
+Correo y web reales desde la v0.9.0 (cámbialos en STUDIO si cambian).
 """
 import html, os
 
@@ -16,10 +16,10 @@ STUDIO = {
     "name": "Quintanilla Software",
     "owner": "Aldo Moisés Quintanilla Quintanilla",
     "country": "El Salvador",
-    "email": "soporte@quintanillasoftware.com",          # SUPUESTO
-    "url": "https://quintanillasoftware.com/constelia/privacidad",  # SUPUESTO
+    "email": "quintanillasoftware@gmail.com",
+    "url": "https://quintanillasoftware.github.io/constelia/privacidad.html",
 }
-UPDATED = "7 de diciembre de 2026"
+UPDATED = "8 de diciembre de 2026"
 
 S = STUDIO
 SECTIONS = [
