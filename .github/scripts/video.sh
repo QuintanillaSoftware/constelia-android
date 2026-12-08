@@ -12,6 +12,11 @@ adb shell settings put global window_animation_scale 1
 adb shell settings put global transition_animation_scale 1
 adb shell settings put global animator_duration_scale 1
 adb shell settings put system show_touches 1
+# Sin avisos de "La app no responde" del sistema (el lanzador tarda en el emulador recién encendido).
+adb shell settings put global hide_error_dialogs 1
+adb shell settings put global anr_show_background 0
+sleep 25
+adb shell am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS >/dev/null 2>&1
 
 dump() { adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb shell cat /sdcard/ui.xml > ui.xml 2>/dev/null; }
 # Centro del elemento con ese texto ("x y"), sin desplazar la pantalla.
@@ -82,6 +87,7 @@ sleep 5
 read_board
 PISTA=$(center_of "Pista")
 snap 02-partida-inicio
+adb shell am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS >/dev/null 2>&1
 rec_start 02-partida
 sleep 2
 star 0 "${SOL[0]}"; sleep 1.0
@@ -99,7 +105,7 @@ for r in $(seq 2 $((BN-1))); do
   star $r "${SOL[$r]}"; sleep 0.9
   [ $r -eq 3 ] && { x_row 3; sleep 0.8; }
 done
-sleep 13
+sleep 17
 snap 02-partida-revelada
 rec_stop
 
@@ -118,7 +124,7 @@ read_board
 for r in $(seq 0 $((BN-1))); do
   star $r "${SOL[$r]}"; sleep 0.8
 done
-sleep 12
+sleep 16
 snap 03-ancestral-revelado
 rec_stop
 
