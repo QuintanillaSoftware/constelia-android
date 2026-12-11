@@ -65,6 +65,8 @@ jobs:
             adb shell dumpsys package com.quintanillasoftware.constelia | grep -E "versionCode|versionName"
             adb shell pm clear com.quintanillasoftware.constelia
             adb logcat -c
+            # El emulador arranca sin animaciones; se encienden para que las capturas muestren el cielo vivo.
+            adb shell settings put global animator_duration_scale 1 || true
             adb shell am start -W -n com.quintanillasoftware.constelia/com.tuestudio.constelia.MainActivity
             sleep 20
             adb logcat -d -b crash | grep -i constelia > crash.txt || true

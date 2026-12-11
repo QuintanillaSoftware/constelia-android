@@ -19,6 +19,8 @@ data class Settings(
     var sound: Boolean = true,
     /** v1.0: el cielo sigue la hora real del teléfono (de día se aclara, de noche brilla más). */
     var realSky: Boolean = true,
+    /** v1.1: cielo animado y efectos (constelaciones que se dibujan, fugaces, tarjetas que entran). */
+    var motion: Boolean = true,
 )
 
 /** Un cielo resuelto, para la pantalla de mejores tiempos. */
@@ -128,6 +130,7 @@ class SaveStore(context: Context) {
             put("adsMuted", d.settings.adsMuted)
             put("sound", d.settings.sound)
             put("realSky", d.settings.realSky)
+            put("motion", d.settings.motion)
         })
         put("totalSolved", d.totalSolved)
         put("solvedSinceLastAd", d.solvedSinceLastAd)
@@ -173,6 +176,7 @@ class SaveStore(context: Context) {
             d.settings.adsMuted = s.optBoolean("adsMuted", false)
             d.settings.sound = s.optBoolean("sound", true)
             d.settings.realSky = s.optBoolean("realSky", true)
+            d.settings.motion = s.optBoolean("motion", true)
         }
         d.totalSolved = o.optInt("totalSolved")
         d.solvedSinceLastAd = o.optInt("solvedSinceLastAd")
