@@ -121,10 +121,10 @@ adb shell input keyevent 4; sleep 1
 # Rescate de la última estrella (enlace de prueba: 5×5 con una estrella por poner).
 adb shell am start -W -a android.intent.action.VIEW -d "constelia://cielo?rescate=1" >/dev/null
 sleep 3; shot 15-rescate-aviso
-tap_text "✦ Muéstrame cómo" || tap_text "▶ Ver cómo (vídeo)" || true
-sleep 3; shot 15-rescate-pista
-tap_text "Pista" || true
-shot 15-rescate-siguiente
+tap_text "✦ Termínalo por mí" || tap_text "▶ Ver vídeo y terminar" || true
+sleep 1; rawshot 15-rescate-moviendo
+sleep 3; rawshot 15-rescate-moviendo-2
+sleep 6; shot 15-rescate-resuelto
 adb shell input keyevent 4; sleep 1
 adb shell input keyevent 4; sleep 2
 for k in 1 2; do adb shell input swipe $((W/2)) $((H*80/100)) $((W/2)) $((H*30/100)) 250; sleep 0.5; done

@@ -98,7 +98,9 @@ fun AppRoot(vm: GameViewModel, ads: AdService) {
             ads.prepare(activity, allowConsentForm = true, mutedAds = vm.data.settings.adsMuted)
         }
         vm.showReveal()
-        if (vm.interstitialAllowedNow()) {
+        // Si se terminó con la ayuda de la última estrella, el anuncio va al
+        // empezar el próximo cielo (no dos seguidos).
+        if (!vm.data.adBeforeNextSky && vm.interstitialAllowedNow()) {
             ads.showInterstitial(activity) { impression -> vm.onInterstitialFinished(impression) }
         } else {
             vm.revealReady = true
@@ -387,7 +389,15 @@ fun HomeScreen(vm: GameViewModel, ads: AdService) {
 fun GameScreen(vm: GameViewModel, ads: AdService) {
     val activity = LocalActivity.current
     val s = vm.session ?: return
-    BackHandler { vm.goHome() }
+    BackHandler { if (!vm.autoSolving) vm.goHome() }
+    // El cielo anterior se terminó con ayuda: anuncio antes de empezar este.
+    LaunchedEffect(s, vm.preSkyAdPending) {
+        if (!vm.preSkyAdPending) return@LaunchedEffect
+        if (activity == null) { vm.onPreSkyAdFinished(false); return@LaunchedEffect }
+        if (!vm.claimPreSkyAd()) return@LaunchedEffect
+        delay(400)
+        ads.showInterstitial(activity) { impression -> vm.onPreSkyAdFinished(impression) }
+    }
     val key = vm.sessionKey ?: ""
     val title = when {
         key.startsWith("daily:") -> "CIELO DEL DÍA"
@@ -408,7 +418,7 @@ fun GameScreen(vm: GameViewModel, ads: AdService) {
     val panelMax = maxHeight * 0.42f
     Column(Modifier.fillMaxSize().padding(horizontal = 14.dp, vertical = 8.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            TextButton(onClick = { vm.goHome() }) { Text("‹", fontSize = 26.sp, color = Night.Text) }
+            TextButton(onClick = { if (!vm.autoSolving) vm.goHome() }) { Text("‹", fontSize = 26.sp, color = Night.Text) }
             theme?.let { CultureEmblem(it, Modifier.size(30.dp)); Spacer(Modifier.width(6.dp)) }
             Text(title, fontFamily = Serif, letterSpacing = 1.sp, fontSize = 19.sp, maxLines = 1, softWrap = false,
                 overflow = TextOverflow.Ellipsis, color = Night.Text, modifier = Modifier.weight(1f))
@@ -435,7 +445,7 @@ fun GameScreen(vm: GameViewModel, ads: AdService) {
                 selectedCell = vm.selectedCell,
                 highlight = vm.data.settings.highlight,
                 hintFocus = if (hint != null) hint.hint.focus else emptyList(),
-                hintCell = if (hint != null && hint.level >= 3) hint.hint.cell else -1,
+                hintCell = if (vm.autoCell >= 0) vm.autoCell else if (hint != null && hint.level >= 3) hint.hint.cell else -1,
                 errorCell = vm.errorCell,
                 onTap = { i, long -> vm.onCellTap(i, long) },
                 onDragStart = { vm.onDragStart(it) },
@@ -450,6 +460,13 @@ fun GameScreen(vm: GameViewModel, ads: AdService) {
             )
             // Cielo reactivo: titileos, nubes y estrella fugaz por encima del tablero.
             BoardFxLayer(vm.fx, s.n, boardInsetFrac(theme), Modifier.matchParentSize())
+            if (vm.preSkyAdPending) {
+                // Mientras llega el anuncio de entrada, el cielo queda tapado y el reloj quieto.
+                Box(Modifier.matchParentSize().background(Night.BgBottom.copy(alpha = 0.92f), RoundedCornerShape(12.dp)),
+                    contentAlignment = Alignment.Center) {
+                    Text("Un anuncio y empezamos ✦", color = Night.Gold, fontSize = 18.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center)
+                }
+            }
           }
         }
 
@@ -457,7 +474,6 @@ fun GameScreen(vm: GameViewModel, ads: AdService) {
         if (hint != null) {
             Surface(color = Night.Surface, shape = RoundedCornerShape(12.dp), modifier = Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(12.dp)) {
-                    if (vm.rescueActive) Text("✦ Rescate de la última estrella", color = Night.Gold, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
                     Text(
                         when (hint.level) {
                             1 -> if (hint.hint.isError) "Revisa la zona resaltada." else "Mira la zona resaltada."
@@ -1086,27 +1102,27 @@ private fun RescueCard(vm: GameViewModel, ads: AdService, activity: android.app.
         Column(Modifier.padding(12.dp)) {
             Text("¿Se te resiste la última estrella?", color = Night.Gold, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
             Text(
-                if (vm.rescueIsFree) "Te mostramos paso a paso cómo resolverla, gratis."
-                else "Mira un vídeo opcional y te mostramos paso a paso cómo resolverla.",
+                if (vm.rescueIsFree) "Podemos terminar el cielo por ti: verás cómo se mueven las estrellas hasta encender la última."
+                else "Mira un vídeo y al volver terminamos el cielo por ti: verás cómo se mueven las estrellas hasta encender la última. El próximo cielo empezará con un anuncio.",
                 color = Night.Text, fontSize = 16.sp,
             )
             Spacer(Modifier.height(8.dp))
             Button(onClick = {
-                if (vm.rescueIsFree || activity == null) { vm.acceptRescue(); return@Button }
+                if (vm.rescueIsFree || activity == null) { vm.startAutoSolve(); return@Button }
+                vm.declineRescue()
                 ads.showRewarded(activity) { r ->
                     when (r) {
-                        AdService.RewardResult.EARNED -> vm.acceptRescue()
-                        AdService.RewardResult.CLOSED_EARLY -> vm.message = "El vídeo se cerró antes del final."
+                        AdService.RewardResult.EARNED -> vm.startAutoSolve()
+                        AdService.RewardResult.CLOSED_EARLY -> vm.message = "El vídeo se cerró antes del final; el cielo sigue como estaba."
                         AdService.RewardResult.UNAVAILABLE ->
                             if (vm.tryFallbackReward("rescue")) {
-                                vm.acceptRescue(); vm.message = "El anuncio falló; la ayuda va por nuestra cuenta."
+                                vm.startAutoSolve(); vm.message = "El anuncio falló; la ayuda va por nuestra cuenta."
                             } else vm.message = "Ahora no hay vídeo disponible. Prueba Verificar, que es gratis."
                     }
                 }
-                vm.declineRescue()
             }, modifier = Modifier.fillMaxWidth().heightIn(min = 50.dp),
                 colors = ButtonDefaults.buttonColors(containerColor = Night.Gold, contentColor = Night.BgBottom)) {
-                Text(if (vm.rescueIsFree) "✦ Muéstrame cómo" else "▶ Ver cómo (vídeo)", fontSize = 17.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+                Text(if (vm.rescueIsFree) "✦ Termínalo por mí" else "▶ Ver vídeo y terminar", fontSize = 17.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
             }
             TextButton(onClick = { vm.declineRescue() }, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text("No, gracias", color = Night.Mist, fontSize = 16.sp, maxLines = 1) }
         }

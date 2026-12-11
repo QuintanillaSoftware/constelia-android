@@ -27,7 +27,7 @@ android {
         // VERSION_CODE lo fija el flujo "Compilar AAB" (número de ese flujo + 1000) para Google Play.
         versionCode = System.getenv("VERSION_CODE")?.toIntOrNull()
             ?: System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull()?.plus(100) ?: 2
-        versionName = "1.1.0"   // súbelo en cada entrega
+        versionName = "1.2.0"   // súbelo en cada entrega
     }
 
     // Llave de DEPURACIÓN fija (app/debug.keystore). Así todos los APK de prueba,
