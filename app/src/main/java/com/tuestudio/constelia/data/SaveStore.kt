@@ -17,6 +17,8 @@ data class Settings(
     var zen: Boolean = false,
     var adsMuted: Boolean = false,
     var sound: Boolean = true,
+    /** v1.0: el cielo sigue la hora real del teléfono (de día se aclara, de noche brilla más). */
+    var realSky: Boolean = true,
 )
 
 /** Un cielo resuelto, para la pantalla de mejores tiempos. */
@@ -58,6 +60,10 @@ class AppData {
     var dayStyleUntil = 0L
     val unlockedCards = LinkedHashSet<String>() // fichas ampliadas desbloqueadas (clave de constelación)
     var playerName = ""
+    /** v1.0: pistas ganadas atrapando estrellas fugaces en el tablero (máximo 3). */
+    var starHints = 0
+    /** v1.0: estrellas del mapa que el jugador ya vio encenderse (las nuevas se animan al abrirlo). */
+    var mapSeen = 0
     val records = ArrayList<SolveRecord>()
     /** Partidas en curso: "daily:20261205", "free", "challenge", "ancestral:azteca". */
     val sessions = HashMap<String, GameSession>()
@@ -121,6 +127,7 @@ class SaveStore(context: Context) {
             put("zen", d.settings.zen)
             put("adsMuted", d.settings.adsMuted)
             put("sound", d.settings.sound)
+            put("realSky", d.settings.realSky)
         })
         put("totalSolved", d.totalSolved)
         put("solvedSinceLastAd", d.solvedSinceLastAd)
@@ -138,6 +145,8 @@ class SaveStore(context: Context) {
         put("dayStyleUntil", d.dayStyleUntil)
         put("unlockedCards", JSONArray(d.unlockedCards.toList()))
         put("playerName", d.playerName)
+        put("starHints", d.starHints)
+        put("mapSeen", d.mapSeen)
         put("records", JSONArray().apply {
             d.records.takeLast(500).forEach { r ->
                 put(JSONObject().apply {
@@ -163,6 +172,7 @@ class SaveStore(context: Context) {
             d.settings.zen = s.optBoolean("zen", false)
             d.settings.adsMuted = s.optBoolean("adsMuted", false)
             d.settings.sound = s.optBoolean("sound", true)
+            d.settings.realSky = s.optBoolean("realSky", true)
         }
         d.totalSolved = o.optInt("totalSolved")
         d.solvedSinceLastAd = o.optInt("solvedSinceLastAd")
@@ -180,6 +190,8 @@ class SaveStore(context: Context) {
         d.dayStyleUntil = o.optLong("dayStyleUntil")
         o.optJSONArray("unlockedCards")?.let { a -> for (i in 0 until a.length()) d.unlockedCards += a.getString(i) }
         d.playerName = o.optString("playerName", "")
+        d.starHints = o.optInt("starHints").coerceIn(0, 3)
+        d.mapSeen = o.optInt("mapSeen")
         o.optJSONArray("records")?.let { a ->
             for (i in 0 until a.length()) {
                 val r = a.getJSONObject(i)

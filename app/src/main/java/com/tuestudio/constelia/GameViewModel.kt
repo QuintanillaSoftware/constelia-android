@@ -35,7 +35,7 @@ import kotlinx.coroutines.withContext
 import java.util.Calendar
 import kotlin.random.Random
 
-enum class Screen { HOME, GAME, REVEAL, ARCHIVE, SETTINGS, TUTORIAL, HOWTO, PROFILE, SHARED, RECORDS, SPECIAL, PROMO, ABOUT, PRIVACY }
+enum class Screen { HOME, GAME, REVEAL, ARCHIVE, SETTINGS, TUTORIAL, HOWTO, PROFILE, SHARED, RECORDS, SPECIAL, PROMO, ABOUT, PRIVACY, MAP }
 
 /** Estado de la pista gradual que se está mostrando. */
 class HintState(val hint: HintEngine.Hint, val level: Int)
@@ -44,6 +44,8 @@ class HintState(val hint: HintEngine.Hint, val level: Int)
  * Cerebro de la app. Sobrevive a giros de pantalla; y como todo se guarda en
  * disco en cada toque, también sobrevive a que Android cierre la app.
  */
+private const val SHOOTING_MSG = "☄ ¡Una estrella fugaz! Tócala antes de que se vaya y gana una pista."
+
 class GameViewModel(app: Application) : AndroidViewModel(app) {
 
     private val store = SaveStore(app)
@@ -95,6 +97,53 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
         private set
 
     private var verifyArmed = false
+
+    // ---------------- Cielo reactivo y mapa estelar (v1.0.0) ----------------
+
+    /** Efectos sobre el tablero: titileo, nubes y estrella fugaz. */
+    val fx = com.tuestudio.constelia.ui.BoardFx().also { f ->
+        f.onMissed = { if (message == SHOOTING_MSG) message = "La estrella fugaz se fue. Cierra otra zona para que pase otra ✦" }
+    }
+    private val closedRegions = HashSet<Int>()
+    private var shootingThisSky = 0
+
+    /** Estrellas encendidas en el mapa de viaje: una por cada cielo resuelto. */
+    val mapLit: Int get() = data.totalSolved.coerceAtMost(com.tuestudio.constelia.ui.StarMap.total)
+    /** Estrella que encendió el último cielo resuelto (para la revelación). */
+    var lastLitStar: com.tuestudio.constelia.ui.LitStar? = null
+        private set
+
+    fun openMap() { screen = Screen.MAP }
+
+    fun markMapSeen() {
+        if (data.mapSeen != mapLit) { data.mapSeen = mapLit; persist(); dataVersion++ }
+    }
+
+    /** Toque sobre el tablero: ¿atrapó la estrella fugaz? */
+    fun tryCatchShootingStar(x: Float, y: Float): Boolean {
+        if (!fx.tryCatch(x, y)) return false
+        val before = data.starHints
+        data.starHints = (data.starHints + 1).coerceAtMost(com.tuestudio.constelia.core.SkyEvents.MAX_STAR_HINTS)
+        message = if (data.starHints > before) "☄ ¡Atrapaste la estrella fugaz! +1 pista guardada (tienes ${data.starHints})."
+        else "☄ ¡Atrapada! Ya tienes ${data.starHints} pistas guardadas, el máximo."
+        SoundPlayer.chime(9, 0.4); SoundPlayer.chime(7, 0.3, 120); SoundPlayer.chime(9, 0.3, 240)
+        persist()
+        dataVersion++
+        boardVersion++
+        return true
+    }
+
+    /** Revisa si se cerró una zona nueva y, si toca, lanza una estrella fugaz. */
+    private fun checkClosedRegions(s: GameSession) {
+        val now = com.tuestudio.constelia.core.SkyEvents.closedRegions(s)
+        val fresh = now - closedRegions
+        closedRegions.clear(); closedRegions.addAll(now)
+        if (fresh.isEmpty() || s.solved || fx.shooting != null) return
+        if (shootingThisSky >= com.tuestudio.constelia.core.SkyEvents.MAX_SHOOTING_PER_SKY) return
+        shootingThisSky++
+        fx.launchShooting(s.puzzle.code.hashCode() * 31 + fresh.first() + shootingThisSky)
+        message = SHOOTING_MSG
+    }
     private var running = false
 
     /** La app está a la vista (false en segundo plano): pausa el video y su música. */
@@ -518,6 +567,10 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
         selectedCell = -1
         clearTransient()
         offerRescue = false; rescueActive = false; rescueOffered = false; stuckStars = -1
+        fx.clear()
+        closedRegions.clear(); closedRegions.addAll(com.tuestudio.constelia.core.SkyEvents.closedRegions(s))
+        shootingThisSky = 0
+        lastLitStar = null
         boardVersion++
         screen = if (s.solved) Screen.REVEAL else Screen.GAME
         revealReady = true
@@ -580,11 +633,14 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
         if (changed && !wasStar && s.cells[i] == Cell.STAR) {
             val stars = s.stars()
             if (Rules.placementBreaksRule(s.n, s.puzzle.regions, stars, i)) {
-                // Estrella en un lugar donde no puede ir (queda roja): sonido de error.
+                // Estrella en un lugar donde no puede ir (queda roja): sonido de error
+                // y una nube pasa sobre las estrellas que chocan.
                 SoundPlayer.error()
+                fx.cloud(s.conflicts())
             } else {
-                // Estrella bien puesta: campanita (nota según cuántas van).
+                // Estrella bien puesta: campanita (nota según cuántas van) y sus vecinas titilan.
                 SoundPlayer.chime((stars.count { it } - 1).coerceIn(0, 9), 0.22)
+                fx.twinkle(i)
             }
         }
         if (changed) afterChange() else boardVersion++
@@ -611,7 +667,7 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
         message = null
         boardVersion++
         val s = session ?: return
-        if (s.checkSolved()) onSolved(s)
+        if (s.checkSolved()) onSolved(s) else checkClosedRegions(s)
         persist()
     }
 
@@ -654,7 +710,21 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
         }
         if (rescueActive) { giveNewHint(level = 3); return }
         val freeHint = s.hintsUsed == 0 || !AdPolicy.adsAllowed(data.totalSolved)
-        if (freeHint) giveNewHint() else offerRewardedHint = true
+        when {
+            freeHint -> giveNewHint()
+            data.starHints > 0 -> {
+                // Pista ganada atrapando una estrella fugaz: no hace falta vídeo.
+                val used = s.hintsUsed
+                giveNewHint()
+                if (s.hintsUsed > used) {
+                    data.starHints--
+                    dataVersion++
+                    persist()
+                    message = "☄ Usaste una pista de estrella fugaz (te quedan ${data.starHints})."
+                }
+            }
+            else -> offerRewardedHint = true
+        }
     }
 
     fun giveNewHint(level: Int = 1) {
@@ -716,7 +786,10 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
 
     private fun onSolved(s: GameSession) {
         hintState = null
+        fx.clear()
         data.totalSolved++
+        // Mapa de viaje: este cielo enciende la siguiente estrella real.
+        lastLitStar = com.tuestudio.constelia.ui.StarMap.star(data.totalSolved)
         // Los cielos gratis no cuentan para el intervalo: el primer intersticial
         // posible llega 3 cielos DESPUÉS de los 5 primeros.
         if (data.totalSolved > AdPolicy.FREE_SKIES) data.solvedSinceLastAd++

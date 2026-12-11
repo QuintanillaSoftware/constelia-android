@@ -108,7 +108,11 @@ fun AppRoot(vm: GameViewModel, ads: AdService) {
     Box(Modifier.fillMaxSize().background(Night.BgBottom)) {
         // Cielo vivo detrás de todas las pantallas (más tranquilo en el tablero
         // y cuando la constelación propia está en primer plano).
-        LivingSky(calm = vm.screen == Screen.GAME || vm.screen == Screen.REVEAL || vm.screen == Screen.SHARED || vm.screen == Screen.PROMO)
+        @Suppress("UNUSED_VARIABLE") val dvSky = vm.dataVersion
+        LivingSky(
+            calm = vm.screen == Screen.GAME || vm.screen == Screen.REVEAL || vm.screen == Screen.SHARED || vm.screen == Screen.PROMO || vm.screen == Screen.MAP,
+            realTime = vm.data.settings.realSky,
+        )
         when (vm.screen) {
             Screen.HOME -> HomeScreen(vm, ads)
             Screen.GAME -> GameScreen(vm, ads)
@@ -124,6 +128,7 @@ fun AppRoot(vm: GameViewModel, ads: AdService) {
             Screen.PROMO -> PromoScreen(vm, active = vm.openingDone)
             Screen.ABOUT -> AboutScreen(vm)
             Screen.PRIVACY -> PrivacyScreen(vm)
+            Screen.MAP -> StarMapScreen(vm)
         }
         if (vm.debugGallery) GalleryExport { vm.debugGallery = false }
         vm.debugFacts?.let { k ->
@@ -175,6 +180,13 @@ fun HomeScreen(vm: GameViewModel, ads: AdService) {
         Text("Tu reto: resolver cada cielo en el menor tiempo posible ⏱", color = Night.Gold,
             fontSize = 16.sp, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 4.dp))
         if (d.playerName.isNotBlank()) Text("Hola, ${d.playerName} ✦", color = Night.Gold, modifier = Modifier.padding(top = 6.dp))
+        if (d.settings.realSky) {
+            // El cielo de fondo sigue la hora real: aquí se dice en qué momento está.
+            var skyNow by remember { mutableStateOf(System.currentTimeMillis()) }
+            LaunchedEffect(Unit) { while (true) { delay(60_000); skyNow = System.currentTimeMillis() } }
+            Text(com.tuestudio.constelia.core.SkyClock.status(skyNow, java.util.TimeZone.getDefault().getOffset(skyNow)),
+                color = Night.Mist, fontSize = 14.sp, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 4.dp))
+        }
         Spacer(Modifier.height(10.dp))
         Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             StatBox("${d.totalSolved}", "cielos resueltos", Modifier.weight(1f).fillMaxHeight())
@@ -183,6 +195,8 @@ fun HomeScreen(vm: GameViewModel, ads: AdService) {
         }
         Spacer(Modifier.height(12.dp))
         QuickLinks(vm, top = true)
+        Spacer(Modifier.height(16.dp))
+        StarMapCard(vm)
         Spacer(Modifier.height(16.dp))
 
         Card {
@@ -355,6 +369,8 @@ fun GameScreen(vm: GameViewModel, ads: AdService) {
         Text(sub, color = Night.Mist, fontSize = 16.sp, maxLines = 2, modifier = Modifier.padding(start = 12.dp))
 
         Box(Modifier.weight(1f).fillMaxWidth().padding(vertical = 8.dp), contentAlignment = Alignment.Center) {
+          val haptic = androidx.compose.ui.platform.LocalHapticFeedback.current
+          Box {
             Board(
                 session = s,
                 version = version,
@@ -368,7 +384,15 @@ fun GameScreen(vm: GameViewModel, ads: AdService) {
                 onDragOver = { vm.onDragOver(it) },
                 onDragEnd = { vm.onDragEnd() },
                 theme = theme,
+                onTapAt = { x, y ->
+                    vm.tryCatchShootingStar(x, y).also {
+                        if (it) haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress)
+                    }
+                },
             )
+            // Cielo reactivo: titileos, nubes y estrella fugaz por encima del tablero.
+            BoardFxLayer(vm.fx, s.n, boardInsetFrac(theme), Modifier.matchParentSize())
+          }
         }
 
         Column(Modifier.fillMaxWidth().heightIn(max = panelMax).verticalScroll(rememberScrollState())) {
@@ -431,7 +455,7 @@ fun GameScreen(vm: GameViewModel, ads: AdService) {
         Row(Modifier.fillMaxWidth()) {
             RoundTool("↶", "Deshacer", s.canUndo(), Modifier.weight(1f)) { vm.undo() }
             RoundTool("↷", "Rehacer", s.canRedo(), Modifier.weight(1f)) { vm.redo() }
-            RoundTool("?", "Pista", modifier = Modifier.weight(1f)) { vm.message = null; vm.requestHint() }
+            RoundTool("?", if (vm.data.starHints > 0) "Pista ☄${vm.data.starHints}" else "Pista", modifier = Modifier.weight(1f)) { vm.message = null; vm.requestHint() }
             RoundTool("✓", "Verificar", modifier = Modifier.weight(1f)) { vm.verify() }
         }
         Row(Modifier.fillMaxWidth()) {
@@ -592,6 +616,7 @@ fun RevealScreen(vm: GameViewModel, ads: AdService) {
                 if (vm.lastSolveWasRecord) Text("¡NUEVO RÉCORD en ${n}×${n}! ⏱✨", color = Night.Gold, fontSize = 20.sp)
                 else vm.data.bestTimes[n]?.let { Text("Tu récord en ${n}×${n}: ${vm.formatTime(it)}. ¿Puedes bajarlo?", color = Night.Mist, fontSize = 16.sp) }
                 if (vm.lastSolveWasDaily) Text("Racha diaria: ${vm.data.streak} ✦", color = Night.Gold)
+                vm.lastLitStar?.let { ls -> LitStarNote(ls) { vm.openMap() } }
                 Text("Código del cielo: $code", color = Night.Mist, fontSize = 16.sp)
             } else {
                 Text("Toca el cielo para saltar la animación", color = Night.Mist, fontSize = 15.sp)
@@ -687,6 +712,7 @@ fun SettingsScreen(vm: GameViewModel, ads: AdService) {
             Toggle("Resaltar fila, columna y región", st.highlight) { v -> vm.updateSettings { it.highlight = v } }
             Toggle("Modo Zen (sin cronómetro)", st.zen) { v -> vm.updateSettings { it.zen = v } }
             Toggle("Sonidos y música de las estrellas", st.sound) { v -> vm.updateSettings { it.sound = v } }
+            Toggle("Cielo según la hora real (de día se aclara)", st.realSky) { v -> vm.updateSettings { it.realSky = v } }
             Toggle("Anuncios en silencio", st.adsMuted) { v -> vm.updateSettings { it.adsMuted = v }; ads.setMuted(v) }
 
             Spacer(Modifier.height(16.dp))
@@ -1092,4 +1118,53 @@ fun FactSheetDialog(cons: Constellation, facts: ConstellationFacts, onClose: () 
         },
         confirmButton = { TextButton(onClick = onClose) { Text("Cerrar", color = Night.Gold) } },
     )
+}
+
+
+// =====================================================================
+// Mapa de viaje estelar (v1.0.0): tarjeta de portada y aviso de la revelación
+// =====================================================================
+
+@Composable
+private fun StarMapCard(vm: GameViewModel) {
+    @Suppress("UNUSED_VARIABLE") val dv = vm.dataVersion
+    val lit = vm.mapLit
+    val cur = remember(lit) { StarMap.current(lit) }
+    val here = cur.litOf(lit)
+    val fresh = lit - vm.data.mapSeen.coerceAtMost(lit)
+    Surface(
+        color = Night.Surface.copy(alpha = 0.72f), shape = RoundedCornerShape(16.dp),
+        border = if (fresh > 0) BorderStroke(1.dp, Night.Gold.copy(alpha = 0.7f)) else null,
+        modifier = Modifier.fillMaxWidth().clickable { vm.openMap() },
+    ) {
+        Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+            MiniConstellation(cur, lit, Modifier.size(92.dp))
+            Spacer(Modifier.width(12.dp))
+            Column(Modifier.weight(1f)) {
+                Text("TU MAPA ESTELAR", fontFamily = Serif, letterSpacing = 3.sp, color = Night.Gold, fontSize = 15.sp)
+                Text(if (here == cur.size) "✦ ${cur.cons.name} completa" else "${cur.cons.name}: $here de ${cur.size} estrellas",
+                    color = Night.Text, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
+                Text(
+                    if (fresh > 0) "¡${if (fresh == 1) "Una estrella nueva" else "$fresh estrellas nuevas"} por encender! Tócalo ›"
+                    else "Cada cielo resuelto enciende una estrella real del firmamento. Ver mi cielo ›",
+                    color = if (fresh > 0) Night.Gold else Night.Mist, fontSize = 15.sp,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun LitStarNote(ls: LitStar, onMap: () -> Unit) {
+    Spacer(Modifier.height(8.dp))
+    Surface(color = Night.Surface, shape = RoundedCornerShape(12.dp), border = BorderStroke(1.dp, Night.Gold.copy(alpha = 0.5f)),
+        modifier = Modifier.fillMaxWidth().clickable { onMap() }) {
+        Column(Modifier.padding(12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            val who = if (ls.name.isNotBlank()) "${ls.name}, en ${ls.map.cons.name}" else "una estrella de ${ls.map.cons.name}"
+            Text("✦ Encendiste $who (${ls.k + 1} de ${ls.map.size})", color = Night.Gold, fontSize = 17.sp, textAlign = TextAlign.Center)
+            if (ls.completes) Text("¡Completaste ${ls.map.cons.name}! Ya brilla entera en tu mapa.", color = Night.Text,
+                fontSize = 16.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center)
+            Text("Ver mi mapa estelar ›", color = Night.Mist, fontSize = 15.sp)
+        }
+    }
 }
