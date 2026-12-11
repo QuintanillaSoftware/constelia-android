@@ -34,6 +34,19 @@ shot 03-tutorial-regla1
 tap_text "‹ Atrás" || true
 tap_text "Ya sé jugar" || true
 shot 04-inicio
+# v1.1.0: fotogramas y video corto del cielo vivo (toque, estela del dedo y salto entre pantallas).
+for f in 1 2 3; do sleep 1.3; rawshot "04-cosmos-$f"; done
+adb shell input tap $((W/2)) $((H*12/100)); sleep 0.25; rawshot 04-cosmos-toque
+(adb shell screenrecord --time-limit 14 --bit-rate 6000000 /sdcard/cosmos.mp4 || true) &
+REC=$!
+sleep 2
+adb shell input tap $((W*30/100)) $((H*12/100)); sleep 1
+adb shell input tap $((W*70/100)) $((H*20/100)); sleep 1
+adb shell input swipe $((W*15/100)) $((H*10/100)) $((W*85/100)) $((H*22/100)) 1200; sleep 1.5
+tap_text "Mejores tiempos" || true; sleep 2.5
+adb shell input keyevent 4; sleep 4
+wait $REC || true
+sleep 1; adb pull /sdcard/cosmos.mp4 capturas/cosmos-video.mp4 || true
 for k in 1 2 3 4 5; do adb shell input swipe $((W/2)) $((H*80/100)) $((W/2)) $((H*25/100)) 250; sleep 0.5; done
 shot 04b-inicio-abajo
 tap_text "Ajustes" && shot 04c-ajustes && adb shell input keyevent 4 && sleep 1

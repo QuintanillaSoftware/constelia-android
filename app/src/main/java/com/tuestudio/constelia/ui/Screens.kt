@@ -105,7 +105,19 @@ fun AppRoot(vm: GameViewModel, ads: AdService) {
         }
     }
 
-    Box(Modifier.fillMaxSize().background(Night.BgBottom)) {
+    // v1.1.0 "Cosmos": un solo reloj, el estado de toques/inclinación y el
+    // movimiento reducido (Android sin animaciones o el ajuste "Cielo animado" apagado).
+    val cosmos = remember { Cosmos() }
+    @Suppress("UNUSED_VARIABLE") val dvMotion = vm.dataVersion
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val systemReduce = remember(vm.foreground) { systemReducedMotion(context) }
+    cosmos.reduce = systemReduce || !vm.data.settings.motion
+    val skyTime = rememberSeconds()
+    TiltSensor(cosmos, active = vm.foreground && !cosmos.reduce)
+    val nav = remember { NavMemory(vm.screen) }
+
+    androidx.compose.runtime.CompositionLocalProvider(LocalCosmos provides cosmos, LocalSkyTime provides skyTime) {
+    Box(Modifier.fillMaxSize().background(Night.BgBottom).cosmicTouches(cosmos)) {
         // Cielo vivo detrás de todas las pantallas (más tranquilo en el tablero
         // y cuando la constelación propia está en primer plano).
         @Suppress("UNUSED_VARIABLE") val dvSky = vm.dataVersion
@@ -113,22 +125,47 @@ fun AppRoot(vm: GameViewModel, ads: AdService) {
             calm = vm.screen == Screen.GAME || vm.screen == Screen.REVEAL || vm.screen == Screen.SHARED || vm.screen == Screen.PROMO || vm.screen == Screen.MAP,
             realTime = vm.data.settings.realSky,
         )
-        when (vm.screen) {
-            Screen.HOME -> HomeScreen(vm, ads)
-            Screen.GAME -> GameScreen(vm, ads)
-            Screen.REVEAL -> RevealScreen(vm, ads)
-            Screen.ARCHIVE -> ArchiveScreen(vm, ads)
-            Screen.SETTINGS -> SettingsScreen(vm, ads)
-            Screen.TUTORIAL -> TutorialScreen(vm)
-            Screen.HOWTO -> HowToScreen(vm)
-            Screen.PROFILE -> ProfileScreen(vm)
-            Screen.SHARED -> SharedSkyScreen(vm, ads)
-            Screen.RECORDS -> RecordsScreen(vm)
-            Screen.SPECIAL -> SpecialIntroScreen(vm)
-            Screen.PROMO -> PromoScreen(vm, active = vm.openingDone)
-            Screen.ABOUT -> AboutScreen(vm)
-            Screen.PRIVACY -> PrivacyScreen(vm)
-            Screen.MAP -> StarMapScreen(vm)
+        // Cada pantalla entra con su propia animación: al avanzar llega desde la
+        // profundidad (y el cielo salta a la velocidad de la luz); al regresar,
+        // vuelve deslizándose desde la izquierda.
+        androidx.compose.runtime.key(vm.screen) {
+            val back = remember { nav.arrive(vm.screen) }
+            remember { if (nav.moved) cosmos.warp(!back) }
+            val enter = remember { androidx.compose.animation.core.Animatable(if (cosmos.reduce || !nav.moved) 1f else 0f) }
+            LaunchedEffect(Unit) {
+                if (enter.value < 1f) enter.animateTo(1f, androidx.compose.animation.core.spring(dampingRatio = 0.8f, stiffness = 160f))
+            }
+            androidx.compose.runtime.CompositionLocalProvider(LocalStagger provides remember { Stagger() }) {
+                Box(Modifier.fillMaxSize().graphicsLayer {
+                    val v = enter.value
+                    alpha = v.coerceIn(0f, 1f)
+                    if (back) {
+                        translationX = -(1f - v) * 60.dp.toPx()
+                        val sc = 1f + 0.05f * (1f - v); scaleX = sc; scaleY = sc
+                    } else {
+                        translationY = (1f - v) * 24.dp.toPx()
+                        val sc = 0.92f + 0.08f * v; scaleX = sc; scaleY = sc
+                    }
+                }) {
+                    when (vm.screen) {
+                        Screen.HOME -> HomeScreen(vm, ads)
+                        Screen.GAME -> GameScreen(vm, ads)
+                        Screen.REVEAL -> RevealScreen(vm, ads)
+                        Screen.ARCHIVE -> ArchiveScreen(vm, ads)
+                        Screen.SETTINGS -> SettingsScreen(vm, ads)
+                        Screen.TUTORIAL -> TutorialScreen(vm)
+                        Screen.HOWTO -> HowToScreen(vm)
+                        Screen.PROFILE -> ProfileScreen(vm)
+                        Screen.SHARED -> SharedSkyScreen(vm, ads)
+                        Screen.RECORDS -> RecordsScreen(vm)
+                        Screen.SPECIAL -> SpecialIntroScreen(vm)
+                        Screen.PROMO -> PromoScreen(vm, active = vm.openingDone)
+                        Screen.ABOUT -> AboutScreen(vm)
+                        Screen.PRIVACY -> PrivacyScreen(vm)
+                        Screen.MAP -> StarMapScreen(vm)
+                    }
+                }
+            }
         }
         if (vm.debugGallery) GalleryExport { vm.debugGallery = false }
         vm.debugFacts?.let { k ->
@@ -146,6 +183,27 @@ fun AppRoot(vm: GameViewModel, ads: AdService) {
                 }
             }
         }
+        // Encima de todo (sin bloquear toques): ondas de luz y polvo de estrellas.
+        TouchFxLayer()
+    }
+    }
+}
+
+/** Recuerda la pantalla anterior para saber si el jugador avanza o regresa. */
+private class NavMemory(var current: Screen) {
+    var moved = false
+    private fun depth(s: Screen) = when (s) {
+        Screen.HOME, Screen.PROMO -> 0
+        Screen.GAME, Screen.PRIVACY -> 2
+        Screen.REVEAL -> 3
+        else -> 1
+    }
+    /** Devuelve true si es un regreso (a una pantalla menos profunda). */
+    fun arrive(s: Screen): Boolean {
+        if (s == current) { moved = false; return false }
+        val back = depth(s) < depth(current)
+        current = s; moved = true
+        return back
     }
 }
 
@@ -175,7 +233,7 @@ fun HomeScreen(vm: GameViewModel, ads: AdService) {
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Spacer(Modifier.height(16.dp))
-        ShimmerTitle("CONSTELIA", 34)
+        ShimmerTitle("CONSTELIA", 34, Modifier.cosmicEnter())
         Text("Puzle de estrellas", color = Night.Mist)
         Text("Tu reto: resolver cada cielo en el menor tiempo posible ⏱", color = Night.Gold,
             fontSize = 16.sp, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 4.dp))
@@ -712,7 +770,8 @@ fun SettingsScreen(vm: GameViewModel, ads: AdService) {
             Toggle("Resaltar fila, columna y región", st.highlight) { v -> vm.updateSettings { it.highlight = v } }
             Toggle("Modo Zen (sin cronómetro)", st.zen) { v -> vm.updateSettings { it.zen = v } }
             Toggle("Sonidos y música de las estrellas", st.sound) { v -> vm.updateSettings { it.sound = v } }
-            Toggle("Cielo según la hora real (de día se aclara)", st.realSky) { v -> vm.updateSettings { it.realSky = v } }
+            Toggle("Cielo según la hora real (día, crepúsculo y noche)", st.realSky) { v -> vm.updateSettings { it.realSky = v } }
+            Toggle("Cielo animado y efectos (apágalo si el movimiento te molesta)", st.motion) { v -> vm.updateSettings { it.motion = v } }
             Toggle("Anuncios en silencio", st.adsMuted) { v -> vm.updateSettings { it.adsMuted = v }; ads.setMuted(v) }
 
             Spacer(Modifier.height(16.dp))
@@ -773,7 +832,7 @@ fun SettingsScreen(vm: GameViewModel, ads: AdService) {
 @Composable
 private fun StatBox(value: String, label: String, modifier: Modifier = Modifier) {
     // Las tres cajas se reparten el ancho por igual: con letra grande nunca se salen de la pantalla.
-    Surface(color = Night.Surface.copy(alpha = 0.72f), shape = RoundedCornerShape(12.dp), modifier = modifier) {
+    Surface(color = Night.Surface.copy(alpha = 0.72f), shape = RoundedCornerShape(12.dp), modifier = modifier.cosmicEnter().cosmicCard(12.dp)) {
         Column(Modifier.padding(horizontal = 6.dp, vertical = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             Text(value, color = Night.Gold, fontSize = 20.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
             Text(label, color = Night.Mist, fontSize = 14.sp, textAlign = TextAlign.Center, lineHeight = 17.sp, maxLines = 2)
@@ -783,7 +842,7 @@ private fun StatBox(value: String, label: String, modifier: Modifier = Modifier)
 
 @Composable
 private fun Card(content: @Composable () -> Unit) {
-    Surface(color = Night.Surface.copy(alpha = 0.72f), shape = RoundedCornerShape(16.dp), modifier = Modifier.fillMaxWidth()) {
+    Surface(color = Night.Surface.copy(alpha = 0.72f), shape = RoundedCornerShape(16.dp), modifier = Modifier.fillMaxWidth().cosmicEnter().cosmicCard(16.dp)) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) { content() }
     }
 }
@@ -791,7 +850,7 @@ private fun Card(content: @Composable () -> Unit) {
 @Composable
 private fun GoldButton(text: String, modifier: Modifier = Modifier.fillMaxWidth(), onClick: () -> Unit) {
     Button(
-        onClick = onClick, modifier = modifier.heightIn(min = 54.dp),
+        onClick = onClick, modifier = modifier.heightIn(min = 54.dp).cosmicButton(),
         colors = ButtonDefaults.buttonColors(containerColor = Night.Gold, contentColor = Night.BgBottom),
     ) { Text(text, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center) }
 }
@@ -823,7 +882,7 @@ private fun QuickLinks(vm: GameViewModel, top: Boolean) {
 @Composable
 private fun LinkTile(icon: String, label: String, modifier: Modifier, onClick: () -> Unit) {
     Surface(
-        onClick = onClick, modifier = modifier.heightIn(min = 60.dp),
+        onClick = onClick, modifier = modifier.heightIn(min = 60.dp).cosmicEnter().cosmicCard(14.dp),
         shape = RoundedCornerShape(14.dp), color = Night.Surface.copy(alpha = 0.85f),
         border = androidx.compose.foundation.BorderStroke(1.dp, Night.Gold.copy(alpha = 0.55f)),
     ) {
@@ -1023,7 +1082,7 @@ private fun AncestralCard(vm: GameViewModel, ads: AdService, onInfo: (String) ->
  */
 @Composable
 private fun RescueCard(vm: GameViewModel, ads: AdService, activity: android.app.Activity?) {
-    Surface(color = Night.Surface, shape = RoundedCornerShape(12.dp), border = BorderStroke(1.dp, Night.Gold.copy(alpha = 0.6f)), modifier = Modifier.fillMaxWidth()) {
+    Surface(color = Night.Surface, shape = RoundedCornerShape(12.dp), border = BorderStroke(1.dp, Night.Gold.copy(alpha = 0.6f)), modifier = Modifier.fillMaxWidth().cosmicEnter().cosmicCard(12.dp)) {
         Column(Modifier.padding(12.dp)) {
             Text("¿Se te resiste la última estrella?", color = Night.Gold, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
             Text(
@@ -1135,7 +1194,7 @@ private fun StarMapCard(vm: GameViewModel) {
     Surface(
         color = Night.Surface.copy(alpha = 0.72f), shape = RoundedCornerShape(16.dp),
         border = if (fresh > 0) BorderStroke(1.dp, Night.Gold.copy(alpha = 0.7f)) else null,
-        modifier = Modifier.fillMaxWidth().clickable { vm.openMap() },
+        modifier = Modifier.fillMaxWidth().cosmicEnter().cosmicCard(16.dp).clickable { vm.openMap() },
     ) {
         Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
             MiniConstellation(cur, lit, Modifier.size(92.dp))
@@ -1158,7 +1217,7 @@ private fun StarMapCard(vm: GameViewModel) {
 private fun LitStarNote(ls: LitStar, onMap: () -> Unit) {
     Spacer(Modifier.height(8.dp))
     Surface(color = Night.Surface, shape = RoundedCornerShape(12.dp), border = BorderStroke(1.dp, Night.Gold.copy(alpha = 0.5f)),
-        modifier = Modifier.fillMaxWidth().clickable { onMap() }) {
+        modifier = Modifier.fillMaxWidth().cosmicEnter().cosmicCard(12.dp).clickable { onMap() }) {
         Column(Modifier.padding(12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             val who = if (ls.name.isNotBlank()) "${ls.name}, en ${ls.map.cons.name}" else "una estrella de ${ls.map.cons.name}"
             Text("✦ Encendiste $who (${ls.k + 1} de ${ls.map.size})", color = Night.Gold, fontSize = 17.sp, textAlign = TextAlign.Center)

@@ -51,8 +51,12 @@ class SkyTest {
         val p = Generator.generate(5, Difficulty.FACIL, 4242)
         val s = GameSession(p)
         val n = p.n
-        val g = p.regions[p.solution[0]] // zona de la estrella de la fila 0
-        val star = p.solution[0]
+        // Una estrella de la solución cuya zona tenga más de una casilla
+        // (en una zona de una sola casilla la estrella la cierra sola).
+        // (solution guarda la COLUMNA de la estrella de cada fila: la casilla es fila * n + columna).
+        val star = (0 until n).map { r -> r * n + p.solution[r] }
+            .first { st -> (0 until n * n).count { p.regions[it] == p.regions[st] } > 1 }
+        val g = p.regions[star]
         s.cells[star] = Cell.STAR
         assertTrue(g !in SkyEvents.closedRegions(s))
         for (i in 0 until n * n) if (p.regions[i] == g && i != star) s.cells[i] = Cell.X

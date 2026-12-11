@@ -82,7 +82,7 @@ object SkyClock {
         val moon = moonName(moonPhase(epochMs))
         return when {
             d <= 0f -> "🌙 Noche · $moon: las estrellas brillan más"
-            d >= 1f -> "☀ De día: el cielo se aclara y las estrellas se esconden"
+            d >= 1f -> "☀ De día: el Sol brilla y las constelaciones se trazan en azul"
             isDawn(h) -> "🌅 Amanecer: las últimas estrellas se apagan"
             else -> "🌇 Atardecer: ya asoman las primeras estrellas"
         }
