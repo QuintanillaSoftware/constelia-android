@@ -257,8 +257,13 @@ fun LivingSky(modifier: Modifier = Modifier.fillMaxSize(), calm: Boolean = false
         val sway = 0.05f * sin(t * 0.04f)
         val mw = par(7f)
         val a = Offset(0f, h * (0.82f + sway)) + mw; val bEnd = Offset(w, h * (0.08f - sway)) + mw
-        drawLine(Brush.linearGradient(listOf(Color.Transparent, Color(0x26C8D2FF).copy(alpha = 0.17f * (1f - 0.5f * day)), Color.Transparent), a, bEnd),
-            a, bEnd, w * 0.38f)
+        // Franja suave: nubes de luz a lo largo de la diagonal (sin bordes duros).
+        for (k in 0 until 7) {
+            val f = (k + 0.5f) / 7f
+            val c = a + (bEnd - a) * f
+            val rr = w * (0.26f + 0.06f * sin(k * 1.7f + t * 0.05f))
+            drawCircle(Brush.radialGradient(listOf(Color(0xFFC8D2FF).copy(alpha = 0.075f * (1f - 0.5f * day) * (1f - kotlin.math.abs(f - 0.5f))), Color.Transparent), c, rr), rr, c)
+        }
         run {
             val dir = bEnd - a
             val len = dir.getDistance().coerceAtLeast(1f)
@@ -357,7 +362,7 @@ fun LivingSky(modifier: Modifier = Modifier.fillMaxSize(), calm: Boolean = false
                 val area = Offset(ax, ay) + par(18f)
                 val center = area + Offset(side / 2f, side / 2f)
                 rotate(degrees = sin(t * 0.07f + slot) * 7f, pivot = center) {
-                    selfDrawingConstellation(cons, area, side, e, t, ink, 0.62f - 0.12f * day, measurer)
+                    selfDrawingConstellation(cons, area, side, e, t, ink, 0.5f - 0.1f * day, measurer)
                 }
             }
         }
@@ -424,22 +429,30 @@ private fun DrawScope.shootingStar(start: Offset, ang: Float, prog: Float, w: Fl
     }
 }
 
-/** Cortina de aurora: franjas verticales degradadas que ondulan. */
+/** Cortina de aurora: una cinta suave que ondula (un solo trazo degradado, sin franjas). */
 private fun DrawScope.aurora(t: Float, w: Float, h: Float, y: Float, color: Color, alpha: Float, ph: Float, shift: Offset) {
     if (alpha <= 0.005f) return
-    val n = 26
-    val step = w / (n - 1)
+    val n = 24
+    val step = (w + 40f) / (n - 1)
+    val path = Path()
+    val tops = FloatArray(n)
     for (i in 0 until n) {
-        val x = i * step + shift.x
-        val wave = sin(i * 0.42f + t * 0.35f + ph) * h * 0.035f + sin(i * 0.17f - t * 0.21f + ph) * h * 0.02f
-        val top = Offset(x, y + wave + shift.y)
-        val glow = 0.45f + 0.55f * sin(i * 0.5f - t * 1.1f + ph)
-        val len = h * (0.10f + 0.05f * glow)
-        drawLine(
-            Brush.verticalGradient(listOf(color.copy(alpha = alpha * glow), color.copy(alpha = alpha * 0.4f * glow), Color.Transparent), top.y, top.y + len),
-            top, top + Offset(0f, len), step * 1.25f,
-        )
+        tops[i] = y + shift.y + sin(i * 0.42f + t * 0.35f + ph) * h * 0.035f + sin(i * 0.17f - t * 0.21f + ph) * h * 0.02f
     }
+    val len = h * 0.14f
+    path.moveTo(-20f + shift.x, tops[0])
+    for (i in 1 until n) path.lineTo(-20f + i * step + shift.x, tops[i])
+    for (i in n - 1 downTo 0) {
+        val l = len * (0.7f + 0.3f * sin(i * 0.5f - t * 0.8f + ph))
+        path.lineTo(-20f + i * step + shift.x, tops[i] + l)
+    }
+    path.close()
+    val minTop = tops.min()
+    val glow = 0.75f + 0.25f * sin(t * 0.5f + ph)
+    drawPath(path, Brush.verticalGradient(
+        listOf(Color.Transparent, color.copy(alpha = alpha * 1.4f * glow), color.copy(alpha = alpha * 0.5f * glow), Color.Transparent),
+        minTop - h * 0.02f, minTop + len * 1.3f,
+    ))
 }
 
 /**
