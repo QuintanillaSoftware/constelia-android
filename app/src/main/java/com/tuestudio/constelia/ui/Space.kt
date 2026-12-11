@@ -257,12 +257,18 @@ fun LivingSky(modifier: Modifier = Modifier.fillMaxSize(), calm: Boolean = false
         val sway = 0.05f * sin(t * 0.04f)
         val mw = par(7f)
         val a = Offset(0f, h * (0.82f + sway)) + mw; val bEnd = Offset(w, h * (0.08f - sway)) + mw
-        // Franja suave: nubes de luz a lo largo de la diagonal (sin bordes duros).
-        for (k in 0 until 7) {
-            val f = (k + 0.5f) / 7f
-            val c = a + (bEnd - a) * f
-            val rr = w * (0.26f + 0.06f * sin(k * 1.7f + t * 0.05f))
-            drawCircle(Brush.radialGradient(listOf(Color(0xFFC8D2FF).copy(alpha = 0.075f * (1f - 0.5f * day) * (1f - kotlin.math.abs(f - 0.5f))), Color.Transparent), c, rr), rr, c)
+        // Franja suave: el degradado va DE TRAVÉS de la franja, así no tiene bordes duros.
+        run {
+            val dir = bEnd - a
+            val len = dir.getDistance().coerceAtLeast(1f)
+            val nrm = Offset(-dir.y / len, dir.x / len)
+            val mid = (a + bEnd) / 2f
+            val half = w * 0.24f
+            val mwA = 0.13f * (1f - 0.5f * day)
+            drawLine(
+                Brush.linearGradient(listOf(Color.Transparent, Color(0xFFC8D2FF).copy(alpha = mwA), Color.Transparent), mid - nrm * half, mid + nrm * half),
+                a - dir * 0.1f, bEnd + dir * 0.1f, half * 2f,
+            )
         }
         run {
             val dir = bEnd - a
