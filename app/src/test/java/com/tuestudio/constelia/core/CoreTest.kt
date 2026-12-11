@@ -282,24 +282,44 @@ class SkyCatalogTest {
 }
 
 class RescueTest {
-    @Test fun umbralCreceConTamanoYDificultad() {
-        assertEquals(40_000L, Rescue.stuckThresholdMs(5, Difficulty.FACIL))
-        assertEquals(225_000L, Rescue.stuckThresholdMs(10, Difficulty.EXPERTO))
-        for (d in Difficulty.values()) for (n in 5..9)
-            assertTrue(Rescue.stuckThresholdMs(n + 1, d) > Rescue.stuckThresholdMs(n, d))
-        for (n in 5..10) {
-            val ds = Difficulty.values()
-            for (k in 1 until ds.size) assertTrue(Rescue.stuckThresholdMs(n, ds[k]) > Rescue.stuckThresholdMs(n, ds[k - 1]))
-        }
+    @Test fun ofreceCon5ToquesMalosO2Minutos() {
+        assertTrue(Rescue.shouldOffer(6, 5, 5, 0, solved = false))              // 5 toques malos
+        assertTrue(Rescue.shouldOffer(6, 5, 0, 120_000, solved = false))        // 2 minutos
+        assertFalse(Rescue.shouldOffer(6, 5, 4, 119_999, solved = false))       // aún no
+        assertFalse(Rescue.shouldOffer(6, 4, 9, 999_999, solved = false))       // faltan dos
+        assertTrue(Rescue.shouldOffer(6, 6, 5, 0, solved = false))              // puso todas pero algo choca
+        assertFalse(Rescue.shouldOffer(6, 6, 9, 999_999, solved = true))        // resuelto
     }
 
-    @Test fun soloConLaUltimaEstrellaYUnaVezPorCielo() {
-        val t = Rescue.stuckThresholdMs(6, Difficulty.MEDIO)
-        assertTrue(Rescue.shouldOffer(6, Difficulty.MEDIO, 5, t, alreadyOffered = false, solved = false))
-        assertFalse(Rescue.shouldOffer(6, Difficulty.MEDIO, 5, t - 1, false, false))   // aún no es "mucho"
-        assertFalse(Rescue.shouldOffer(6, Difficulty.MEDIO, 4, t * 5, false, false))   // faltan dos
-        assertFalse(Rescue.shouldOffer(6, Difficulty.MEDIO, 5, t, true, false))        // ya se ofreció
-        assertFalse(Rescue.shouldOffer(6, Difficulty.MEDIO, 6, t, false, true))        // resuelto
+    @Test fun cuentaLosToquesEquivocados() {
+        val p = Generator.generate(5, Difficulty.FACIL, 4242)
+        val sol = p.idx(0, p.solution[0])
+        val bad = p.idx(0, (p.solution[0] + 2) % p.n)
+        val empty = IntArray(p.n * p.n)
+        fun with(i: Int, v: Int) = empty.copyOf().also { it[i] = v }
+        assertTrue(Rescue.isWrongMove(p, empty, with(bad, Cell.STAR)))        // estrella donde no va
+        assertFalse(Rescue.isWrongMove(p, empty, with(sol, Cell.STAR)))       // estrella bien puesta
+        assertTrue(Rescue.isWrongMove(p, with(sol, Cell.STAR), empty))        // quitar una buena
+        assertTrue(Rescue.isWrongMove(p, empty, with(sol, Cell.X)))           // X donde va estrella
+        assertFalse(Rescue.isWrongMove(p, empty, with(bad, Cell.X)))          // X correcta
+        assertFalse(Rescue.isWrongMove(p, with(bad, Cell.STAR), empty))       // quitar una mala ayuda
+    }
+
+    @Test fun elFinalAutomaticoMueveLoNecesarioYResuelve() {
+        for (seed in 1..30) {
+            val p = Generator.generate(6, Difficulty.MEDIO, seed)
+            val s = GameSession(p)
+            // n-1 estrellas, una de ellas mal puesta, y una X encima de la solución.
+            for (r in 0 until p.n - 1) s.cells[p.idx(r, p.solution[r])] = Cell.STAR
+            val r = seed % (p.n - 1)
+            s.cells[p.idx(r, p.solution[r])] = Cell.X
+            s.cells[p.idx(r, (p.solution[r] + 1) % p.n)] = Cell.STAR
+            val steps = Rescue.autoSteps(p, s.cells)
+            assertEquals(Cell.EMPTY, steps.first().value)                     // primero quita la mala
+            assertEquals(3, steps.size)
+            for (st in steps) s.cells[st.cell] = st.value
+            assertTrue(s.checkSolved())
+        }
     }
 }
 

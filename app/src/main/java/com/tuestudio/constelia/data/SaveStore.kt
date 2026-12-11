@@ -42,6 +42,8 @@ class AppData {
     var solvedSinceLastAd = 0
     var lastInterstitialAt = 0L
     var clearSkyUntil = 0L
+    /** El último cielo se terminó con la ayuda de la última estrella: el siguiente empieza con anuncio. */
+    var adBeforeNextSky = false
     var streak = 0
     var bestStreak = 0
     var lastDailySolved = 0 // AAAAMMDD
@@ -136,6 +138,7 @@ class SaveStore(context: Context) {
         put("solvedSinceLastAd", d.solvedSinceLastAd)
         put("lastInterstitialAt", d.lastInterstitialAt)
         put("clearSkyUntil", d.clearSkyUntil)
+        put("adBeforeNextSky", d.adBeforeNextSky)
         put("streak", d.streak)
         put("bestStreak", d.bestStreak)
         put("lastDailySolved", d.lastDailySolved)
@@ -182,6 +185,7 @@ class SaveStore(context: Context) {
         d.solvedSinceLastAd = o.optInt("solvedSinceLastAd")
         d.lastInterstitialAt = o.optLong("lastInterstitialAt")
         d.clearSkyUntil = o.optLong("clearSkyUntil")
+        d.adBeforeNextSky = o.optBoolean("adBeforeNextSky")
         d.streak = o.optInt("streak")
         d.bestStreak = o.optInt("bestStreak")
         d.lastDailySolved = o.optInt("lastDailySolved")

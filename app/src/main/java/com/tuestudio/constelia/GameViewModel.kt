@@ -74,15 +74,27 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
     /** Se activa cuando el jugador pide una pista que necesita vídeo opcional. */
     var offerRewardedHint by mutableStateOf(false)
 
-    /** Rescate de la última estrella (core/Rescue.kt): aviso discreto, una vez por cielo. */
+    /**
+     * Rescate de la última estrella (core/Rescue.kt, v1.2.0): con una sola
+     * estrella por poner y 5 toques equivocados o 2 minutos atascado, se ofrece
+     * terminar el cielo a cambio de un vídeo.
+     */
     var offerRescue by mutableStateOf(false)
         private set
-    /** Tras aceptar el rescate, las pistas de este cielo son gratis y completas. */
-    var rescueActive by mutableStateOf(false)
+    /** Toques equivocados desde que se llegó a la última estrella. */
+    private var wrongMoves = 0
+    /** Tiempo de juego en que se llegó a la última estrella (-1: aún no). */
+    private var lastStarSinceMs = -1L
+    /** El juego está haciendo solo los movimientos que faltan (no se puede tocar). */
+    var autoSolving by mutableStateOf(false)
         private set
-    private var rescueOffered = false
-    private var stuckStars = -1
-    private var stuckSinceMs = 0L
+    /** Casilla que el final automático está moviendo ahora (borde dorado). */
+    var autoCell by mutableIntStateOf(-1)
+        private set
+    /** Anuncio antes de empezar este cielo (el anterior se terminó con ayuda). */
+    var preSkyAdPending by mutableStateOf(false)
+        private set
+    private var preSkyAdShowing = false
 
     /** Antes del 6.º cielo no hay anuncios: el rescate es gratis. */
     val rescueIsFree get() = !AdPolicy.adsAllowed(data.totalSolved)
@@ -509,13 +521,17 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
     /** Solo pruebas: ficha ampliada abierta. */
     var debugFacts by mutableStateOf<String?>(null)
 
-    /** Solo pruebas: cielo 5×5 con una estrella por poner y el rescate ofrecido (para las capturas). */
+    /** Solo pruebas: cielo 5×5 con una estrella por poner (y otra mal puesta) y el rescate ofrecido (para las capturas). */
     fun debugRescue() {
         val p = Generator.generate(5, Difficulty.FACIL, 4242)
         val s = GameSession(p)
-        for (r in 0 until p.n - 1) s.cells[r * p.n + p.solution[r]] = com.tuestudio.constelia.core.Cell.STAR
+        // Como en la vida real: una de las estrellas está mal puesta, así el final
+        // automático tiene que moverla antes de encender la última.
+        for (r in 0 until p.n - 2) s.cells[r * p.n + p.solution[r]] = com.tuestudio.constelia.core.Cell.STAR
+        val r = p.n - 2
+        s.cells[r * p.n + (p.solution[r] + 2) % p.n] = com.tuestudio.constelia.core.Cell.STAR
         startSession("challenge", s)
-        rescueOffered = true; offerRescue = true
+        offerRescue = true
     }
 
     /** Constelación que revela un cielo (oficial o de su cultura). */
@@ -566,7 +582,13 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
         sessionKey = key
         selectedCell = -1
         clearTransient()
-        offerRescue = false; rescueActive = false; rescueOffered = false; stuckStars = -1
+        offerRescue = false; wrongMoves = 0; lastStarSinceMs = -1L; autoSolving = false; autoCell = -1
+        // Si el cielo anterior se terminó con ayuda, este empieza con un anuncio
+        // (cualquier dificultad). "Cielo despejado" sigue librando de anuncios.
+        if (data.adBeforeNextSky && !s.solved) {
+            if (System.currentTimeMillis() < data.clearSkyUntil) { data.adBeforeNextSky = false }
+            else preSkyAdPending = true
+        }
         fx.clear()
         closedRegions.clear(); closedRegions.addAll(com.tuestudio.constelia.core.SkyEvents.closedRegions(s))
         shootingThisSky = 0
@@ -611,7 +633,7 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
                 delay(1000)
                 val now = SystemClock.elapsedRealtime()
                 val s = session
-                if (running && screen == Screen.GAME && s != null && !s.solved) {
+                if (running && screen == Screen.GAME && s != null && !s.solved && !preSkyAdPending && !autoSolving) {
                     val dt = (now - last).coerceIn(0, 2000)
                     s.elapsedMs += dt
                     sinceSave += dt
@@ -625,11 +647,17 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
 
     // ---------------- Toques ----------------
 
+    /** Mientras va el anuncio de entrada o el final automático, el tablero no se toca. */
+    private val inputLocked get() = autoSolving || preSkyAdPending
+
     fun onCellTap(i: Int, longPress: Boolean) {
         val s = session ?: return
+        if (inputLocked) return
         selectedCell = i
         val wasStar = s.cells[i] == Cell.STAR
+        val before = s.cells.copyOf()
         val changed = s.tap(i, mode, data.settings.autoX, data.settings.starByLongPress, longPress)
+        if (changed) countWrongMove(s, before)
         if (changed && !wasStar && s.cells[i] == Cell.STAR) {
             val stars = s.stars()
             if (Rules.placementBreaksRule(s.n, s.puzzle.regions, stars, i)) {
@@ -646,12 +674,29 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
         if (changed) afterChange() else boardVersion++
     }
 
-    fun onDragStart(i: Int) { session?.dragStart(i); selectedCell = i; boardVersion++ }
-    fun onDragOver(i: Int) { session?.dragOver(i); boardVersion++ }
-    fun onDragEnd() { if (session?.dragEnd() == true) afterChange() }
+    private var dragBeforeCells: IntArray? = null
+    fun onDragStart(i: Int) {
+        if (inputLocked) return
+        dragBeforeCells = session?.cells?.copyOf()
+        session?.dragStart(i); selectedCell = i; boardVersion++
+    }
+    fun onDragOver(i: Int) { if (inputLocked) return; session?.dragOver(i); boardVersion++ }
+    fun onDragEnd() {
+        if (inputLocked) return
+        val s = session ?: return
+        val before = dragBeforeCells; dragBeforeCells = null
+        if (s.dragEnd()) { if (before != null) countWrongMove(s, before); afterChange() }
+    }
 
-    fun undo() { if (session?.undo() == true) afterChange() }
-    fun redo() { if (session?.redo() == true) afterChange() }
+    fun undo() { if (!inputLocked && session?.undo() == true) afterChange() }
+    fun redo() { if (!inputLocked && session?.redo() == true) afterChange() }
+
+    /** Cuenta el toque si fue equivocado estando ya en la última estrella. */
+    private fun countWrongMove(s: GameSession, before: IntArray) {
+        val starsBefore = before.count { it == Cell.STAR }
+        val inPhase = starsBefore >= s.n - 1 || s.cells.count { it == Cell.STAR } >= s.n - 1
+        if (inPhase && com.tuestudio.constelia.core.Rescue.isWrongMove(s.puzzle, before, s.cells)) wrongMoves++
+    }
     fun clearX() { if (session?.clearAllX() == true) afterChange() }
     fun clearPencil() { if (session?.clearPencil() == true) afterChange() }
 
@@ -667,7 +712,7 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
         message = null
         boardVersion++
         val s = session ?: return
-        if (s.checkSolved()) onSolved(s) else checkClosedRegions(s)
+        if (s.checkSolved()) onSolved(s) else { checkClosedRegions(s); checkRescue(s) }
         persist()
     }
 
@@ -708,7 +753,6 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
             boardVersion++
             return
         }
-        if (rescueActive) { giveNewHint(level = 3); return }
         val freeHint = s.hintsUsed == 0 || !AdPolicy.adsAllowed(data.totalSolved)
         when {
             freeHint -> giveNewHint()
@@ -730,7 +774,7 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
     fun giveNewHint(level: Int = 1) {
         val s = session ?: return
         offerRewardedHint = false
-        val h = (if (rescueActive) HintEngine.lastStarHint(s) else HintEngine.hint(s)) ?: return
+        val h = HintEngine.hint(s) ?: return
         s.hintsUsed++
         hintState = HintState(h, level)
         boardVersion++
@@ -740,25 +784,96 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
     // ---------------- Rescate de la última estrella ----------------
 
     private fun checkRescue(s: GameSession) {
-        val stars = s.cells.count { it == com.tuestudio.constelia.core.Cell.STAR }
-        if (stars != stuckStars) { stuckStars = stars; stuckSinceMs = s.elapsedMs }
-        if (offerRescue && stars != s.n - 1) offerRescue = false
-        if (hintState != null || rescueActive || offerRewardedHint) return
-        if (com.tuestudio.constelia.core.Rescue.shouldOffer(s.n, s.puzzle.difficulty, stars, s.elapsedMs - stuckSinceMs, rescueOffered, s.solved)) {
-            rescueOffered = true
+        if (s.solved || autoSolving) { offerRescue = false; return }
+        val stars = s.cells.count { it == Cell.STAR }
+        val inPhase = com.tuestudio.constelia.core.Rescue.inLastStarPhase(s.n, stars, s.solved)
+        if (inPhase && lastStarSinceMs < 0) lastStarSinceMs = s.elapsedMs
+        if (offerRescue && !inPhase) offerRescue = false
+        if (offerRescue || !inPhase || offerRewardedHint) return
+        if (com.tuestudio.constelia.core.Rescue.shouldOffer(s.n, stars, wrongMoves, s.elapsedMs - lastStarSinceMs, s.solved)) {
+            hintState = null
             offerRescue = true
+            boardVersion++
         }
     }
 
-    /** El jugador aceptó (y vio el vídeo, o era gratis): pista completa y modo rescate. */
-    fun acceptRescue() {
+    /** "No, gracias": se vuelve a ofrecer tras otros 5 toques equivocados o 2 minutos más. */
+    fun declineRescue() {
         offerRescue = false
-        rescueActive = true
-        message = null
-        giveNewHint(level = 3)
+        wrongMoves = 0
+        session?.let { lastStarSinceMs = it.elapsedMs }
     }
 
-    fun declineRescue() { offerRescue = false }
+    /**
+     * Final automático: tras el vídeo (o gratis antes del 6.º cielo), el juego
+     * hace los movimientos como debieron ser, uno a uno y a la vista: quita las
+     * estrellas mal puestas, pone las que faltan y el cielo se completa.
+     */
+    fun startAutoSolve() {
+        val s = session ?: return
+        if (s.solved || autoSolving) return
+        offerRescue = false
+        hintState = null
+        errorCell = -1
+        autoSolving = true
+        // Si ya hay anuncios, el próximo cielo empezará con uno (cualquier dificultad).
+        val adNext = AdPolicy.adsAllowed(data.totalSolved)
+        message = "✦ Así se resolvía: mira cómo se acomoda el cielo…"
+        boardVersion++
+        viewModelScope.launch {
+            // Esperar a volver a la pantalla después del vídeo.
+            while (!foreground) delay(150)
+            delay(700)
+            val before = s.snapshot()
+            val steps = com.tuestudio.constelia.core.Rescue.autoSteps(s.puzzle, s.cells)
+            var placed = s.cells.count { it == Cell.STAR }
+            for (st in steps) {
+                autoCell = st.cell; selectedCell = st.cell; boardVersion++
+                delay(420)
+                s.cells[st.cell] = st.value
+                if (st.value == Cell.STAR) {
+                    s.pencil[st.cell] = false
+                    placed++
+                    SoundPlayer.chime((placed - 1).coerceIn(0, 9), 0.25)
+                    fx.twinkle(st.cell)
+                } else {
+                    placed--
+                    SoundPlayer.chime(0, 0.15)
+                }
+                boardVersion++
+                delay(480)
+            }
+            autoCell = -1
+            selectedCell = -1
+            s.undoStack.addLast(before)
+            s.hintsUsed++
+            if (adNext) data.adBeforeNextSky = true
+            autoSolving = false
+            message = null
+            afterChange()
+            if (!s.solved) { // no debería pasar: la solución es única
+                message = "Listo: así quedaba el cielo."
+            }
+        }
+    }
+
+    /** El tablero de juego pide mostrar el anuncio de entrada (una sola vez). */
+    fun claimPreSkyAd(): Boolean {
+        if (!preSkyAdPending || preSkyAdShowing) return false
+        preSkyAdShowing = true
+        return true
+    }
+
+    fun onPreSkyAdFinished(impression: Boolean) {
+        preSkyAdShowing = false
+        preSkyAdPending = false
+        data.adBeforeNextSky = false
+        if (impression) {
+            data.solvedSinceLastAd = 0
+            data.lastInterstitialAt = System.currentTimeMillis()
+        }
+        persist()
+    }
 
     fun dismissHint() { hintState = null; boardVersion++ }
 
