@@ -435,30 +435,25 @@ private fun DrawScope.shootingStar(start: Offset, ang: Float, prog: Float, w: Fl
     }
 }
 
-/** Cortina de aurora: una cinta suave que ondula (un solo trazo degradado, sin franjas). */
+/**
+ * Cortina de aurora: muchas franjas finas que se solapan y cambian de brillo y
+ * largo con suavidad, así se ve como una cinta continua que ondula.
+ */
 private fun DrawScope.aurora(t: Float, w: Float, h: Float, y: Float, color: Color, alpha: Float, ph: Float, shift: Offset) {
     if (alpha <= 0.005f) return
-    val n = 24
+    val n = 40
     val step = (w + 40f) / (n - 1)
-    val path = Path()
-    val tops = FloatArray(n)
     for (i in 0 until n) {
-        tops[i] = y + shift.y + sin(i * 0.42f + t * 0.35f + ph) * h * 0.035f + sin(i * 0.17f - t * 0.21f + ph) * h * 0.02f
+        val x = -20f + i * step + shift.x
+        val top = y + shift.y + sin(i * 0.26f + t * 0.35f + ph) * h * 0.035f + sin(i * 0.11f - t * 0.21f + ph) * h * 0.02f
+        val glow = 0.55f + 0.45f * sin(i * 0.22f - t * 0.6f + ph)
+        val edge = kotlin.math.min(1f, kotlin.math.min(i, n - 1 - i) / 6f) // se desvanece en los extremos
+        val len = h * (0.11f + 0.04f * sin(i * 0.18f + t * 0.4f + ph))
+        drawLine(
+            Brush.verticalGradient(listOf(color.copy(alpha = alpha * glow * edge), color.copy(alpha = alpha * 0.35f * glow * edge), Color.Transparent), top, top + len),
+            Offset(x, top), Offset(x, top + len), step * 1.6f,
+        )
     }
-    val len = h * 0.14f
-    path.moveTo(-20f + shift.x, tops[0])
-    for (i in 1 until n) path.lineTo(-20f + i * step + shift.x, tops[i])
-    for (i in n - 1 downTo 0) {
-        val l = len * (0.7f + 0.3f * sin(i * 0.5f - t * 0.8f + ph))
-        path.lineTo(-20f + i * step + shift.x, tops[i] + l)
-    }
-    path.close()
-    val minTop = tops.min()
-    val glow = 0.75f + 0.25f * sin(t * 0.5f + ph)
-    drawPath(path, Brush.verticalGradient(
-        listOf(Color.Transparent, color.copy(alpha = alpha * 1.4f * glow), color.copy(alpha = alpha * 0.5f * glow), Color.Transparent),
-        minTop - h * 0.02f, minTop + len * 1.3f,
-    ))
 }
 
 /**
