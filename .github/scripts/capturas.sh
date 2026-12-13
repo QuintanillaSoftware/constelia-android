@@ -49,7 +49,11 @@ wait $REC || true
 sleep 1; adb pull /sdcard/cosmos.mp4 capturas/cosmos-video.mp4 || true
 for k in 1 2 3 4 5; do adb shell input swipe $((W/2)) $((H*80/100)) $((W/2)) $((H*25/100)) 250; sleep 0.5; done
 shot 04b-inicio-abajo
-tap_text "Ajustes" && shot 04c-ajustes && adb shell input keyevent 4 && sleep 1
+tap_text "⚙" && shot 04c-ajustes && adb shell input keyevent 4 && sleep 1
+# v1.3.0: lo que salió de la portada (pantalla de culturas y ventanas cortas).
+tap_text "Cielos ancestrales" && shot 04d-ancestrales && adb shell input keyevent 4 && sleep 1
+tap_text "Cambiar ›" && shot 04e-cielo-libre && adb shell input keyevent 4 && sleep 1
+tap_text "Reto a un amigo" && shot 04f-reto && adb shell input keyevent 4 && sleep 1
 for k in 1 2 3 4 5 6; do adb shell input swipe $((W/2)) $((H*25/100)) $((W/2)) $((H*80/100)) 250; sleep 0.5; done
 tap_text "Jugar" || true
 sleep 4
@@ -94,10 +98,13 @@ shot 16-racha-salvada
 adb shell input keyevent 4; sleep 1
 for k in 1 2; do adb shell input swipe $((W/2)) $((H*80/100)) $((W/2)) $((H*35/100)) 400; sleep 0.5; done
 sleep 2
+tap_text "Cielos ancestrales" || true
+sleep 2
 tap_text "▶ Elegir" || true
 shot 17-cultura-elegir
 tap_text "✦ Usar su estilo por 24 h" || tap_text "▶ Usar su estilo por 24 h" || true
 shot 17-estilo-activado
+adb shell input keyevent 4; sleep 1
 adb shell input keyevent 4; sleep 1
 for k in 1 2 3 4 5 6 7 8; do adb shell input swipe $((W/2)) $((H*25/100)) $((W/2)) $((H*80/100)) 200; sleep 0.3; done
 tap_text "Nuevo cielo" || true
