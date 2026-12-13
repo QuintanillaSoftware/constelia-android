@@ -1,5 +1,7 @@
 package com.tuestudio.constelia.ui
 
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.contentDescription
 import com.tuestudio.constelia.audio.SoundPlayer
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Canvas
@@ -167,7 +169,7 @@ fun RecordsScreen(vm: GameViewModel) {
     val list = all.filter { filter == null || it.n == filter }.sortedBy { it.timeMs }.take(30)
     Column(Modifier.fillMaxSize().systemBarsPadding()) {
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(8.dp)) {
-            TextButton(onClick = { vm.goHome() }) { Text("‹", fontSize = 26.sp, color = Night.Text) }
+            TextButton(onClick = { vm.goHome() }) { Text("‹", fontSize = 26.sp, color = Night.Text, modifier = Modifier.semantics { contentDescription = "Volver" }) }
             Text("MEJORES TIEMPOS", fontFamily = Cinzel, letterSpacing = 3.sp, color = Night.Text)
         }
         if (sizes.isNotEmpty()) {

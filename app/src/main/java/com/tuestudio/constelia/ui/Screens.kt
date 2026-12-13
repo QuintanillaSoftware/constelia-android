@@ -1,5 +1,10 @@
 package com.tuestudio.constelia.ui
 
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.contentDescription
 import com.tuestudio.constelia.audio.SoundPlayer
 import android.content.Intent
 import android.net.Uri
@@ -150,22 +155,24 @@ fun AppRoot(vm: GameViewModel, ads: AdService) {
                     }
                 }) {
                     when (vm.screen) {
-                        Screen.HOME -> HomeScreen(vm, ads)
+                        Screen.HOME -> TabletWidth { HomeScreen(vm, ads) }
                         Screen.GAME -> GameScreen(vm, ads)
-                        Screen.REVEAL -> RevealScreen(vm, ads)
-                        Screen.ARCHIVE -> ArchiveScreen(vm, ads)
-                        Screen.SETTINGS -> SettingsScreen(vm, ads)
+                        Screen.REVEAL -> TabletWidth { RevealScreen(vm, ads) }
+                        Screen.ARCHIVE -> TabletWidth { ArchiveScreen(vm, ads) }
+                        Screen.SETTINGS -> TabletWidth { SettingsScreen(vm, ads) }
                         Screen.TUTORIAL -> TutorialScreen(vm)
-                        Screen.HOWTO -> HowToScreen(vm)
-                        Screen.PROFILE -> ProfileScreen(vm)
+                        Screen.HOWTO -> TabletWidth { HowToScreen(vm) }
+                        Screen.PROFILE -> TabletWidth { ProfileScreen(vm) }
                         Screen.SHARED -> SharedSkyScreen(vm, ads)
-                        Screen.RECORDS -> RecordsScreen(vm)
-                        Screen.SPECIAL -> SpecialIntroScreen(vm)
+                        Screen.RECORDS -> TabletWidth { RecordsScreen(vm) }
+                        Screen.SPECIAL -> TabletWidth { SpecialIntroScreen(vm) }
                         Screen.PROMO -> PromoScreen(vm, active = vm.openingDone)
-                        Screen.ABOUT -> AboutScreen(vm)
-                        Screen.PRIVACY -> PrivacyScreen(vm)
+                        Screen.ABOUT -> TabletWidth { AboutScreen(vm) }
+                        Screen.PRIVACY -> TabletWidth { PrivacyScreen(vm) }
                         Screen.MAP -> StarMapScreen(vm)
-                        Screen.CULTURES -> CulturesScreen(vm, ads)
+                        Screen.CULTURES -> TabletWidth { CulturesScreen(vm, ads) }
+                        Screen.ACHIEVEMENTS -> TabletWidth { AchievementsScreen(vm) }
+                        Screen.STATS -> TabletWidth { StatsScreen(vm) }
                     }
                 }
             }
@@ -247,7 +254,7 @@ fun HomeScreen(vm: GameViewModel, ads: AdService) {
                 Modifier.size(44.dp).clip(CircleShape)
                     .background(Night.Surface.copy(alpha = 0.7f)).clickable { vm.screen = Screen.SETTINGS },
                 contentAlignment = Alignment.Center,
-            ) { Text("⚙", fontSize = 21.sp, color = Night.Text) }
+            ) { Text("⚙", fontSize = 21.sp, color = Night.Text, modifier = Modifier.semantics { contentDescription = "Ajustes" }) }
         }
         ShimmerTitle("CONSTELIA", 34, Modifier.cosmicEnter())
         Text(
@@ -261,6 +268,9 @@ fun HomeScreen(vm: GameViewModel, ads: AdService) {
             Text(com.tuestudio.constelia.core.SkyClock.status(skyNow, java.util.TimeZone.getDefault().getOffset(skyNow)),
                 color = Night.Mist, fontSize = 14.sp, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 2.dp))
         }
+        // v1.4: rango de astrónomo (toca para ver logros) y actualización lista, si la hay.
+        if (d.playerName.isNotBlank()) RankLine(vm)
+        UpdateReadyBanner()
         Spacer(Modifier.height(12.dp))
         Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             StatBox("${d.totalSolved}", "cielos resueltos", Modifier.weight(1f).fillMaxHeight())
@@ -272,7 +282,7 @@ fun HomeScreen(vm: GameViewModel, ads: AdService) {
         val active = vm.session
         if (active != null && !active.solved && vm.sessionKey?.startsWith("daily:") == false) {
             Spacer(Modifier.height(12.dp))
-            GoldButton("▶ Continuar ${vm.currentCulture?.title ?: if (vm.sessionKey == "free") "cielo libre" else "reto"} (${active.n}×${active.n})") {
+            GoldButton("▶ Continuar ${vm.currentCulture?.title ?: vm.currentEvent?.title ?: if (vm.sessionKey == "free") "cielo libre" else "reto"} (${active.n}×${active.n})") {
                 vm.continueActive()
             }
         }
@@ -288,7 +298,7 @@ fun HomeScreen(vm: GameViewModel, ads: AdService) {
                             "Los cielos libres suman a tus cielos resueltos y a tus récords."
                     },
                     contentAlignment = Alignment.Center,
-                ) { Text("ⓘ", color = Night.Mist, fontSize = 20.sp) }
+                ) { Text("ⓘ", color = Night.Mist, fontSize = 20.sp, modifier = Modifier.semantics { contentDescription = "Qué es la racha diaria" }) }
             }
             val todaySize = d.sessions["daily:$today"]?.n ?: if (newbie) 6 else dn
             val todayDiff = d.sessions["daily:$today"]?.puzzle?.difficulty ?: if (newbie) Difficulty.FACIL else dd
@@ -315,6 +325,9 @@ fun HomeScreen(vm: GameViewModel, ads: AdService) {
                 when { dailyDone -> "Ver cielo resuelto ✓"; dailyInProgress -> "Continuar"; else -> "Jugar" },
             ) { vm.openDaily(today) }
         }
+
+        // ---- v1.4: evento astronómico (solo en su fecha) ----
+        EventCard(vm)
 
         // ---- Cielo libre: un botón; el tamaño y la dificultad se cambian aparte ----
         Spacer(Modifier.height(12.dp))
@@ -345,6 +358,11 @@ fun HomeScreen(vm: GameViewModel, ads: AdService) {
             HomeTile("🏆", "Mejores tiempos", null) { vm.screen = Screen.RECORDS },
             HomeTile("🗓", "Archivo", "Días anteriores") { vm.screen = Screen.ARCHIVE },
             HomeTile("📖", "Cómo se juega", null) { vm.openHowTo() },
+            // v1.4: logros y estadísticas.
+            HomeTile("🏅", "Logros", vm.unseenAchievements.let { u ->
+                if (u > 0) "✦ ${if (u == 1) "1 nuevo" else "$u nuevos"}" else "${d.achievements.size} de ${com.tuestudio.constelia.core.Achievements.all.size}"
+            }, highlight = vm.unseenAchievements > 0) { vm.screen = Screen.ACHIEVEMENTS },
+            HomeTile("📊", "Estadísticas", "Tu progreso") { vm.screen = Screen.STATS },
         )
         for (row in tiles.chunked(2)) {
             Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -483,10 +501,10 @@ fun HomeScreen(vm: GameViewModel, ads: AdService) {
 }
 
 /** Acceso de la portada: icono, nombre y (opcional) una nota corta de estado. */
-private class HomeTile(val icon: String, val label: String, val note: String?, val highlight: Boolean = false, val onClick: () -> Unit)
+internal class HomeTile(val icon: String, val label: String, val note: String?, val highlight: Boolean = false, val onClick: () -> Unit)
 
 @Composable
-private fun HomeTileView(t: HomeTile, modifier: Modifier) {
+internal fun HomeTileView(t: HomeTile, modifier: Modifier) {
     Surface(
         onClick = t.onClick, modifier = modifier.heightIn(min = 64.dp).cosmicEnter().cosmicCard(14.dp),
         shape = RoundedCornerShape(14.dp), color = Night.Surface.copy(alpha = 0.85f),
@@ -513,7 +531,7 @@ fun CulturesScreen(vm: GameViewModel, ads: AdService) {
     var info by remember { mutableStateOf<String?>(null) }
     Column(Modifier.fillMaxSize().systemBarsPadding()) {
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(8.dp)) {
-            TextButton(onClick = { vm.goHome() }) { Text("‹", fontSize = 26.sp, color = Night.Text) }
+            TextButton(onClick = { vm.goHome() }) { Text("‹", fontSize = 26.sp, color = Night.Text, modifier = Modifier.semantics { contentDescription = "Volver" }) }
             Text("CIELOS ANCESTRALES", fontFamily = Cinzel, letterSpacing = 3.sp, color = Night.Text)
         }
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 20.dp)) {
@@ -552,6 +570,7 @@ fun GameScreen(vm: GameViewModel, ads: AdService) {
         key.startsWith("daily:") -> "CIELO DEL DÍA"
         key == "challenge" -> "RETO"
         vm.currentCulture != null -> vm.currentCulture!!.title.removePrefix("Cielo ").uppercase()
+        vm.currentEvent != null -> vm.currentEvent!!.title.uppercase()
         else -> "CIELO LIBRE"
     }
     val theme = vm.boardTheme
@@ -565,14 +584,18 @@ fun GameScreen(vm: GameViewModel, ads: AdService) {
     // El tablero manda: el panel de abajo nunca ocupa más del 42 % de la pantalla
     // (si no cabe, se desliza), así la letra grande no achica el tablero.
     val panelMax = maxHeight * 0.42f
-    Column(Modifier.fillMaxSize().padding(horizontal = 14.dp, vertical = 8.dp)) {
+    // v1.4: en horizontal o en tableta (ancho de 600 dp o más y mayor que el alto), el
+    // tablero va a la izquierda y el panel a la derecha. En un teléfono vertical, igual que antes.
+    val wide = maxWidth > maxHeight && maxWidth >= 600.dp
+    val top: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit = {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            TextButton(onClick = { if (!vm.autoSolving) vm.goHome() }) { Text("‹", fontSize = 26.sp, color = Night.Text) }
+            TextButton(onClick = { if (!vm.autoSolving) vm.goHome() }) { Text("‹", fontSize = 26.sp, color = Night.Text, modifier = Modifier.semantics { contentDescription = "Volver" }) }
             theme?.let { CultureEmblem(it, Modifier.size(30.dp)); Spacer(Modifier.width(6.dp)) }
             Text(title, fontFamily = Serif, letterSpacing = 1.sp, fontSize = 19.sp, maxLines = 1, softWrap = false,
                 overflow = TextOverflow.Ellipsis, color = Night.Text, modifier = Modifier.weight(1f))
-            if (!vm.data.settings.zen) Text("⏱ $timeText", color = Night.Gold, fontSize = 20.sp)
-            TextButton(onClick = { vm.openHowTo() }) { Text("?", fontSize = 20.sp, color = Night.Gold) }
+            if (!vm.data.settings.zen) Text("⏱ $timeText", color = Night.Gold, fontSize = 20.sp,
+                modifier = Modifier.semantics { contentDescription = "Tiempo $timeText" })
+            TextButton(onClick = { vm.openHowTo() }) { Text("?", fontSize = 20.sp, color = Night.Gold, modifier = Modifier.semantics { contentDescription = "Cómo se juega" }) }
         }
         val sub = buildString {
             if (key.startsWith("daily:")) append(vm.formatDate(key.removePrefix("daily:").toInt())).append(" · ")
@@ -609,6 +632,10 @@ fun GameScreen(vm: GameViewModel, ads: AdService) {
             )
             // Cielo reactivo: titileos, nubes y estrella fugaz por encima del tablero.
             BoardFxLayer(vm.fx, s.n, boardInsetFrac(theme), Modifier.matchParentSize())
+            // v1.4: con TalkBack, casillas que se pueden recorrer y tocar (sin TalkBack no hay nada).
+            if (rememberTouchExploration() && !vm.autoSolving && !vm.preSkyAdPending) {
+                BoardA11yLayer(s, version, boardInsetFrac(theme), theme != null, vm.selectedCell, Modifier.matchParentSize()) { i, long -> vm.onCellTap(i, long) }
+            }
             if (vm.preSkyAdPending) {
                 // Mientras llega el anuncio de entrada, el cielo queda tapado y el reloj quieto.
                 Box(Modifier.matchParentSize().background(Night.BgBottom.copy(alpha = 0.92f), RoundedCornerShape(12.dp)),
@@ -619,7 +646,8 @@ fun GameScreen(vm: GameViewModel, ads: AdService) {
           }
         }
 
-        Column(Modifier.fillMaxWidth().heightIn(max = panelMax).verticalScroll(rememberScrollState())) {
+    }
+    val panel: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit = {
         if (hint != null) {
             Surface(color = Night.Surface, shape = RoundedCornerShape(12.dp), modifier = Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(12.dp)) {
@@ -645,7 +673,7 @@ fun GameScreen(vm: GameViewModel, ads: AdService) {
             Text(
                 "✦ $placed de ${s.n} estrellas",
                 color = Night.Gold, fontSize = 18.sp, fontWeight = FontWeight.SemiBold,
-                textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth(),
+                textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite },
             )
             Text(
                 when {
@@ -654,7 +682,8 @@ fun GameScreen(vm: GameViewModel, ads: AdService) {
                     else -> "Falta${if (s.n - placed == 1) "" else "n"} ${s.n - placed}: una por fila, columna y zona, sin tocarse."
                 },
                 color = if (clash && vm.message == null) Night.Alert else Night.Mist,
-                fontSize = 16.sp, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth(),
+                fontSize = 16.sp, textAlign = TextAlign.Center,
+                modifier = Modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite },
             )
         }
         Spacer(Modifier.height(8.dp))
@@ -689,6 +718,20 @@ fun GameScreen(vm: GameViewModel, ads: AdService) {
             "Sin anuncios aquí · se guarda en cada toque",
             color = Night.Mist, fontSize = 14.sp, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth(),
         )
+        }
+    if (wide) {
+        Row(Modifier.fillMaxSize().padding(horizontal = 14.dp, vertical = 8.dp)) {
+            Column(Modifier.weight(1.2f).fillMaxHeight()) { top() }
+            Spacer(Modifier.width(16.dp))
+            Column(
+                Modifier.weight(0.8f).fillMaxHeight().verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.Center,
+            ) { panel() }
+        }
+    } else {
+        Column(Modifier.fillMaxSize().padding(horizontal = 14.dp, vertical = 8.dp)) {
+            top()
+            Column(Modifier.fillMaxWidth().heightIn(max = panelMax).verticalScroll(rememberScrollState())) { panel() }
         }
     }
     }
@@ -761,6 +804,8 @@ fun RevealScreen(vm: GameViewModel, ads: AdService) {
         lines.animateTo(1f, tween(1500, easing = LinearEasing))
     }
     val done = lines.value >= 1f
+    // v1.4: reseña de Google Play (una sola vez, tras el 5.º cielo sin pistas).
+    ReviewRequest(vm, done)
 
     Box(Modifier.fillMaxSize()) {
         Column(
@@ -840,6 +885,7 @@ fun RevealScreen(vm: GameViewModel, ads: AdService) {
                 else vm.data.bestTimes[n]?.let { Text("Tu récord en ${n}×${n}: ${vm.formatTime(it)}. ¿Puedes bajarlo?", color = Night.Mist, fontSize = 16.sp) }
                 if (vm.lastSolveWasDaily) Text("Racha diaria: ${vm.data.streak} ✦", color = Night.Gold)
                 vm.lastLitStar?.let { ls -> LitStarNote(ls) { vm.openMap() } }
+                NewAchievementsNote(vm)
                 Text("Código del cielo: $code", color = Night.Mist, fontSize = 16.sp)
             } else {
                 Text("Toca el cielo para saltar la animación", color = Night.Mist, fontSize = 15.sp)
@@ -873,7 +919,7 @@ fun ArchiveScreen(vm: GameViewModel, ads: AdService) {
     }
     Column(Modifier.fillMaxSize().systemBarsPadding()) {
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(8.dp)) {
-            TextButton(onClick = { vm.goHome() }) { Text("‹", fontSize = 26.sp, color = Night.Text) }
+            TextButton(onClick = { vm.goHome() }) { Text("‹", fontSize = 26.sp, color = Night.Text, modifier = Modifier.semantics { contentDescription = "Volver" }) }
             Text("ARCHIVO DE CIELOS", fontFamily = Serif, letterSpacing = 3.sp, color = Night.Text)
         }
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 20.dp)) {
@@ -923,7 +969,7 @@ fun SettingsScreen(vm: GameViewModel, ads: AdService) {
     val st = vm.data.settings
     Column(Modifier.fillMaxSize().systemBarsPadding()) {
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(8.dp)) {
-            TextButton(onClick = { vm.goHome() }) { Text("‹", fontSize = 26.sp, color = Night.Text) }
+            TextButton(onClick = { vm.goHome() }) { Text("‹", fontSize = 26.sp, color = Night.Text, modifier = Modifier.semantics { contentDescription = "Volver" }) }
             Text("AJUSTES", fontFamily = Serif, letterSpacing = 3.sp, color = Night.Text)
         }
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 20.dp)) {
@@ -946,6 +992,9 @@ fun SettingsScreen(vm: GameViewModel, ads: AdService) {
             Text("Racha actual: ${vm.shownStreak} · Mejor racha: ${d.bestStreak}", color = Night.Text)
             for ((n, ms) in d.bestTimes.toSortedMap()) Text("Récord ${n}×${n}: ${vm.formatTime(ms)}", color = Night.Mist)
             TextButton(onClick = { vm.screen = Screen.RECORDS }) { Text("Ver mejores tiempos ›", color = Night.Gold) }
+            // v1.4: estadísticas completas, logros y recordatorio diario.
+            ProgressLinks(vm)
+            ReminderSettings(vm)
 
             Spacer(Modifier.height(16.dp))
             Text("CONTRATO DE ANUNCIOS", fontFamily = Serif, letterSpacing = 3.sp, color = Night.Gold)
@@ -984,6 +1033,8 @@ fun SettingsScreen(vm: GameViewModel, ads: AdService) {
                     Text("Opciones de privacidad", color = Night.Text)
                 }
             }
+            // v1.4: borrar el progreso desde el juego.
+            WipeProgressSection(vm)
             Spacer(Modifier.height(16.dp))
         }
         AdBanner(enabled = AdPolicy.adsAllowed(vm.data.totalSolved) && ads.sdkReady)
@@ -995,7 +1046,7 @@ fun SettingsScreen(vm: GameViewModel, ads: AdService) {
 // =====================================================================
 
 @Composable
-private fun StatBox(value: String, label: String, modifier: Modifier = Modifier) {
+internal fun StatBox(value: String, label: String, modifier: Modifier = Modifier) {
     // Las tres cajas se reparten el ancho por igual: con letra grande nunca se salen de la pantalla.
     Surface(color = Night.Surface.copy(alpha = 0.72f), shape = RoundedCornerShape(12.dp), modifier = modifier.cosmicEnter().cosmicCard(12.dp)) {
         Column(Modifier.padding(horizontal = 6.dp, vertical = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -1006,14 +1057,14 @@ private fun StatBox(value: String, label: String, modifier: Modifier = Modifier)
 }
 
 @Composable
-private fun Card(content: @Composable () -> Unit) {
+internal fun Card(content: @Composable () -> Unit) {
     Surface(color = Night.Surface.copy(alpha = 0.72f), shape = RoundedCornerShape(16.dp), modifier = Modifier.fillMaxWidth().cosmicEnter().cosmicCard(16.dp)) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) { content() }
     }
 }
 
 @Composable
-private fun GoldButton(text: String, modifier: Modifier = Modifier.fillMaxWidth(), onClick: () -> Unit) {
+internal fun GoldButton(text: String, modifier: Modifier = Modifier.fillMaxWidth(), onClick: () -> Unit) {
     Button(
         onClick = onClick, modifier = modifier.heightIn(min = 54.dp).cosmicButton(),
         colors = ButtonDefaults.buttonColors(containerColor = Night.Gold, contentColor = Night.BgBottom),
@@ -1021,7 +1072,7 @@ private fun GoldButton(text: String, modifier: Modifier = Modifier.fillMaxWidth(
 }
 
 @Composable
-private fun Chip(text: String, selected: Boolean, onClick: () -> Unit) {
+internal fun Chip(text: String, selected: Boolean, onClick: () -> Unit) {
     FilterChip(
         selected = selected, onClick = onClick, label = { Text(text, fontSize = 17.sp, fontWeight = FontWeight.Medium) },
         colors = FilterChipDefaults.filterChipColors(
@@ -1064,7 +1115,7 @@ private fun RoundTool(symbol: String, label: String, enabled: Boolean = true, mo
 }
 
 @Composable
-private fun Toggle(label: String, value: Boolean, onChange: (Boolean) -> Unit) {
+internal fun Toggle(label: String, value: Boolean, onChange: (Boolean) -> Unit) {
     Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(label, color = Night.Text, modifier = Modifier.weight(1f))
         Switch(checked = value, onCheckedChange = onChange)
@@ -1331,5 +1382,18 @@ private fun LitStarNote(ls: LitStar, onMap: () -> Unit) {
                 fontSize = 16.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center)
             Text("Ver mi mapa estelar ›", color = Night.Mist, fontSize = 15.sp)
         }
+    }
+}
+
+
+/**
+ * v1.4: en tabletas y en horizontal, las pantallas de lectura no se estiran de
+ * borde a borde: quedan centradas con un ancho cómodo. En un teléfono vertical
+ * (menos de 640 dp de ancho) no cambia nada.
+ */
+@Composable
+internal fun TabletWidth(content: @Composable () -> Unit) {
+    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+        Box(Modifier.widthIn(max = 640.dp).fillMaxSize()) { content() }
     }
 }

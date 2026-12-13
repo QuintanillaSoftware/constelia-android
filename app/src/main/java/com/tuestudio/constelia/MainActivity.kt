@@ -3,6 +3,7 @@ package com.tuestudio.constelia
 import android.app.Application
 import android.content.Intent
 import android.os.Bundle
+import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -19,9 +20,18 @@ class ConsteliaApp : Application() {
 }
 
 class MainActivity : ComponentActivity() {
+    companion object {
+        /** Extra del widget y del recordatorio: qué abrir al entrar. */
+        const val EXTRA_OPEN = "constelia.open"
+        const val OPEN_DAILY = "daily"
+    }
+
     private val vm: GameViewModel by viewModels()
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        // v1.4: pantalla de arranque nativa (Android 12+ y anteriores), con el
+        // mismo fondo Noche y la estrella del ícono; luego sigue el opening de marca.
+        installSplashScreen()
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         val ads = (application as ConsteliaApp).ads
@@ -38,6 +48,8 @@ class MainActivity : ComponentActivity() {
         }
         // ¿Se abrió desde un enlace compartido? (solo la primera vez, no al girar la pantalla)
         if (savedInstanceState == null) handleLink(intent)
+        // v1.4: ¿hay versión nueva en Google Play? Se descarga sin molestar.
+        com.tuestudio.constelia.play.PlayStore.checkForUpdate(this)
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -48,6 +60,12 @@ class MainActivity : ComponentActivity() {
 
     /** Enlaces: constelia://cielo?d=... o https://.../constelia-cielo/?d=... */
     private fun handleLink(intent: Intent?) {
+        // v1.4: desde el widget o el recordatorio se abre directo el Cielo del día.
+        if (intent?.getStringExtra(EXTRA_OPEN) == OPEN_DAILY) {
+            intent?.removeExtra(EXTRA_OPEN)
+            if (vm.data.tutorialDone && vm.data.playerName.isNotBlank()) vm.openDaily()
+            return
+        }
         val data = intent?.data ?: return
         // Solo en versiones de prueba: abre un nivel especial directo (para las capturas automáticas).
         if (BuildConfig.DEBUG) runCatching { data.getQueryParameter("especial") }.getOrNull()?.let { vm.debugOpenSpecial(it); return }

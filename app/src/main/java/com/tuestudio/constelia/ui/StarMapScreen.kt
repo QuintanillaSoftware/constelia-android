@@ -1,5 +1,7 @@
 package com.tuestudio.constelia.ui
 
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -85,7 +87,7 @@ fun StarMapScreen(vm: GameViewModel) {
 
     Column(Modifier.fillMaxSize().systemBarsPadding()) {
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(horizontal = 8.dp)) {
-            TextButton(onClick = { vm.goHome() }) { Text("‹", fontSize = 26.sp, color = Night.Text) }
+            TextButton(onClick = { vm.goHome() }) { Text("‹", fontSize = 26.sp, color = Night.Text, modifier = Modifier.semantics { contentDescription = "Volver" }) }
             Column(Modifier.weight(1f)) {
                 Text("TU MAPA ESTELAR", fontFamily = Cinzel, letterSpacing = 3.sp, color = Night.Gold, fontSize = 18.sp)
                 Text("$lit de $total estrellas · ${StarMap.completed(lit)} de ${StarMap.list.size} constelaciones",

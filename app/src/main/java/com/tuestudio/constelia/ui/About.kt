@@ -1,5 +1,7 @@
 package com.tuestudio.constelia.ui
 
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.contentDescription
 import android.content.Intent
 import android.net.Uri
 import androidx.activity.compose.BackHandler
@@ -84,7 +86,7 @@ fun AboutScreen(vm: GameViewModel) {
 
     Column(Modifier.fillMaxSize().systemBarsPadding()) {
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(8.dp)) {
-            TextButton(onClick = { vm.goHome() }) { Text("‹", fontSize = 26.sp, color = Night.Text) }
+            TextButton(onClick = { vm.goHome() }) { Text("‹", fontSize = 26.sp, color = Night.Text, modifier = Modifier.semantics { contentDescription = "Volver" }) }
             Text("ACERCA DE", fontFamily = Cinzel, letterSpacing = 3.sp, color = Night.Text)
         }
         Column(
@@ -200,7 +202,7 @@ fun PrivacyScreen(vm: GameViewModel) {
     BackHandler { vm.screen = Screen.ABOUT }
     Column(Modifier.fillMaxSize().systemBarsPadding()) {
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(8.dp)) {
-            TextButton(onClick = { vm.screen = Screen.ABOUT }) { Text("‹", fontSize = 26.sp, color = Night.Text) }
+            TextButton(onClick = { vm.screen = Screen.ABOUT }) { Text("‹", fontSize = 26.sp, color = Night.Text, modifier = Modifier.semantics { contentDescription = "Volver" }) }
             Text("PRIVACIDAD", fontFamily = Cinzel, letterSpacing = 3.sp, color = Night.Text)
         }
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 20.dp)) {

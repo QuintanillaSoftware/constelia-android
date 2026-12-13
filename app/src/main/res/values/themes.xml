@@ -6,5 +6,11 @@
         <item name="android:statusBarColor">@android:color/transparent</item>
         <item name="android:navigationBarColor">@android:color/transparent</item>
     </style>
+    <!-- v1.4: pantalla de arranque nativa (core-splashscreen): fondo Noche y la estrella del ícono. -->
+    <style name="Theme.Constelia.Starting" parent="Theme.SplashScreen">
+        <item name="windowSplashScreenBackground">@color/night_bg</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/ic_launcher_foreground</item>
+        <item name="postSplashScreenTheme">@style/Theme.Constelia</item>
+    </style>
     <color name="night_bg">#0B1026</color>
 </resources>

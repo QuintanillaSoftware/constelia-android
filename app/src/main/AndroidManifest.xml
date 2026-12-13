@@ -4,6 +4,9 @@
 
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <!-- v1.4: recordatorio diario opcional (apagado por defecto; Android 13+ pide permiso al activarlo). -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
 
     <application
         android:name=".ConsteliaApp"
@@ -27,6 +30,7 @@
             android:name=".MainActivity"
             android:exported="true"
             android:launchMode="singleTask"
+            android:theme="@style/Theme.Constelia.Starting"
             android:windowSoftInputMode="adjustResize">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
@@ -47,5 +51,22 @@
                 <data android:scheme="https" android:host="amoisesquintanilla-create.github.io" android:pathPrefix="/constelia-cielo" />
             </intent-filter>
         </activity>
+
+        <!-- v1.4: recordatorio diario (alarma inexacta) y su reprogramación tras reiniciar o actualizar. -->
+        <receiver android:name=".notify.ReminderReceiver" android:exported="false" />
+        <receiver android:name=".notify.ReminderBootReceiver" android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+        </receiver>
+
+        <!-- v1.4: widget "Cielo del día" para la pantalla de inicio. -->
+        <receiver android:name=".widget.DailyWidget" android:exported="false" android:label="Cielo del día">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_daily_info" />
+        </receiver>
     </application>
 </manifest>
