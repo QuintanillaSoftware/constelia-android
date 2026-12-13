@@ -97,6 +97,7 @@ dependencies {
     implementation(libs.androidx.profileinstaller)
     implementation(libs.play.review.ktx)
     implementation(libs.play.app.update.ktx)
+    implementation(libs.play.games)
     debugImplementation(libs.androidx.ui.tooling)
 
     testImplementation(libs.junit)

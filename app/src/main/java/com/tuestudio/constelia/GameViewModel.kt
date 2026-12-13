@@ -964,6 +964,7 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
         val best = data.bestTimes[s.n]
         lastSolveWasRecord = best != null && s.elapsedMs < best
         if (best == null || s.elapsedMs < best) data.bestTimes[s.n] = s.elapsedMs
+        com.tuestudio.constelia.play.PlayGames.submitSolve(s.n, s.elapsedMs, data.totalSolved)
         lastSolveWasDaily = false
         if (key.startsWith("daily:")) {
             val dk = key.removePrefix("daily:").toInt()
@@ -1122,6 +1123,31 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
         activity.finishAffinity()
         if (restart != null) activity.startActivity(restart)
         Runtime.getRuntime().exit(0)
+    }
+
+    /** v1.5: Play Juegos. Sube una copia del progreso a la nube. */
+    fun cloudSave(activity: android.app.Activity) {
+        val pg = com.tuestudio.constelia.play.PlayGames
+        pg.status = tr("Guardando en la nube…")
+        val desc = tr("{0} cielos resueltos · racha {1}", data.totalSolved, data.streak)
+        pg.saveToCloud(activity, store.exportJson(data), desc) { ok ->
+            pg.status = if (ok) tr("✓ Progreso guardado en la nube.") else tr("No se pudo guardar. Revisa tu conexión e inténtalo de nuevo.")
+        }
+    }
+
+    /** v1.5: Play Juegos. Trae la copia de la nube y reinicia el juego con ella. */
+    fun cloudRestore(activity: android.app.Activity) {
+        val pg = com.tuestudio.constelia.play.PlayGames
+        pg.status = tr("Buscando tu copia en la nube…")
+        pg.loadFromCloud(activity) { json ->
+            if (json == null) { pg.status = tr("No hay ninguna copia en la nube todavía."); return@loadFromCloud }
+            if (!store.importJson(json)) { pg.status = tr("La copia de la nube no se pudo leer."); return@loadFromCloud }
+            val restart = activity.packageManager.getLaunchIntentForPackage(activity.packageName)
+                ?.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK or android.content.Intent.FLAG_ACTIVITY_CLEAR_TASK)
+            activity.finishAffinity()
+            if (restart != null) activity.startActivity(restart)
+            Runtime.getRuntime().exit(0)
+        }
     }
 
     /** v1.5: cambia el idioma ("" = el del teléfono) y vuelve a dibujar todo. */

@@ -136,6 +136,19 @@ class SaveStore(context: Context) {
         runCatching { f.get() }
     }
 
+    /** v1.5: copia del progreso para la nube de Play Juegos. */
+    fun exportJson(data: AppData): String = toJson(data).toString()
+
+    /** v1.5: reemplaza la partida por una copia (de la nube). Devuelve false si no es válida. */
+    fun importJson(json: String): Boolean {
+        val ok = runCatching { val d = AppData(); fromJson(JSONObject(json), d); d.totalSolved >= 0 }.getOrDefault(false)
+        if (!ok || frozen) return false
+        val f = writer.submit { writeAtomic(json) }
+        runCatching { f.get() }
+        frozen = true // la app se reinicia enseguida con la copia
+        return true
+    }
+
     @Synchronized
     private fun writeAtomic(json: String) {
         if (frozen) return

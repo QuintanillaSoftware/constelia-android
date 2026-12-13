@@ -3,7 +3,7 @@ package com.tuestudio.constelia.core
 /** Catálogo en inglés (v1.5.0): texto original en español → traducción. Generado una vez y revisado a mano. */
 object I18nEn {
     val map: Map<String, String> by lazy {
-        val m = HashMap<String, String>(2268)
+        val m = HashMap<String, String>(2314)
         p0(m)
         p1(m)
         p2(m)
@@ -1131,5 +1131,28 @@ object I18nEn {
         m["Puedes pedirnos información, corrección o eliminación de cualquier dato que nos hayas enviado por correo, y retirar tu consentimiento de anuncios personalizados en cualquier momento desde el juego o desde Android."] = "You can ask us for information, correction or deletion of any data you've sent us by email, and withdraw your consent to personalized ads at any time from the game or from Android."
         m["Cambios a esta política"] = "Changes to this policy"
         m["Si cambia la forma en que el juego usa los datos, actualizaremos esta política y la fecha de abajo, y lo indicaremos en las novedades de la versión."] = "If the way the game uses data changes, we'll update this policy and the date below, and we'll mention it in the version's release notes."
+        m["Guardando en la nube…"] = "Saving to the cloud…"
+        m["{0} cielos resueltos · racha {1}"] = "{0} skies solved · streak {1}"
+        m["✓ Progreso guardado en la nube."] = "✓ Progress saved to the cloud."
+        m["No se pudo guardar. Revisa tu conexión e inténtalo de nuevo."] = "Couldn't save. Check your connection and try again."
+        m["Buscando tu copia en la nube…"] = "Looking for your cloud copy…"
+        m["No hay ninguna copia en la nube todavía."] = "There's no cloud copy yet."
+        m["La copia de la nube no se pudo leer."] = "The cloud copy couldn't be read."
+        m["GOOGLE PLAY JUEGOS"] = "GOOGLE PLAY GAMES"
+        m["Opcional: compara tus tiempos en las clasificaciones y guarda una copia de tu progreso en tu cuenta para recuperarla en otro teléfono."] = "Optional: compare your times on the leaderboards and save a copy of your progress to your account to recover it on another phone."
+        m["Conectar con Play Juegos"] = "Connect to Play Games"
+        m["🏆 Ver clasificaciones"] = "🏆 View leaderboards"
+        m["☁ Guardar mi progreso en la nube"] = "☁ Save my progress to the cloud"
+        m["☁ Recuperar mi progreso de la nube"] = "☁ Restore my progress from the cloud"
+        m["Se reemplaza el progreso de este teléfono por la copia de la nube y el juego se reinicia."] = "This phone's progress will be replaced by the cloud copy and the game will restart."
+        m["Recuperar"] = "Restore"
+        m["13 de diciembre de 2026"] = "December 13, 2026"
+        m["Recordatorio, widget e idioma"] = "Reminder, widget and language"
+        m["Si activas el recordatorio diario, el juego te pide permiso para mostrar notificaciones (Android 13 o más). El aviso se programa en tu teléfono, sin servidores, y puedes apagarlo cuando quieras en Ajustes. El widget del Cielo del día y el idioma que elijas también se guardan solo en tu teléfono."] = "If you turn on the daily reminder, the game asks for permission to show notifications (Android 13 or later). The reminder is scheduled on your phone, without servers, and you can turn it off at any time in Settings. The Daily Sky widget and the language you choose are also stored only on your phone."
+        m["Google Play Juegos (opcional)"] = "Google Play Games (optional)"
+        m["Si conectas Google Play Juegos, Google recibe tu perfil de jugador de Play Juegos, tus mejores tiempos y tu total de cielos resueltos para las clasificaciones y, solo cuando tocas «Guardar mi progreso en la nube», una copia de tu progreso que queda en tu cuenta. Google trata esos datos según su política: https://policies.google.com/privacy"] = "If you connect Google Play Games, Google receives your Play Games player profile, your best times and your total skies solved for the leaderboards and, only when you tap «Save my progress to the cloud», a copy of your progress that stays in your account. Google handles that data under its policy: https://policies.google.com/privacy"
+        m["Es opcional: si no lo conectas, nada de esto sale del teléfono. Puedes borrar tus datos de Play Juegos desde la app o los ajustes de Google Play Juegos."] = "It's optional: if you don't connect it, none of this leaves the phone. You can delete your Play Games data from the Google Play Games app or settings."
+        m["Tus datos de juego no salen del teléfono, salvo lo que guardes en Google Play Juegos si lo conectas. Las comunicaciones con Google usan cifrado HTTPS. El juego no pide permisos sensibles: solo internet, el estado de la red, el identificador de publicidad (que usa el SDK de anuncios) y, si activas el recordatorio, mostrar notificaciones y volver a programarlo cuando el teléfono se reinicia."] = "Your game data doesn't leave the phone, except what you save to Google Play Games if you connect it. Communications with Google use HTTPS encryption. The game doesn't ask for sensitive permissions: only internet, network state, the advertising ID (used by the ad SDK) and, if you turn on the reminder, showing notifications and rescheduling it when the phone restarts."
+        m["También puedes borrarlo todo desde el juego: Ajustes → Borrar mi progreso."] = "You can also delete everything from the game: Settings → Delete my progress."
     }
 }

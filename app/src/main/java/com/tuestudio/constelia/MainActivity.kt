@@ -100,6 +100,7 @@ class MainActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         vm.onResume()
+        com.tuestudio.constelia.play.PlayGames.attach(this) // v1.5: solo si está configurado
     }
 
     override fun onPause() {

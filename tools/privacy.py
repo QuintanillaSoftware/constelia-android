@@ -19,7 +19,7 @@ STUDIO = {
     "email": "quintanillasoftware@gmail.com",
     "url": "https://quintanillasoftware.github.io/constelia/privacidad.html",
 }
-UPDATED = "8 de diciembre de 2026"
+UPDATED = "13 de diciembre de 2026"
 
 S = STUDIO
 SECTIONS = [
@@ -48,14 +48,22 @@ SECTIONS = [
         "Si usas «Compartir / Retar», el juego prepara un texto con tu nombre de jugador, tu tiempo y el código del cielo, y tú eliges con qué app enviarlo. No pasa por nuestros servidores.",
         "Si usas «Reportar cielo o anuncio», se abre tu app de correo con un mensaje que incluye el código del cielo, la hora y la pantalla. Solo se envía si tú lo mandas; usamos ese correo únicamente para responderte y resolver el problema.",
     ]),
+    ("Recordatorio, widget e idioma", [
+        "Si activas el recordatorio diario, el juego te pide permiso para mostrar notificaciones (Android 13 o más). El aviso se programa en tu teléfono, sin servidores, y puedes apagarlo cuando quieras en Ajustes. El widget del Cielo del día y el idioma que elijas también se guardan solo en tu teléfono.",
+    ]),
+    ("Google Play Juegos (opcional)", [
+        "Si conectas Google Play Juegos, Google recibe tu perfil de jugador de Play Juegos, tus mejores tiempos y tu total de cielos resueltos para las clasificaciones y, solo cuando tocas «Guardar mi progreso en la nube», una copia de tu progreso que queda en tu cuenta. Google trata esos datos según su política: https://policies.google.com/privacy",
+        "Es opcional: si no lo conectas, nada de esto sale del teléfono. Puedes borrar tus datos de Play Juegos desde la app o los ajustes de Google Play Juegos.",
+    ]),
     ("Para qué usamos los datos", [
         "Para que el juego funcione (guardar tu partida y tus récords), para mostrar anuncios que lo financian y para atender tus mensajes de soporte. No vendemos datos personales ni los usamos para otros fines.",
     ]),
     ("Seguridad", [
-        "Tus datos de juego no salen del teléfono. Las comunicaciones del SDK de anuncios con Google usan cifrado HTTPS. El juego no pide permisos sensibles: solo internet, el estado de la red y el identificador de publicidad, que usa el SDK de anuncios.",
+        "Tus datos de juego no salen del teléfono, salvo lo que guardes en Google Play Juegos si lo conectas. Las comunicaciones con Google usan cifrado HTTPS. El juego no pide permisos sensibles: solo internet, el estado de la red, el identificador de publicidad (que usa el SDK de anuncios) y, si activas el recordatorio, mostrar notificaciones y volver a programarlo cuando el teléfono se reinicia.",
     ]),
     ("Cuánto tiempo se guardan y cómo borrarlos", [
         "Los datos del juego se guardan en tu teléfono mientras tengas la app instalada. Para borrarlos todos: Ajustes de Android → Aplicaciones → Constelia → Almacenamiento → Borrar datos, o desinstala el juego.",
+        "También puedes borrarlo todo desde el juego: Ajustes → Borrar mi progreso.",
         "Los datos que recibe Google por los anuncios se conservan según la política de Google. Los correos de soporte se conservan solo el tiempo necesario para atender tu caso; puedes pedir que los borremos escribiendo a " + S['email'] + ".",
     ]),
     ("Niñas, niños y adolescentes", [

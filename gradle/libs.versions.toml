@@ -13,6 +13,7 @@ splashscreen = "1.2.0"       # Pantalla de arranque nativa
 profileinstaller = "1.4.1"   # Perfil de arranque (Baseline Profile)
 playReview = "2.0.2"         # Reseña dentro del juego
 playAppUpdate = "2.1.0"      # Actualizaciones dentro de la app
+playGames = "22.1.0"         # Google Play Juegos v2 (nube y clasificaciones)
 
 [libraries]
 androidx-compose-bom = { group = "androidx.compose", name = "compose-bom", version.ref = "composeBom" }
@@ -31,6 +32,7 @@ androidx-core-splashscreen = { group = "androidx.core", name = "core-splashscree
 androidx-profileinstaller = { group = "androidx.profileinstaller", name = "profileinstaller", version.ref = "profileinstaller" }
 play-review-ktx = { group = "com.google.android.play", name = "review-ktx", version.ref = "playReview" }
 play-app-update-ktx = { group = "com.google.android.play", name = "app-update-ktx", version.ref = "playAppUpdate" }
+play-games = { group = "com.google.android.gms", name = "play-services-games-v2", version.ref = "playGames" }
 junit = { group = "junit", name = "junit", version.ref = "junit" }
 
 [plugins]

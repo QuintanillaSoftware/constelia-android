@@ -617,3 +617,34 @@ fun LanguageSettings(vm: GameViewModel) {
         }
     }
 }
+
+/** v1.5: Google Play Juegos (solo aparece si el juego trae su configuración). */
+@Composable
+fun PlayGamesSection(vm: GameViewModel) {
+    val context = LocalContext.current
+    val activity = LocalActivity.current ?: return
+    val pg = com.tuestudio.constelia.play.PlayGames
+    if (!pg.configured(context)) return
+    SectionTitle(tr("GOOGLE PLAY JUEGOS"))
+    Text(
+        tr("Opcional: compara tus tiempos en las clasificaciones y guarda una copia de tu progreso en tu cuenta para recuperarla en otro teléfono."),
+        color = Night.Mist, fontSize = 15.sp,
+    )
+    if (!pg.signedIn) {
+        OutlinedButton(onClick = { pg.signIn(activity) }, modifier = Modifier.fillMaxWidth()) { Text(tr("Conectar con Play Juegos"), color = Night.Text) }
+    } else {
+        OutlinedButton(onClick = { pg.showLeaderboards(activity) }, modifier = Modifier.fillMaxWidth()) { Text(tr("🏆 Ver clasificaciones"), color = Night.Text) }
+        OutlinedButton(onClick = { vm.cloudSave(activity) }, modifier = Modifier.fillMaxWidth()) { Text(tr("☁ Guardar mi progreso en la nube"), color = Night.Text) }
+        var confirm by remember { mutableStateOf(false) }
+        if (!confirm) {
+            OutlinedButton(onClick = { confirm = true }, modifier = Modifier.fillMaxWidth()) { Text(tr("☁ Recuperar mi progreso de la nube"), color = Night.Text) }
+        } else {
+            Text(tr("Se reemplaza el progreso de este teléfono por la copia de la nube y el juego se reinicia."), color = Night.Gold, fontSize = 15.sp)
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                OutlinedButton(onClick = { confirm = false }, modifier = Modifier.weight(1f)) { Text(tr("Cancelar"), color = Night.Text) }
+                OutlinedButton(onClick = { confirm = false; vm.cloudRestore(activity) }, modifier = Modifier.weight(1f)) { Text(tr("Recuperar"), color = Night.Gold) }
+            }
+        }
+    }
+    if (pg.status.isNotBlank()) Text(pg.status, color = Night.Mist, fontSize = 15.sp)
+}

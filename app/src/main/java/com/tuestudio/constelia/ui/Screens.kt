@@ -1035,6 +1035,7 @@ fun SettingsScreen(vm: GameViewModel, ads: AdService) {
                 }
             }
             // v1.4: borrar el progreso desde el juego.
+            PlayGamesSection(vm)
             WipeProgressSection(vm)
             Spacer(Modifier.height(16.dp))
         }
