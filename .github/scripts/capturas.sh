@@ -54,6 +54,9 @@ tap_text "⚙" && shot 04c-ajustes && adb shell input keyevent 4 && sleep 1
 tap_text "Cielos ancestrales" && shot 04d-ancestrales && adb shell input keyevent 4 && sleep 1
 tap_text "Cambiar ›" && shot 04e-cielo-libre && adb shell input keyevent 4 && sleep 1
 tap_text "Reto a un amigo" && shot 04f-reto && adb shell input keyevent 4 && sleep 1
+# v1.4.0: logros, estadísticas y ajustes nuevos (recordatorio y borrar progreso).
+tap_text "Logros" && shot 04g-logros && adb shell input keyevent 4 && sleep 1
+tap_text "Estadísticas" && shot 04h-estadisticas && adb shell input keyevent 4 && sleep 1
 for k in 1 2 3 4 5 6; do adb shell input swipe $((W/2)) $((H*25/100)) $((W/2)) $((H*80/100)) 250; sleep 0.5; done
 tap_text "Jugar" || true
 sleep 4
@@ -67,6 +70,12 @@ adb shell input tap $((W*75/100)) $((H*40/100))
 shot 06-juego-marcas
 tap_text "Verificar" || true
 shot 07-juego-verificar
+# v1.4.0: el juego en horizontal (tablero a la izquierda, panel a la derecha).
+adb shell settings put system accelerometer_rotation 0 || true
+adb shell settings put system user_rotation 1 || true
+sleep 3; shot 07b-juego-horizontal
+adb shell settings put system user_rotation 0 || true
+sleep 2
 # Niveles especiales (Cielos ancestrales), abiertos con el enlace de prueba.
 for c in azteca egipcia arabe hindu polinesia nordica; do
   adb shell am start -W -a android.intent.action.VIEW -d "constelia://cielo?especial=$c" >/dev/null
