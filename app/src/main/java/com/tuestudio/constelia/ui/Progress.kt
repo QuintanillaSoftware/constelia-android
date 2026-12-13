@@ -488,7 +488,7 @@ private fun DailyCalendar(vm: GameViewModel) {
         }
     }
     Row(Modifier.fillMaxWidth()) {
-        for (w in listOf("L", "M", "M", "J", "V", "S", "D")) Text(w, color = Night.Mist, fontSize = 13.sp, textAlign = TextAlign.Center, modifier = Modifier.weight(1f))
+        for (w in tr("L M M J V S D").split(" ")) Text(w, color = Night.Mist, fontSize = 13.sp, textAlign = TextAlign.Center, modifier = Modifier.weight(1f))
     }
     val cells = first + days
     for (row in 0 until (cells + 6) / 7) {

@@ -3,7 +3,7 @@ package com.tuestudio.constelia.core
 /** Catálogo en portugués (v1.5.0): texto original en español → traducción. Generado una vez y revisado a mano. */
 object I18nPt {
     val map: Map<String, String> by lazy {
-        val m = HashMap<String, String>(2314)
+        val m = HashMap<String, String>(2316)
         p0(m)
         p1(m)
         p2(m)
@@ -1084,5 +1084,6 @@ object I18nPt {
         m["Es opcional: si no lo conectas, nada de esto sale del teléfono. Puedes borrar tus datos de Play Juegos desde la app o los ajustes de Google Play Juegos."] = "É opcional: se você não conectar, nada disso sai do celular. Você pode apagar seus dados do Play Games pelo app ou pelas configurações do Google Play Games."
         m["Tus datos de juego no salen del teléfono, salvo lo que guardes en Google Play Juegos si lo conectas. Las comunicaciones con Google usan cifrado HTTPS. El juego no pide permisos sensibles: solo internet, el estado de la red, el identificador de publicidad (que usa el SDK de anuncios) y, si activas el recordatorio, mostrar notificaciones y volver a programarlo cuando el teléfono se reinicia."] = "Seus dados de jogo não saem do celular, exceto o que você salvar no Google Play Games se o conectar. As comunicações com o Google usam criptografia HTTPS. O jogo não pede permissões sensíveis: só internet, o estado da rede, o identificador de publicidade (que o SDK de anúncios usa) e, se você ativar o lembrete, mostrar notificações e reprogramá-lo quando o celular reinicia."
         m["También puedes borrarlo todo desde el juego: Ajustes → Borrar mi progreso."] = "Você também pode apagar tudo pelo jogo: Ajustes → Apagar meu progresso."
+        m["L M M J V S D"] = "S T Q Q S S D"
     }
 }
