@@ -17,6 +17,12 @@ import com.tuestudio.constelia.ui.ConsteliaTheme
 /** La aplicación: guarda un único AdService para toda la vida del proceso. */
 class ConsteliaApp : Application() {
     val ads: AdService by lazy { AdService(this) }
+
+    override fun onCreate() {
+        super.onCreate()
+        // v1.5: idioma (el elegido en Ajustes o el del teléfono), antes de cualquier texto.
+        com.tuestudio.constelia.i18n.Language.apply(this)
+    }
 }
 
 class MainActivity : ComponentActivity() {
@@ -32,6 +38,8 @@ class MainActivity : ComponentActivity() {
         // v1.4: pantalla de arranque nativa (Android 12+ y anteriores), con el
         // mismo fondo Noche y la estrella del ícono; luego sigue el opening de marca.
         installSplashScreen()
+        // v1.5: el idioma pudo cambiar en Ajustes de Android (Android 13+) mientras la app dormía.
+        com.tuestudio.constelia.i18n.Language.apply(this)
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         val ads = (application as ConsteliaApp).ads
@@ -76,8 +84,13 @@ class MainActivity : ComponentActivity() {
         if (BuildConfig.DEBUG) runCatching { data.getQueryParameter("demo") }.getOrNull()?.let { vm.debugDemo(it); return }
         if (BuildConfig.DEBUG && runCatching { data.getQueryParameter("rescate") }.getOrNull() != null) { vm.debugRescue(); return }
         if (BuildConfig.DEBUG && runCatching { data.getQueryParameter("progreso") }.getOrNull() != null) { vm.debugProgress(); return }
+        // v1.5: cambia el idioma (para las capturas en inglés y portugués).
+        if (BuildConfig.DEBUG) runCatching { data.getQueryParameter("idioma") }.getOrNull()?.let {
+            vm.changeLanguage(this, if (it == "auto") "" else it)
+            return
+        }
         if (BuildConfig.DEBUG) runCatching { data.getQueryParameter("pantalla") }.getOrNull()?.let {
-            vm.screen = when (it) { "logros" -> Screen.ACHIEVEMENTS; "estadisticas" -> Screen.STATS; "ajustes" -> Screen.SETTINGS; else -> Screen.HOME }
+            vm.screen = when (it) { "logros" -> Screen.ACHIEVEMENTS; "estadisticas" -> Screen.STATS; "ajustes" -> Screen.SETTINGS; "mapa" -> Screen.MAP; else -> Screen.HOME }
             return
         }
         val d = runCatching { data.getQueryParameter("d") }.getOrNull() ?: return

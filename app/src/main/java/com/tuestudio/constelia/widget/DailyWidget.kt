@@ -1,5 +1,6 @@
 package com.tuestudio.constelia.widget
 
+import com.tuestudio.constelia.core.tr
 import android.app.PendingIntent
 import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProvider
@@ -62,20 +63,21 @@ class DailyWidget : AppWidgetProvider() {
             val inProgress = session != null && !session.solved
 
             val v = RemoteViews(context.packageName, R.layout.widget_daily)
-            v.setTextViewText(R.id.widget_date, "${c.get(Calendar.DAY_OF_MONTH)} ${months[c.get(Calendar.MONTH)]} · ${n}×${n} ${diff.label}")
+            v.setTextViewText(R.id.widget_title, tr("✦ CIELO DEL DÍA"))
+            v.setTextViewText(R.id.widget_date, "${c.get(Calendar.DAY_OF_MONTH)} ${tr(months[c.get(Calendar.MONTH)])} · ${n}×${n} ${diff.shown}")
             v.setTextViewText(
                 R.id.widget_status,
                 when {
-                    done -> "✓ Resuelto · racha $streak ✦"
-                    inProgress -> "▶ Continuar"
-                    streak > 0 -> "▶ Jugar · racha $streak ✦"
-                    else -> "▶ Jugar"
+                    done -> tr("✓ Resuelto · racha {0} ✦", streak)
+                    inProgress -> tr("▶ Continuar")
+                    streak > 0 -> tr("▶ Jugar · racha {0} ✦", streak)
+                    else -> tr("▶ Jugar")
                 },
             )
             val ev = AstroEvents.today(today)
             v.setTextViewText(
                 R.id.widget_extra,
-                ev?.let { "${it.icon} ${it.title}" } ?: if (done) "Vuelve mañana por otro cielo" else "Una constelación nueva te espera",
+                ev?.let { "${it.icon} ${it.shownTitle}" } ?: if (done) tr("Vuelve mañana por otro cielo") else tr("Una constelación nueva te espera"),
             )
             val open = PendingIntent.getActivity(
                 context, 7311,

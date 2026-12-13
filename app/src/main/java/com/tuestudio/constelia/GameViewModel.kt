@@ -1,5 +1,6 @@
 package com.tuestudio.constelia
 
+import com.tuestudio.constelia.core.tr
 import android.app.Application
 import android.os.SystemClock
 import androidx.compose.runtime.getValue
@@ -47,7 +48,7 @@ class HintState(val hint: HintEngine.Hint, val level: Int)
 /** Cielos resueltos antes de pedir la reseña de Google Play. */
 private const val REVIEW_AFTER_SOLVED = 5
 
-private const val SHOOTING_MSG = "☄ ¡Una estrella fugaz! Tócala antes de que se vaya y gana una pista."
+private val SHOOTING_MSG: String get() = tr("☄ ¡Una estrella fugaz! Tócala antes de que se vaya y gana una pista.")
 
 class GameViewModel(app: Application) : AndroidViewModel(app) {
 
@@ -117,7 +118,7 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
 
     /** Efectos sobre el tablero: titileo, nubes y estrella fugaz. */
     val fx = com.tuestudio.constelia.ui.BoardFx().also { f ->
-        f.onMissed = { if (message == SHOOTING_MSG) message = "La estrella fugaz se fue. Cierra otra zona para que pase otra ✦" }
+        f.onMissed = { if (message == SHOOTING_MSG) message = tr("La estrella fugaz se fue. Cierra otra zona para que pase otra ✦") }
     }
     private val closedRegions = HashSet<Int>()
     private var shootingThisSky = 0
@@ -140,10 +141,10 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
         val before = data.starHints
         data.shootingCaught++
         data.starHints = (data.starHints + 1).coerceAtMost(com.tuestudio.constelia.core.SkyEvents.MAX_STAR_HINTS)
-        message = if (data.starHints > before) "☄ ¡Atrapaste la estrella fugaz! +1 pista guardada (tienes ${data.starHints})."
-        else "☄ ¡Atrapada! Ya tienes ${data.starHints} pistas guardadas, el máximo."
+        message = if (data.starHints > before) tr("☄ ¡Atrapaste la estrella fugaz! +1 pista guardada (tienes {0}).", data.starHints)
+        else tr("☄ ¡Atrapada! Ya tienes {0} pistas guardadas, el máximo.", data.starHints)
         SoundPlayer.chime(9, 0.4); SoundPlayer.chime(7, 0.3, 120); SoundPlayer.chime(9, 0.3, 240)
-        checkAchievements().firstOrNull()?.let { message = message + "\n🏅 Logro: ${it.title}" }
+        checkAchievements().firstOrNull()?.let { message = message + tr("\n🏅 Logro: {0}", it.name) }
         persist()
         dataVersion++
         boardVersion++
@@ -301,7 +302,7 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
     fun shareLink(): String {
         val s = session ?: return ""
         val p = com.tuestudio.constelia.core.SharePayload(
-            player = data.playerName.ifBlank { "Alguien" },
+            player = data.playerName.ifBlank { tr("Alguien") },
             constellation = constellationFor(s).key,
             n = s.n, difficulty = s.puzzle.difficulty, timeMs = s.elapsedMs, hints = s.hintsUsed,
             atMs = solvedAt.takeIf { it > 0 } ?: System.currentTimeMillis(), code = s.puzzle.code,
@@ -342,13 +343,13 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
         val s = tutSession ?: return
         val step = tutStep ?: return
         val target = step.placeStars.firstOrNull()
-        if (target == null) { tutMessage = "Ahora pulsa \"Marcar las X\" para anotar dónde NO va estrella."; return }
+        if (target == null) { tutMessage = tr("Ahora pulsa \"Marcar las X\" para anotar dónde NO va estrella."); return }
         if (i == target) {
             s.cells[i] = com.tuestudio.constelia.core.Cell.STAR
-            tutMessage = "¡Bien! ✦"
+            tutMessage = tr("¡Bien! ✦")
             computeTutStep()
         } else {
-            tutMessage = "Esa no. Busca la celda con el borde dorado."
+            tutMessage = tr("Esa no. Busca la celda con el borde dorado.")
             tutVersion++
         }
     }
@@ -391,9 +392,9 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
     fun dailyParams(dateKey: Int) = DailySky.params(dateKey, dayOfWeek(dateKey))
 
     fun formatDate(dateKey: Int): String {
-        val months = listOf("enero", "febrero", "marzo", "abril", "mayo", "junio", "julio",
-            "agosto", "septiembre", "octubre", "noviembre", "diciembre")
-        return "${dateKey % 100} de ${months[(dateKey / 100) % 100 - 1]}"
+        val months = listOf(tr("enero"), tr("febrero"), tr("marzo"), tr("abril"), tr("mayo"), tr("junio"), tr("julio"),
+            tr("agosto"), tr("septiembre"), tr("octubre"), tr("noviembre"), tr("diciembre"))
+        return tr("{0} de {1}", dateKey % 100, months[(dateKey / 100) % 100 - 1])
     }
 
     // ---------------- Abrir partidas ----------------
@@ -761,18 +762,18 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
         val report = Verifier.check(s)
         if (report.ok) {
             val placed = s.stars().count { it }
-            message = if (placed < s.n) "Vas bien: nada está mal. Faltan ${s.n - placed} estrellas. Sigue buscando ✦"
-            else "Todo correcto ✦"
+            message = if (placed < s.n) tr("Vas bien: nada está mal. Faltan {0} estrellas. Sigue buscando ✦", s.n - placed)
+            else tr("Todo correcto ✦")
             verifyArmed = false
             errorCell = -1
         } else if (!verifyArmed) {
             val k = report.errors.size
-            message = if (k == 1) "Hay 1 marca que no encaja. Toca Verificar otra vez para verla."
-            else "Hay $k marcas que no encajan. Toca Verificar otra vez para ver una."
+            message = if (k == 1) tr("Hay 1 marca que no encaja. Toca Verificar otra vez para verla.")
+            else tr("Hay {0} marcas que no encajan. Toca Verificar otra vez para ver una.", k)
             verifyArmed = true
         } else {
             errorCell = report.errors.first()
-            message = "Esta marca no encaja con el cielo."
+            message = tr("Esta marca no encaja con el cielo.")
         }
         boardVersion++
     }
@@ -799,7 +800,7 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
                     data.starHints--
                     dataVersion++
                     persist()
-                    message = "☄ Usaste una pista de estrella fugaz (te quedan ${data.starHints})."
+                    message = tr("☄ Usaste una pista de estrella fugaz (te quedan {0}).", data.starHints)
                 }
             }
             else -> offerRewardedHint = true
@@ -853,7 +854,7 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
         autoSolving = true
         // Si ya hay anuncios, el próximo cielo empezará con uno (cualquier dificultad).
         val adNext = AdPolicy.adsAllowed(data.totalSolved)
-        message = "✦ Así se resolvía: mira cómo se acomoda el cielo…"
+        message = tr("✦ Así se resolvía: mira cómo se acomoda el cielo…")
         boardVersion++
         viewModelScope.launch {
             // Esperar a volver a la pantalla después del vídeo.
@@ -887,7 +888,7 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
             message = null
             afterChange()
             if (!s.solved) { // no debería pasar: la solución es única
-                message = "Listo: así quedaba el cielo."
+                message = tr("Listo: así quedaba el cielo.")
             }
         }
     }
@@ -1114,12 +1115,20 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
     /** "Borrar mi progreso": borra todo lo guardado y reinicia la app como nueva. */
     fun wipeAll(activity: android.app.Activity) {
         com.tuestudio.constelia.notify.Reminders.schedule(activity, false, 0)
+        com.tuestudio.constelia.i18n.Language.clear(activity)
         store.wipe()
         val restart = activity.packageManager.getLaunchIntentForPackage(activity.packageName)
             ?.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK or android.content.Intent.FLAG_ACTIVITY_CLEAR_TASK)
         activity.finishAffinity()
         if (restart != null) activity.startActivity(restart)
         Runtime.getRuntime().exit(0)
+    }
+
+    /** v1.5: cambia el idioma ("" = el del teléfono) y vuelve a dibujar todo. */
+    fun changeLanguage(activity: android.app.Activity, code: String) {
+        com.tuestudio.constelia.i18n.Language.choose(activity, code)
+        refreshWidget()
+        activity.recreate()
     }
 
     // ---------------- Ajustes ----------------
@@ -1146,18 +1155,15 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
         val p = s.puzzle
         val what = when {
             sessionKey?.startsWith("daily:") == true ->
-                "Cielo del día · ${formatDate(sessionKey!!.removePrefix("daily:").toInt())}"
-            sessionKey == "challenge" -> "Reto"
-            currentCulture != null -> "${currentCulture!!.title} (nivel especial)"
-            currentEvent != null -> "${currentEvent!!.title} · ${currentEvent!!.icon}"
-            else -> "Cielo libre"
+                tr("Cielo del día · {0}", formatDate(sessionKey!!.removePrefix("daily:").toInt()))
+            sessionKey == "challenge" -> tr("Reto")
+            currentCulture != null -> tr("{0} (nivel especial)", currentCulture!!.shownTitle)
+            currentEvent != null -> "${currentEvent!!.shownTitle} · ${currentEvent!!.icon}"
+            else -> tr("Cielo libre")
         }
-        val hints = if (s.hintsUsed == 0) "sin pistas ✨" else "${s.hintsUsed} pista(s)"
+        val hints = if (s.hintsUsed == 0) tr("sin pistas ✨") else tr("{0} pista(s)", s.hintsUsed)
         val stars = "✦".repeat(p.n)
-        val cons = constellationFor(s).name
-        return "✨ ${data.playerName.ifBlank { "Alguien" }} encendió $cons en Constelia\n" +
-            "$what · ${p.n}×${p.n} ${p.difficulty.label} · ${formatTime(s.elapsedMs)} · $hints\n$stars\n" +
-            "Mira la constelación: ${shareLink()}\n" +
-            "¿Te atreves? Código de reto: ${p.code}"
+        val cons = constellationFor(s).shownName
+        return tr("✨ {0} encendió {1} en Constelia\n{2} · {3}×{4} {5} · {6} · {7}\n{8}\nMira la constelación: {9}\n¿Te atreves? Código de reto: {10}", data.playerName.ifBlank { tr("Alguien") }, cons, what, p.n, p.n, p.difficulty.shown, formatTime(s.elapsedMs), hints, stars, shareLink(), p.code)
     }
 }

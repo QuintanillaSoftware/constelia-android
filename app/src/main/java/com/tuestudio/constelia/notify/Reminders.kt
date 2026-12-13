@@ -1,5 +1,6 @@
 package com.tuestudio.constelia.notify
 
+import com.tuestudio.constelia.core.tr
 import android.Manifest
 import android.app.AlarmManager
 import android.app.NotificationChannel
@@ -63,8 +64,8 @@ object Reminders {
         val nm = context.getSystemService(NotificationManager::class.java) ?: return
         if (nm.getNotificationChannel(CHANNEL) != null) return
         nm.createNotificationChannel(
-            NotificationChannel(CHANNEL, "Cielo del día", NotificationManager.IMPORTANCE_DEFAULT).apply {
-                description = "Un aviso al día si aún no resolviste el Cielo del día."
+            NotificationChannel(CHANNEL, tr("Cielo del día"), NotificationManager.IMPORTANCE_DEFAULT).apply {
+                description = tr("Un aviso al día si aún no resolviste el Cielo del día.")
             },
         )
     }
@@ -87,14 +88,14 @@ object Reminders {
         }
         val streak = if (data.lastDailySolved == yesterday) data.streak else 0
         val title = when {
-            streak >= 2 -> "Tu racha de $streak días te espera ✦"
-            ev != null -> "${ev.icon} Hoy: ${ev.title}"
-            else -> "El Cielo del día ya está listo ✦"
+            streak >= 2 -> tr("Tu racha de {0} días te espera ✦", streak)
+            ev != null -> tr("{0} Hoy: {1}", ev.icon, ev.shownTitle)
+            else -> tr("El Cielo del día ya está listo ✦")
         }
         val text = when {
-            streak >= 2 -> "Resuelve el Cielo del día para que siga creciendo."
-            ev != null -> "Hay un cielo especial por el evento. ¿Lo encendemos?"
-            else -> "Una constelación nueva te espera hoy."
+            streak >= 2 -> tr("Resuelve el Cielo del día para que siga creciendo.")
+            ev != null -> tr("Hay un cielo especial por el evento. ¿Lo encendemos?")
+            else -> tr("Una constelación nueva te espera hoy.")
         }
         val open = PendingIntent.getActivity(
             context, REQ, Intent(context, MainActivity::class.java).putExtra(MainActivity.EXTRA_OPEN, MainActivity.OPEN_DAILY)

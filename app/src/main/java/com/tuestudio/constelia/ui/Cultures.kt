@@ -1,5 +1,6 @@
 package com.tuestudio.constelia.ui
 
+import com.tuestudio.constelia.core.tr
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.runtime.Composable
@@ -47,6 +48,14 @@ class CultureTheme(
     }
     fun drawFrame(d: DrawScope, w: Float, inset: Float) = frame(d, w, inset, this)
     fun drawEmblem(d: DrawScope, side: Float) = emblem(d, side, this)
+
+    // v1.5: textos en el idioma del jugador (title sigue en español: se guarda en los récords).
+    val shownTitle: String get() = tr(title)
+    /** "azteca", "egipcio"...: el título sin "Cielo ". */
+    val shownShort: String get() = tr(title.removePrefix("Cielo "))
+    val shownPeople: String get() = tr(people)
+    val shownIntro: String get() = tr(intro)
+    val shownSymbols: String get() = tr(symbols)
 }
 
 /** Emblema de una cultura, dibujado en un cuadrado. */

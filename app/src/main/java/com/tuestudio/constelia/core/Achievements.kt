@@ -53,6 +53,9 @@ object Achievements {
         val progress: (Input) -> Pair<Int, Int>,
     ) {
         fun isDone(i: Input): Boolean { val (a, b) = progress(i); return a >= b }
+        /** v1.5: nombre y descripción en el idioma del jugador. */
+        val name: String get() = tr(title)
+        val text: String get() = tr(desc)
     }
 
     private fun count(target: Int, f: (Input) -> Int): (Input) -> Pair<Int, Int> = { i -> f(i).coerceAtMost(target) to target }

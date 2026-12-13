@@ -116,6 +116,28 @@ sleep 3; shot 26-juego-horizontal
 adb shell settings put system user_rotation 0 || true
 sleep 2
 adb shell input keyevent 4; sleep 1
+# v1.5.0: selector de idioma y el juego en inglés y portugués.
+link() { adb shell am start -W -a android.intent.action.VIEW -d "constelia://cielo?$1" >/dev/null; sleep 2; }
+link pantalla=ajustes
+shot 27-ajustes-idioma
+for L in en pt; do
+  link idioma=$L; sleep 2
+  link pantalla=inicio
+  shot 28-$L-inicio
+  for k in 1 2; do adb shell input swipe $((W/2)) $((H*80/100)) $((W/2)) $((H*30/100)) 300; sleep 0.5; done
+  shot 28-$L-inicio-2
+  link pantalla=logros
+  shot 28-$L-logros
+  link pantalla=estadisticas
+  shot 28-$L-estadisticas
+  link pantalla=ajustes
+  shot 28-$L-ajustes
+  link demo=7,2026,MEDIO; sleep 2
+  shot 28-$L-juego
+  adb shell input keyevent 4; sleep 1
+done
+link idioma=es; sleep 2
+link pantalla=inicio
 # Recompensas por vídeo (v0.8.0): racha en riesgo, culturas, estilo, archivo y ficha.
 adb shell am start -W -a android.intent.action.VIEW -d "constelia://cielo?recompensas=1" >/dev/null
 sleep 2

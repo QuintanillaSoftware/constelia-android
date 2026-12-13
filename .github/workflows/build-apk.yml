@@ -65,6 +65,8 @@ jobs:
             adb shell dumpsys package com.quintanillasoftware.constelia | grep -E "versionCode|versionName"
             adb shell pm clear com.quintanillasoftware.constelia
             adb logcat -c
+            # v1.5: el emulador está en inglés; el recorrido de capturas se hace en español.
+            adb shell cmd locale set-app-locales com.quintanillasoftware.constelia --locales es || true
             # El emulador arranca sin animaciones; se encienden para que las capturas muestren el cielo vivo.
             adb shell settings put global animator_duration_scale 1 || true
             adb shell am start -W -n com.quintanillasoftware.constelia/com.tuestudio.constelia.MainActivity

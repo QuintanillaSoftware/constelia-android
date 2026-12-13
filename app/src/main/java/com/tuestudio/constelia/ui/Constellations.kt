@@ -1,5 +1,7 @@
 package com.tuestudio.constelia.ui
 
+import com.tuestudio.constelia.core.tr
+
 /**
  * Catálogo de constelaciones (v0.6.0).
  *
@@ -22,7 +24,12 @@ class Constellation(
     val lines: List<Pair<Int, Int>>,
     /** null = constelación oficial (UAI); si no, id de la cultura. */
     val culture: String? = null,
-)
+) {
+    /** v1.5: nombre, apodo y nota en el idioma del jugador (name sigue en español: se guarda en los récords). */
+    val shownName: String get() = tr(name)
+    val shownPopular: String get() = tr(popular)
+    val shownNote: String get() = tr(note)
+}
 
 object Constellations {
     private fun pts(s: String) = s.split(';').map { p -> p.split(',').let { it[0].toFloat() to it[1].toFloat() } }

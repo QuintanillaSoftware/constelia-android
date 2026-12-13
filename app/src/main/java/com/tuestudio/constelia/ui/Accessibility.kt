@@ -1,5 +1,6 @@
 package com.tuestudio.constelia.ui
 
+import com.tuestudio.constelia.core.tr
 import android.content.Context
 import android.view.accessibility.AccessibilityManager
 import androidx.compose.foundation.layout.Box
@@ -62,14 +63,14 @@ fun cellDescription(s: GameSession, i: Int, styles: IntArray, themed: Boolean, c
     val n = s.n
     val region = s.puzzle.regions[i]
     val st = styles.getOrNull(region) ?: 0
-    val zone = if (themed) "zona ${region + 1}" else "zona ${region + 1}, ${colorNames.getOrElse(st) { "" }} con ${patternNames.getOrElse(st) { "" }}"
-    return "Fila ${i / n + 1}, columna ${i % n + 1}, $zone"
+    val zone = if (themed) tr("zona {0}", region + 1) else tr("zona {0}, {1} con {2}", region + 1, tr(colorNames.getOrElse(st) { "" }), tr(patternNames.getOrElse(st) { "" }))
+    return tr("Fila {0}, columna {1}, {2}", i / n + 1, i % n + 1, zone)
 }
 
 fun cellState(s: GameSession, i: Int, conflicts: Set<Int>): String = when (s.cells[i]) {
-    Cell.STAR -> if (i in conflicts) "Estrella que rompe una regla" else "Estrella"
-    Cell.X -> "Marcada con X"
-    else -> if (s.pencil[i]) "Vacía, con nota" else "Vacía"
+    Cell.STAR -> if (i in conflicts) tr("Estrella que rompe una regla") else tr("Estrella")
+    Cell.X -> tr("Marcada con X")
+    else -> if (s.pencil[i]) tr("Vacía, con nota") else tr("Vacía")
 }
 
 /**
@@ -105,8 +106,8 @@ fun BoardA11yLayer(
                                 stateDescription = state
                                 role = Role.Button
                                 selected = i == selectedCell
-                                onClick(label = "cambiar") { onTap(i, false); true }
-                                onLongClick(label = "pulsación larga") { onTap(i, true); true }
+                                onClick(label = tr("cambiar")) { onTap(i, false); true }
+                                onLongClick(label = tr("pulsación larga")) { onTap(i, true); true }
                             },
                         )
                     }

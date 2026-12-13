@@ -1,5 +1,6 @@
 package com.tuestudio.constelia.ui
 
+import com.tuestudio.constelia.core.tr
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.contentDescription
 import com.tuestudio.constelia.audio.SoundPlayer
@@ -52,7 +53,8 @@ import java.util.Date
 import java.util.Locale
 
 private val esLocale = Locale("es")
-fun formatDateTime(ms: Long): String = SimpleDateFormat("d MMM yyyy, h:mm a", esLocale).format(Date(ms))
+fun formatDateTime(ms: Long): String = SimpleDateFormat("d MMM yyyy, h:mm a",
+    when (com.tuestudio.constelia.core.I18n.lang) { "en" -> Locale.ENGLISH; "pt" -> Locale("pt"); else -> esLocale }).format(Date(ms))
 
 // =====================================================================
 // Nombre de jugador (primera vez y desde Ajustes)
@@ -72,21 +74,21 @@ fun ProfileScreen(vm: GameViewModel) {
         ) {
             Text("CONSTELIA", fontFamily = Cinzel, fontSize = 34.sp, letterSpacing = 6.sp, color = Night.Text)
             Spacer(Modifier.height(24.dp))
-            Text(if (first) "¡Bienvenido! ¿Cómo te llamas?" else "Cambiar tu nombre de jugador",
+            Text(if (first) tr("¡Bienvenido! ¿Cómo te llamas?") else tr("Cambiar tu nombre de jugador"),
                 color = Night.Text, fontSize = 20.sp, textAlign = TextAlign.Center)
-            Text("Así sabrán tus amigos quién les compartió una constelación. Se guarda solo en tu teléfono.",
+            Text(tr("Así sabrán tus amigos quién les compartió una constelación. Se guarda solo en tu teléfono."),
                 color = Night.Mist, fontSize = 17.sp, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 6.dp))
             Spacer(Modifier.height(20.dp))
             OutlinedTextField(
                 value = name, onValueChange = { name = it.take(20) }, singleLine = true,
-                label = { Text("Nombre de jugador") }, modifier = Modifier.fillMaxWidth(),
+                label = { Text(tr("Nombre de jugador")) }, modifier = Modifier.fillMaxWidth(),
             )
             Spacer(Modifier.height(16.dp))
             Button(
                 onClick = { vm.savePlayerName(name) }, enabled = valid, modifier = Modifier.fillMaxWidth(),
                 colors = ButtonDefaults.buttonColors(containerColor = Night.Gold, contentColor = Night.BgBottom),
-            ) { Text(if (first) "Empezar" else "Guardar", fontWeight = FontWeight.SemiBold) }
-            if (!first) TextButton(onClick = { vm.screen = Screen.SETTINGS }) { Text("Cancelar", color = Night.Mist) }
+            ) { Text(if (first) tr("Empezar") else tr("Guardar"), fontWeight = FontWeight.SemiBold) }
+            if (!first) TextButton(onClick = { vm.screen = Screen.SETTINGS }) { Text(tr("Cancelar"), color = Night.Mist) }
         }
     }
 }
@@ -112,46 +114,46 @@ fun SharedSkyScreen(vm: GameViewModel, ads: com.tuestudio.constelia.ads.AdServic
         Column(Modifier.fillMaxSize().systemBarsPadding().padding(20.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 TextButton(onClick = { vm.closeShared() }) {
-                    Text(if (vm.sharedIsMine) "‹ Mejores tiempos" else "‹ Volver", color = Night.Text, fontSize = 18.sp)
+                    Text(if (vm.sharedIsMine) tr("‹ Mejores tiempos") else tr("‹ Volver"), color = Night.Text, fontSize = 18.sp)
                 }
             }
             if (vm.sharedIsMine) {
-                Text("Tu cielo resuelto · puesto ${vm.mineRank} · ${vm.mineMode}", color = Night.Mist, fontSize = 17.sp, textAlign = TextAlign.Center)
+                Text(tr("Tu cielo resuelto · puesto {0} · {1}", vm.mineRank, tr(vm.mineMode)), color = Night.Mist, fontSize = 17.sp, textAlign = TextAlign.Center)
             } else {
-                Text("${p.player} te comparte", color = Night.Mist, fontSize = 17.sp)
+                Text(tr("{0} te comparte", p.player), color = Night.Mist, fontSize = 17.sp)
             }
             culture?.let { c ->
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     CultureEmblem(c, Modifier.size(34.dp))
                     Spacer(Modifier.width(8.dp))
-                    Text(c.title, color = c.star, fontSize = 17.sp)
+                    Text(c.shownTitle, color = c.star, fontSize = 17.sp)
                 }
             }
-            Text(cons.name, fontFamily = Cinzel, fontSize = 34.sp, color = Night.Text, textAlign = TextAlign.Center)
-            Text(cons.popular, color = Night.Gold, textAlign = TextAlign.Center)
+            Text(cons.shownName, fontFamily = Cinzel, fontSize = 34.sp, color = Night.Text, textAlign = TextAlign.Center)
+            Text(cons.shownPopular, color = Night.Gold, textAlign = TextAlign.Center)
             Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
                 Canvas(Modifier.fillMaxWidth().aspectRatio(1f).padding(16.dp)) {
                     drawConstellation(cons, Offset.Zero, size.width, clock.value, pulse = 0.45f)
                 }
             }
-            Text(cons.note, color = Night.Text, textAlign = TextAlign.Center, fontSize = 17.sp)
+            Text(cons.shownNote, color = Night.Text, textAlign = TextAlign.Center, fontSize = 17.sp)
             if (vm.sharedIsMine) FactSheetLink(vm, ads, cons)
             Spacer(Modifier.height(10.dp))
             Text("⏱ ${vm.formatTime(p.timeMs)}", color = Night.Gold, fontSize = 26.sp, fontFamily = Cinzel)
             Text(
-                "${p.n}×${p.n} ${p.difficulty.label} · " + if (p.hints == 0) "sin pistas ✨" else "${p.hints} pista(s)",
+                "${p.n}×${p.n} ${p.difficulty.shown} · " + if (p.hints == 0) tr("sin pistas ✨") else tr("{0} pista(s)", p.hints),
                 color = Night.Text,
             )
-            Text("Resuelto el ${formatDateTime(p.atMs)}", color = Night.Mist, fontSize = 16.sp)
-            Text("Código del cielo: ${p.code}", color = Night.Mist, fontSize = 16.sp)
+            Text(tr("Resuelto el {0}", formatDateTime(p.atMs)), color = Night.Mist, fontSize = 16.sp)
+            Text(tr("Código del cielo: {0}", p.code), color = Night.Mist, fontSize = 16.sp)
             Spacer(Modifier.height(14.dp))
             if (vm.sharedIsMine) OutlinedButton(
                 onClick = { vm.closeShared() }, modifier = Modifier.fillMaxWidth(),
-            ) { Text("Volver a Mejores tiempos", color = Night.Text) }
+            ) { Text(tr("Volver a Mejores tiempos"), color = Night.Text) }
             Button(
                 onClick = { vm.goToMyHome() }, modifier = Modifier.fillMaxWidth(),
                 colors = ButtonDefaults.buttonColors(containerColor = Night.Gold, contentColor = Night.BgBottom),
-            ) { Text("Ir a mi inicio", fontWeight = FontWeight.SemiBold) }
+            ) { Text(tr("Ir a mi inicio"), fontWeight = FontWeight.SemiBold) }
         }
     }
 }
@@ -169,20 +171,20 @@ fun RecordsScreen(vm: GameViewModel) {
     val list = all.filter { filter == null || it.n == filter }.sortedBy { it.timeMs }.take(30)
     Column(Modifier.fillMaxSize().systemBarsPadding()) {
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(8.dp)) {
-            TextButton(onClick = { vm.goHome() }) { Text("‹", fontSize = 26.sp, color = Night.Text, modifier = Modifier.semantics { contentDescription = "Volver" }) }
-            Text("MEJORES TIEMPOS", fontFamily = Cinzel, letterSpacing = 3.sp, color = Night.Text)
+            TextButton(onClick = { vm.goHome() }) { Text("‹", fontSize = 26.sp, color = Night.Text, modifier = Modifier.semantics { contentDescription = tr("Volver") }) }
+            Text(tr("MEJORES TIEMPOS"), fontFamily = Cinzel, letterSpacing = 3.sp, color = Night.Text)
         }
         if (sizes.isNotEmpty()) {
             Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                RecChip("Todos", filter == null) { filter = null }
+                RecChip(tr("Todos"), filter == null) { filter = null }
                 for (sz in sizes) RecChip("${sz}×$sz", filter == sz) { filter = sz }
             }
         }
-        if (list.isNotEmpty()) Text("Toca un tiempo para ver su constelación ✦", color = Night.Mist, fontSize = 15.sp,
+        if (list.isNotEmpty()) Text(tr("Toca un tiempo para ver su constelación ✦"), color = Night.Mist, fontSize = 15.sp,
             modifier = Modifier.padding(start = 20.dp, top = 8.dp))
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 20.dp)) {
             if (list.isEmpty()) {
-                Text("Aún no hay tiempos. Resuelve un cielo y aparecerá aquí.", color = Night.Mist, modifier = Modifier.padding(top = 24.dp))
+                Text(tr("Aún no hay tiempos. Resuelve un cielo y aparecerá aquí."), color = Night.Mist, modifier = Modifier.padding(top = 24.dp))
             }
             list.forEachIndexed { i, r ->
                 Row(
@@ -192,9 +194,9 @@ fun RecordsScreen(vm: GameViewModel) {
                 ) {
                     Text("${i + 1}.", color = if (i < 3) Night.Gold else Night.Mist, modifier = Modifier.padding(end = 10.dp))
                     Column(Modifier.weight(1f)) {
-                        Text("${vm.formatTime(r.timeMs)} · ${r.constellation}", color = Night.Text, fontSize = 18.sp)
+                        Text("${vm.formatTime(r.timeMs)} · ${tr(r.constellation)}", color = Night.Text, fontSize = 18.sp)
                         Text(
-                            "${r.n}×${r.n} ${r.difficulty} · ${r.mode}" + if (r.hints == 0) " · sin pistas" else " · ${r.hints} pista(s)",
+                            "${r.n}×${r.n} ${tr(r.difficulty)} · ${tr(r.mode)}" + if (r.hints == 0) tr(" · sin pistas") else tr(" · {0} pista(s)", r.hints),
                             color = Night.Mist, fontSize = 16.sp,
                         )
                         Text(formatDateTime(r.atMs), color = Night.Mist, fontSize = 15.sp)

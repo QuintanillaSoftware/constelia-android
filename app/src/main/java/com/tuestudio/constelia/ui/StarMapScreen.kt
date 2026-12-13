@@ -1,5 +1,6 @@
 package com.tuestudio.constelia.ui
 
+import com.tuestudio.constelia.core.tr
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.activity.compose.BackHandler
@@ -87,10 +88,10 @@ fun StarMapScreen(vm: GameViewModel) {
 
     Column(Modifier.fillMaxSize().systemBarsPadding()) {
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(horizontal = 8.dp)) {
-            TextButton(onClick = { vm.goHome() }) { Text("‹", fontSize = 26.sp, color = Night.Text, modifier = Modifier.semantics { contentDescription = "Volver" }) }
+            TextButton(onClick = { vm.goHome() }) { Text("‹", fontSize = 26.sp, color = Night.Text, modifier = Modifier.semantics { contentDescription = tr("Volver") }) }
             Column(Modifier.weight(1f)) {
-                Text("TU MAPA ESTELAR", fontFamily = Cinzel, letterSpacing = 3.sp, color = Night.Gold, fontSize = 18.sp)
-                Text("$lit de $total estrellas · ${StarMap.completed(lit)} de ${StarMap.list.size} constelaciones",
+                Text(tr("TU MAPA ESTELAR"), fontFamily = Cinzel, letterSpacing = 3.sp, color = Night.Gold, fontSize = 18.sp)
+                Text(tr("{0} de {1} estrellas · {2} de {3} constelaciones", lit, total, StarMap.completed(lit), StarMap.list.size),
                     color = Night.Mist, fontSize = 14.sp)
             }
         }
@@ -215,7 +216,7 @@ fun StarMapScreen(vm: GameViewModel) {
                             color = if (litHere == m.size) Night.Gold else Night.Mist,
                             fontSize = 11.sp, fontFamily = Cinzel, textAlign = TextAlign.Center,
                         )
-                        val tl = measurer.measure(m.cons.name, style)
+                        val tl = measurer.measure(m.cons.shownName, style)
                         drawText(tl, topLeft = Offset(center.x - tl.size.width / 2f, center.y + side * 0.48f))
                     }
                 }
@@ -228,8 +229,8 @@ fun StarMapScreen(vm: GameViewModel) {
         Surface(color = Night.Surface.copy(alpha = 0.9f), shape = RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp),
             modifier = Modifier.fillMaxWidth()) {
             Column(Modifier.padding(horizontal = 18.dp, vertical = 12.dp)) {
-                Text(m.cons.name, fontFamily = Cinzel, fontSize = 22.sp, color = Night.Text)
-                Text(m.cons.popular, color = Night.Gold, fontSize = 15.sp)
+                Text(m.cons.shownName, fontFamily = Cinzel, fontSize = 22.sp, color = Night.Text)
+                Text(m.cons.shownPopular, color = Night.Gold, fontSize = 15.sp)
                 Spacer(Modifier.height(6.dp))
                 LinearProgressIndicator(
                     progress = { litHere / m.size.toFloat() }, color = Night.Gold, trackColor = Night.Mist.copy(alpha = 0.25f),
@@ -239,15 +240,15 @@ fun StarMapScreen(vm: GameViewModel) {
                 val next = m.starLabel(litHere.coerceAtMost(m.size - 1))
                 Text(
                     when {
-                        litHere == m.size -> "✦ Completa: sus ${m.size} estrellas brillan en tu cielo."
-                        litHere > 0 -> "$litHere de ${m.size} estrellas. " +
-                            (if (next.isNotBlank()) "La próxima es $next. " else "") +
-                            "Faltan ${m.size - litHere} cielo${if (m.size - litHere == 1) "" else "s"}."
-                        else -> "Aún apagada: llegarás a ella dentro de ${m.startAt - lit + 1} cielos."
+                        litHere == m.size -> tr("✦ Completa: sus {0} estrellas brillan en tu cielo.", m.size)
+                        litHere > 0 -> tr("{0} de {1} estrellas. ", litHere, m.size) +
+                            (if (next.isNotBlank()) tr("La próxima es {0}. ", next) else "") +
+                            tr("Faltan {0} cielo{1}.", m.size - litHere, if (m.size - litHere == 1) "" else "s")
+                        else -> tr("Aún apagada: llegarás a ella dentro de {0} cielos.", m.startAt - lit + 1)
                     },
                     color = Night.Text, fontSize = 16.sp,
                 )
-                Text("Arrastra para recorrer el cielo · pellizca para acercarte · toca una figura",
+                Text(tr("Arrastra para recorrer el cielo · pellizca para acercarte · toca una figura"),
                     color = Night.Mist, fontSize = 13.sp, modifier = Modifier.padding(top = 4.dp))
             }
         }

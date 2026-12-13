@@ -22,6 +22,9 @@ object AstroEvents {
         val endKey: Int,
     ) {
         fun isOn(dateKey: Int) = dateKey in startKey..endKey
+        /** v1.5: título y explicación en el idioma del jugador. */
+        val shownTitle: String get() = tr(title)
+        val shownBlurb: String get() = tr(blurb)
     }
 
     private class Shower(val slug: String, val title: String, val cons: String, val month: Int, val day1: Int, val day2: Int, val blurb: String)

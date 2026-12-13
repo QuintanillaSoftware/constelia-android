@@ -1,5 +1,6 @@
 package com.tuestudio.constelia.ui
 
+import com.tuestudio.constelia.core.tr
 import android.media.MediaPlayer
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Canvas
@@ -162,7 +163,7 @@ fun OpeningSplash(active: Boolean = true, onDone: () -> Unit) {
                         fontWeight = FontWeight.Bold, modifier = Modifier.graphicsLayer { translationY = (1f - a) * 18f }.padding(horizontal = 2.dp))
                 }
             }
-            Text("Puzle de estrellas", color = Night.Text.copy(alpha = f01(t, 1.8f, 2.1f)), fontSize = 18.sp, letterSpacing = 3.sp)
+            Text(tr("Puzle de estrellas"), color = Night.Text.copy(alpha = f01(t, 1.8f, 2.1f)), fontSize = 18.sp, letterSpacing = 3.sp)
         }
     }
 }
@@ -211,7 +212,7 @@ fun PromoScreen(vm: GameViewModel, active: Boolean = true) {
                     Box(Modifier.fillMaxWidth((t / END).coerceIn(0f, 1f)).height(4.dp).background(Night.Gold, RoundedCornerShape(2.dp)))
                 }
                 Spacer(Modifier.width(10.dp))
-                TextButton(onClick = { vm.finishPromo() }, modifier = Modifier.heightIn(min = 48.dp)) { Text("Saltar ›", color = Night.Text, fontSize = 17.sp) }
+                TextButton(onClick = { vm.finishPromo() }, modifier = Modifier.heightIn(min = 48.dp)) { Text(tr("Saltar ›"), color = Night.Text, fontSize = 17.sp) }
             }
             Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
                 for (i in STARTS.indices) {
@@ -238,16 +239,16 @@ fun PromoScreen(vm: GameViewModel, active: Boolean = true) {
             }
             // Textos de cada escena (entran deslizándose)
             val (capStart, title, body) = when {
-                t < S1 -> Triple(0f, "CONSTELIA", "Puzle de estrellas")
-                t < S2 -> Triple(S1, "Las estrellas guiaron a los navegantes", "Hoy, cada cielo esconde una de las 88 constelaciones oficiales.")
-                t < S2 + 4f -> Triple(S2, "Coloca las estrellas con lógica", "Una por fila, una por columna y una por zona de color, sin que se toquen.")
-                t < S3 -> Triple(S2 + 4f, cons.name, "${cons.popular}\n${cons.note}")
+                t < S1 -> Triple(0f, "CONSTELIA", tr("Puzle de estrellas"))
+                t < S2 -> Triple(S1, tr("Las estrellas guiaron a los navegantes"), tr("Hoy, cada cielo esconde una de las 88 constelaciones oficiales."))
+                t < S2 + 4f -> Triple(S2, tr("Coloca las estrellas con lógica"), tr("Una por fila, una por columna y una por zona de color, sin que se toquen."))
+                t < S3 -> Triple(S2 + 4f, cons.shownName, "${cons.shownPopular}\n${cons.shownNote}")
                 t < S4 -> {
                     val k = (t - S3).toInt().coerceIn(0, cultures.size - 1)
-                    Triple(S3 + k, "Cielos ancestrales", "${cultures[k].title}\nDesbloquea los cielos de 6 culturas.")
+                    Triple(S3 + k, tr("Cielos ancestrales"), tr("{0}\nDesbloquea los cielos de 6 culturas.", cultures[k].shownTitle))
                 }
-                t < S5 -> Triple(S4, "Tu reto: el menor tiempo", "El reloj corre. Supera tus récords y compártelos.")
-                else -> Triple(S5, "¿Listo para encender el cielo?", "Primero, aprende cómo se juega.")
+                t < S5 -> Triple(S4, tr("Tu reto: el menor tiempo"), tr("El reloj corre. Supera tus récords y compártelos."))
+                else -> Triple(S5, tr("¿Listo para encender el cielo?"), tr("Primero, aprende cómo se juega."))
             }
             val ca = easeOut(f01(t, capStart, capStart + 0.3f))
             Column(Modifier.graphicsLayer { alpha = ca; translationY = (1f - ca) * 40f }) {
@@ -262,7 +263,7 @@ fun PromoScreen(vm: GameViewModel, active: Boolean = true) {
                 Button(
                     onClick = { vm.finishPromo() }, modifier = Modifier.fillMaxWidth().heightIn(min = 54.dp).graphicsLayer { alpha = ba; scaleX = 0.9f + 0.1f * ba; scaleY = 0.9f + 0.1f * ba },
                     colors = ButtonDefaults.buttonColors(containerColor = Night.Gold, contentColor = Night.BgBottom),
-                ) { Text("Ver cómo se juega ›", fontWeight = FontWeight.SemiBold, fontSize = 18.sp) }
+                ) { Text(tr("Ver cómo se juega ›"), fontWeight = FontWeight.SemiBold, fontSize = 18.sp) }
             } else Spacer(Modifier.height(54.dp))
             Spacer(Modifier.height(8.dp))
         }

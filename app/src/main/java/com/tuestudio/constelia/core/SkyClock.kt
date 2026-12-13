@@ -65,14 +65,14 @@ object SkyClock {
     fun moonIllumination(phase: Float): Float = ((1 - cos(2 * PI * phase)) / 2).toFloat()
 
     fun moonName(phase: Float): String = when {
-        phase < 0.03f || phase >= 0.97f -> "luna nueva"
-        phase < 0.22f -> "luna creciente"
-        phase < 0.28f -> "cuarto creciente"
-        phase < 0.47f -> "luna gibosa creciente"
-        phase < 0.53f -> "luna llena"
-        phase < 0.72f -> "luna gibosa menguante"
-        phase < 0.78f -> "cuarto menguante"
-        else -> "luna menguante"
+        phase < 0.03f || phase >= 0.97f -> tr("luna nueva")
+        phase < 0.22f -> tr("luna creciente")
+        phase < 0.28f -> tr("cuarto creciente")
+        phase < 0.47f -> tr("luna gibosa creciente")
+        phase < 0.53f -> tr("luna llena")
+        phase < 0.72f -> tr("luna gibosa menguante")
+        phase < 0.78f -> tr("cuarto menguante")
+        else -> tr("luna menguante")
     }
 
     /** Frase corta para la portada: en qué momento del cielo estamos. */
@@ -81,10 +81,10 @@ object SkyClock {
         val d = daylight(h)
         val moon = moonName(moonPhase(epochMs))
         return when {
-            d <= 0f -> "🌙 Noche · $moon: las estrellas brillan más"
-            d >= 1f -> "☀ De día: el Sol brilla y las constelaciones se trazan en azul"
-            isDawn(h) -> "🌅 Amanecer: las últimas estrellas se apagan"
-            else -> "🌇 Atardecer: ya asoman las primeras estrellas"
+            d <= 0f -> tr("🌙 Noche · {0}: las estrellas brillan más", moon)
+            d >= 1f -> tr("☀ De día: el Sol brilla y las constelaciones se trazan en azul")
+            isDawn(h) -> tr("🌅 Amanecer: las últimas estrellas se apagan")
+            else -> tr("🌇 Atardecer: ya asoman las primeras estrellas")
         }
     }
 }
