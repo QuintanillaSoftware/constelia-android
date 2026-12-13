@@ -114,10 +114,9 @@ private fun SectionTitle(text: String, modifier: Modifier = Modifier) {
 
 /** Una línea bajo el saludo: rango actual y cuánto falta para el siguiente. */
 @Composable
-fun RankLine(vm: GameViewModel) {
-    val lit = vm.mapLit
-    val r = vm.rank
-    val next = vm.nextRank
+fun RankLine(vm: GameViewModel, lit: Int) {
+    val r = Ranks.of(lit)
+    val next = Ranks.next(lit)
     Text(
         "🔭 ${r.title}" + (next?.let { " · ${it.from - lit} ${if (it.from - lit == 1) "cielo" else "cielos"} para ${it.title}" } ?: ""),
         color = Night.Text, fontSize = 14.sp, textAlign = TextAlign.Center,
@@ -128,7 +127,7 @@ fun RankLine(vm: GameViewModel) {
 
 /** Tarjeta del evento astronómico de hoy (solo aparece en su fecha). */
 @Composable
-fun EventCard(vm: GameViewModel) {
+fun EventCard(vm: GameViewModel, @Suppress("UNUSED_PARAMETER") dataVersion: Int) {
     val e = vm.todayEvent() ?: return
     val key = "event:${e.id}"
     val done = e.id in vm.data.eventsSolved
@@ -173,8 +172,7 @@ fun UpdateReadyBanner() {
 // ---------------------------------------------------------------------
 
 @Composable
-fun NewAchievementsNote(vm: GameViewModel) {
-    val list = vm.lastNewAchievements
+fun NewAchievementsNote(vm: GameViewModel, list: List<Achievements.Def>) {
     if (list.isEmpty()) return
     Spacer(Modifier.height(8.dp))
     Surface(
@@ -403,8 +401,8 @@ private fun StatLine(label: String, value: String) {
 @Composable
 private fun SizeTable(vm: GameViewModel, recs: List<SolveRecord>) {
     Row(Modifier.fillMaxWidth().padding(bottom = 4.dp)) {
-        for ((t, w) in listOf("Tamaño" to 1.1f, "Resueltos" to 1.2f, "Mejor" to 1f, "Promedio" to 1.1f, "Sin pistas" to 1.1f)) {
-            Text(t, color = Night.Mist, fontSize = 13.sp, modifier = Modifier.weight(w), textAlign = TextAlign.Center)
+        for ((t, w) in listOf("Tablero" to 1.1f, "Cielos" to 1.2f, "Mejor" to 1f, "Media" to 1.1f, "Sin pistas" to 1.1f)) {
+            Text(t, color = Night.Mist, fontSize = 13.sp, lineHeight = 15.sp, modifier = Modifier.weight(w), textAlign = TextAlign.Center)
         }
     }
     HorizontalDivider(color = Night.Surface)
@@ -483,7 +481,7 @@ private fun DailyCalendar(vm: GameViewModel) {
             Text("‹", color = Night.Gold, fontSize = 22.sp)
         }
         Text("${monthsLong[month]} $year · $solvedInMonth ✦", color = Night.Text, fontWeight = FontWeight.SemiBold,
-            textAlign = TextAlign.Center, modifier = Modifier.weight(1f))
+            fontSize = 16.sp, maxLines = 1, textAlign = TextAlign.Center, modifier = Modifier.weight(1f))
         TextButton(onClick = { if (offset > 0) offset-- }, enabled = offset > 0, modifier = Modifier.semantics { contentDescription = "Mes siguiente" }) {
             Text("›", color = if (offset > 0) Night.Gold else Night.Mist.copy(alpha = 0.3f), fontSize = 22.sp)
         }

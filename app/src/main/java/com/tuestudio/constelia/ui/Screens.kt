@@ -269,7 +269,7 @@ fun HomeScreen(vm: GameViewModel, ads: AdService) {
                 color = Night.Mist, fontSize = 14.sp, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 2.dp))
         }
         // v1.4: rango de astrónomo (toca para ver logros) y actualización lista, si la hay.
-        if (d.playerName.isNotBlank()) RankLine(vm)
+        if (d.playerName.isNotBlank()) RankLine(vm, vm.mapLit)
         UpdateReadyBanner()
         Spacer(Modifier.height(12.dp))
         Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -327,7 +327,7 @@ fun HomeScreen(vm: GameViewModel, ads: AdService) {
         }
 
         // ---- v1.4: evento astronómico (solo en su fecha) ----
-        EventCard(vm)
+        EventCard(vm, vm.dataVersion)
 
         // ---- Cielo libre: un botón; el tamaño y la dificultad se cambian aparte ----
         Spacer(Modifier.height(12.dp))
@@ -721,10 +721,10 @@ fun GameScreen(vm: GameViewModel, ads: AdService) {
         }
     if (wide) {
         Row(Modifier.fillMaxSize().padding(horizontal = 14.dp, vertical = 8.dp)) {
-            Column(Modifier.weight(1.2f).fillMaxHeight()) { top() }
+            Column(Modifier.weight(1f).fillMaxHeight()) { top() }
             Spacer(Modifier.width(16.dp))
             Column(
-                Modifier.weight(0.8f).fillMaxHeight().verticalScroll(rememberScrollState()),
+                Modifier.weight(1f).fillMaxHeight().verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.Center,
             ) { panel() }
         }
@@ -885,7 +885,7 @@ fun RevealScreen(vm: GameViewModel, ads: AdService) {
                 else vm.data.bestTimes[n]?.let { Text("Tu récord en ${n}×${n}: ${vm.formatTime(it)}. ¿Puedes bajarlo?", color = Night.Mist, fontSize = 16.sp) }
                 if (vm.lastSolveWasDaily) Text("Racha diaria: ${vm.data.streak} ✦", color = Night.Gold)
                 vm.lastLitStar?.let { ls -> LitStarNote(ls) { vm.openMap() } }
-                NewAchievementsNote(vm)
+                NewAchievementsNote(vm, vm.lastNewAchievements)
                 Text("Código del cielo: $code", color = Night.Mist, fontSize = 16.sp)
             } else {
                 Text("Toca el cielo para saltar la animación", color = Night.Mist, fontSize = 15.sp)
