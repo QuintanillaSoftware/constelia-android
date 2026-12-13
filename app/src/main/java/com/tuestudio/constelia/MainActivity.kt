@@ -75,6 +75,11 @@ class MainActivity : ComponentActivity() {
         if (BuildConfig.DEBUG) runCatching { data.getQueryParameter("ficha") }.getOrNull()?.let { vm.debugFacts = it; return }
         if (BuildConfig.DEBUG) runCatching { data.getQueryParameter("demo") }.getOrNull()?.let { vm.debugDemo(it); return }
         if (BuildConfig.DEBUG && runCatching { data.getQueryParameter("rescate") }.getOrNull() != null) { vm.debugRescue(); return }
+        if (BuildConfig.DEBUG && runCatching { data.getQueryParameter("progreso") }.getOrNull() != null) { vm.debugProgress(); return }
+        if (BuildConfig.DEBUG) runCatching { data.getQueryParameter("pantalla") }.getOrNull()?.let {
+            vm.screen = when (it) { "logros" -> Screen.ACHIEVEMENTS; "estadisticas" -> Screen.STATS; "ajustes" -> Screen.SETTINGS; else -> Screen.HOME }
+            return
+        }
         val d = runCatching { data.getQueryParameter("d") }.getOrNull() ?: return
         vm.openShared(d)
     }

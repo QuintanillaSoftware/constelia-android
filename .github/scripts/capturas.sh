@@ -54,9 +54,6 @@ tap_text "⚙" && shot 04c-ajustes && adb shell input keyevent 4 && sleep 1
 tap_text "Cielos ancestrales" && shot 04d-ancestrales && adb shell input keyevent 4 && sleep 1
 tap_text "Cambiar ›" && shot 04e-cielo-libre && adb shell input keyevent 4 && sleep 1
 tap_text "Reto a un amigo" && shot 04f-reto && adb shell input keyevent 4 && sleep 1
-# v1.4.0: logros, estadísticas y ajustes nuevos (recordatorio y borrar progreso).
-tap_text "Logros" && shot 04g-logros && adb shell input keyevent 4 && sleep 1
-tap_text "Estadísticas" && shot 04h-estadisticas && adb shell input keyevent 4 && sleep 1
 for k in 1 2 3 4 5 6; do adb shell input swipe $((W/2)) $((H*25/100)) $((W/2)) $((H*80/100)) 250; sleep 0.5; done
 tap_text "Jugar" || true
 sleep 4
@@ -70,12 +67,6 @@ adb shell input tap $((W*75/100)) $((H*40/100))
 shot 06-juego-marcas
 tap_text "Verificar" || true
 shot 07-juego-verificar
-# v1.4.0: el juego en horizontal (tablero a la izquierda, panel a la derecha).
-adb shell settings put system accelerometer_rotation 0 || true
-adb shell settings put system user_rotation 1 || true
-sleep 3; shot 07b-juego-horizontal
-adb shell settings put system user_rotation 0 || true
-sleep 2
 # Niveles especiales (Cielos ancestrales), abiertos con el enlace de prueba.
 for c in azteca egipcia arabe hindu polinesia nordica; do
   adb shell am start -W -a android.intent.action.VIEW -d "constelia://cielo?especial=$c" >/dev/null
@@ -95,6 +86,35 @@ shot 20-acerca-de-3
 tap_text "Leer la política de privacidad completa ›" || true
 shot 21-privacidad
 adb shell input keyevent 4; sleep 1
+adb shell input keyevent 4; sleep 1
+# v1.4.0: progreso de ejemplo (solo versión de prueba), logros, estadísticas, ajustes y juego en horizontal.
+adb shell am start -W -a android.intent.action.VIEW -d "constelia://cielo?progreso=1" >/dev/null
+sleep 3; shot 22-inicio-rango-evento
+for k in 1 2; do adb shell input swipe $((W/2)) $((H*80/100)) $((W/2)) $((H*30/100)) 300; sleep 0.5; done
+shot 22b-inicio-evento-accesos
+adb shell am start -W -a android.intent.action.VIEW -d "constelia://cielo?pantalla=logros" >/dev/null
+shot 23-logros
+for k in 1 2; do adb shell input swipe $((W/2)) $((H*80/100)) $((W/2)) $((H*25/100)) 400; sleep 0.6; done
+shot 23b-logros-2
+adb shell am start -W -a android.intent.action.VIEW -d "constelia://cielo?pantalla=estadisticas" >/dev/null
+shot 24-estadisticas
+adb shell input swipe $((W/2)) $((H*80/100)) $((W/2)) $((H*25/100)) 400; sleep 0.6
+shot 24b-estadisticas-2
+adb shell input swipe $((W/2)) $((H*80/100)) $((W/2)) $((H*25/100)) 400; sleep 0.6
+shot 24c-estadisticas-3
+adb shell am start -W -a android.intent.action.VIEW -d "constelia://cielo?pantalla=ajustes" >/dev/null
+sleep 1
+for k in 1 2 3; do adb shell input swipe $((W/2)) $((H*80/100)) $((W/2)) $((H*25/100)) 400; sleep 0.6; done
+shot 25-ajustes-recordatorio
+for k in 1 2 3 4 5 6; do adb shell input swipe $((W/2)) $((H*80/100)) $((W/2)) $((H*25/100)) 300; sleep 0.4; done
+shot 25b-ajustes-borrar
+adb shell am start -W -a android.intent.action.VIEW -d "constelia://cielo?demo=7,2026,MEDIO" >/dev/null
+sleep 3
+adb shell settings put system accelerometer_rotation 0 || true
+adb shell settings put system user_rotation 1 || true
+sleep 3; shot 26-juego-horizontal
+adb shell settings put system user_rotation 0 || true
+sleep 2
 adb shell input keyevent 4; sleep 1
 # Recompensas por vídeo (v0.8.0): racha en riesgo, culturas, estilo, archivo y ficha.
 adb shell am start -W -a android.intent.action.VIEW -d "constelia://cielo?recompensas=1" >/dev/null

@@ -522,6 +522,32 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
         generateAndStart("free") { Generator.generate(n, d, seed) }
     }
 
+    /** Solo pruebas (v1.4): progreso de ejemplo para las capturas de logros y estadísticas. */
+    fun debugProgress() {
+        val now = System.currentTimeMillis()
+        val rnd = java.util.Random(7)
+        val sizes = intArrayOf(5, 6, 6, 7, 7, 7, 8, 8, 9, 10)
+        for (k in 0 until 26) {
+            val n = sizes[k % sizes.size]
+            val d = Difficulty.entries[(k / 3) % 4]
+            val t = (n * n * 2500L + rnd.nextInt(90_000)) / (1 + k / 12)
+            data.records += com.tuestudio.constelia.data.SolveRecord(
+                now - (26 - k) * 86_400_000L + 3_600_000L * (k % 9), n, d.label, t, if (k % 4 == 0) 1 else 0,
+                "Orión", if (k % 3 == 0) "Cielo del día" else "Cielo libre", "CNST-TEST-$k",
+            )
+            if (data.bestTimes[n]?.let { t < it } != false) data.bestTimes[n] = t
+            if (k % 3 == 0) data.dailySolved += todayKey(26 - k)
+        }
+        for (k in 1..6) data.dailySolved += todayKey(k)
+        data.totalSolved = maxOf(data.totalSolved, 26)
+        data.streak = 6; data.bestStreak = 9; data.lastDailySolved = todayKey(1)
+        data.shootingCaught = 3
+        data.unlockedCultures += "azteca"
+        checkAchievements()
+        dataVersion++; persist()
+        screen = Screen.HOME
+    }
+
     /** Solo pruebas: exportar el arte del juego a PNG. */
     var debugGallery by mutableStateOf(false)
 
