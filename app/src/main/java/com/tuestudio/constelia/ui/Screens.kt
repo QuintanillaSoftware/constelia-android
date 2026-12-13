@@ -241,20 +241,19 @@ fun HomeScreen(vm: GameViewModel, ads: AdService) {
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         // ---- Cabecera: título, saludo y Ajustes ----
-        Box(Modifier.fillMaxWidth()) {
-            Column(Modifier.align(Alignment.Center).padding(horizontal = 52.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                ShimmerTitle("CONSTELIA", 34, Modifier.cosmicEnter())
-                Text(
-                    if (d.playerName.isNotBlank()) "Hola, ${d.playerName} ✦" else "Puzle de estrellas",
-                    color = if (d.playerName.isNotBlank()) Night.Gold else Night.Mist, textAlign = TextAlign.Center,
-                )
-            }
+        // Ajustes: un engrane arriba a la derecha (el título queda con todo el ancho).
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
             Box(
-                Modifier.align(Alignment.TopEnd).size(48.dp).clip(CircleShape)
+                Modifier.size(44.dp).clip(CircleShape)
                     .background(Night.Surface.copy(alpha = 0.7f)).clickable { vm.screen = Screen.SETTINGS },
                 contentAlignment = Alignment.Center,
-            ) { Text("⚙", fontSize = 22.sp, color = Night.Text) }
+            ) { Text("⚙", fontSize = 21.sp, color = Night.Text) }
         }
+        ShimmerTitle("CONSTELIA", 34, Modifier.cosmicEnter())
+        Text(
+            if (d.playerName.isNotBlank()) "Hola, ${d.playerName} ✦" else "Puzle de estrellas",
+            color = if (d.playerName.isNotBlank()) Night.Gold else Night.Mist, textAlign = TextAlign.Center,
+        )
         if (d.settings.realSky) {
             // El cielo de fondo sigue la hora real: aquí se dice en qué momento está.
             var skyNow by remember { mutableStateOf(System.currentTimeMillis()) }
@@ -341,7 +340,7 @@ fun HomeScreen(vm: GameViewModel, ads: AdService) {
             else "${curMap.cons.name}: ${curMap.litOf(lit)}/${curMap.size}"
         val tiles = listOf(
             HomeTile("🗺", "Mapa estelar", mapNote, highlight = fresh > 0) { vm.openMap() },
-            HomeTile("🏛", "Cielos ancestrales", "${d.unlockedCultures.size} de ${Cultures.all.size} culturas") { vm.screen = Screen.CULTURES },
+            HomeTile("🏛", "Cielos ancestrales", "${d.unlockedCultures.size} de ${Cultures.all.size}") { vm.screen = Screen.CULTURES },
             HomeTile("🤝", "Reto a un amigo", "Juega un código") { challengeOpen = true },
             HomeTile("🏆", "Mejores tiempos", null) { vm.screen = Screen.RECORDS },
             HomeTile("🗓", "Archivo", "Días anteriores") { vm.screen = Screen.ARCHIVE },
@@ -374,9 +373,10 @@ fun HomeScreen(vm: GameViewModel, ads: AdService) {
         // ---- Pie: una línea ----
         Spacer(Modifier.height(10.dp))
         TextButton(onClick = { vm.screen = Screen.ABOUT }, modifier = Modifier.heightIn(min = 48.dp)) {
-            Text("Versión ${com.tuestudio.constelia.BuildConfig.VERSION_NAME} · Quintanilla Software · Acerca de ›",
+            Text("Versión ${com.tuestudio.constelia.BuildConfig.VERSION_NAME} · Acerca de ›",
                 color = Night.Mist, fontSize = 14.sp, textAlign = TextAlign.Center)
         }
+        Text("Un juego de Quintanilla Software", color = Night.Mist, fontSize = 13.sp)
         Spacer(Modifier.height(16.dp))
     }
 
@@ -492,15 +492,15 @@ private fun HomeTileView(t: HomeTile, modifier: Modifier) {
         shape = RoundedCornerShape(14.dp), color = Night.Surface.copy(alpha = 0.85f),
         border = BorderStroke(if (t.highlight) 1.5.dp else 1.dp, Night.Gold.copy(alpha = if (t.highlight) 0.95f else 0.4f)),
     ) {
-        Row(Modifier.padding(horizontal = 10.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+        // Icono arriba y texto debajo: los nombres largos caben enteros aun con letra grande.
+        Column(Modifier.padding(horizontal = 8.dp, vertical = 10.dp), horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center) {
             Text(t.icon, fontSize = 22.sp)
-            Spacer(Modifier.width(8.dp))
-            Column {
-                Text(t.label, color = Night.Text, fontSize = 16.sp, fontWeight = FontWeight.Medium, lineHeight = 19.sp, maxLines = 2)
-                t.note?.let {
-                    Text(it, color = if (t.highlight) Night.Gold else Night.Mist, fontSize = 13.sp, lineHeight = 16.sp,
-                        maxLines = 1, overflow = TextOverflow.Ellipsis)
-                }
+            Text(t.label, color = Night.Text, fontSize = 16.sp, fontWeight = FontWeight.Medium, lineHeight = 19.sp,
+                maxLines = 2, textAlign = TextAlign.Center)
+            t.note?.let {
+                Text(it, color = if (t.highlight) Night.Gold else Night.Mist, fontSize = 13.sp, lineHeight = 16.sp,
+                    maxLines = 2, textAlign = TextAlign.Center, overflow = TextOverflow.Ellipsis)
             }
         }
     }
@@ -517,7 +517,7 @@ fun CulturesScreen(vm: GameViewModel, ads: AdService) {
             Text("CIELOS ANCESTRALES", fontFamily = Cinzel, letterSpacing = 3.sp, color = Night.Text)
         }
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 20.dp)) {
-            AncestralCard(vm, ads) { info = it }
+            AncestralCard(vm, ads, showTitle = false) { info = it }
             Spacer(Modifier.height(24.dp))
         }
     }
@@ -1131,7 +1131,7 @@ fun SpecialIntroScreen(vm: GameViewModel) {
 
 /** Tarjeta de la portada: las 6 culturas, cuáles están desbloqueadas y cómo volver a jugarlas. */
 @Composable
-private fun AncestralCard(vm: GameViewModel, ads: AdService, onInfo: (String) -> Unit) {
+private fun AncestralCard(vm: GameViewModel, ads: AdService, showTitle: Boolean = true, onInfo: (String) -> Unit) {
     val activity = LocalActivity.current
     val unlocked = vm.data.unlockedCultures
     var pick by remember { mutableStateOf<CultureTheme?>(null) }
@@ -1165,7 +1165,7 @@ private fun AncestralCard(vm: GameViewModel, ads: AdService, onInfo: (String) ->
         )
     }
     Card {
-        Text("CIELOS ANCESTRALES", fontFamily = Serif, letterSpacing = 3.sp, color = Night.Gold)
+        if (showTitle) Text("CIELOS ANCESTRALES", fontFamily = Serif, letterSpacing = 3.sp, color = Night.Gold)
         Text("${unlocked.size} de ${Cultures.all.size} culturas desbloqueadas", color = Night.Text)
         Text(
             "Cada ${AncestralSky.EVERY}.º cielo libre es un nivel especial bajo el cielo de una cultura antigua. " +
