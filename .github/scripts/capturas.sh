@@ -34,9 +34,26 @@ shot 03-tutorial-regla1
 tap_text "‹ Atrás" || true
 tap_text "Ya sé jugar" || true
 shot 04-inicio
+# v1.1.0: fotogramas y video corto del cielo vivo (toque, estela del dedo y salto entre pantallas).
+for f in 1 2 3; do sleep 1.3; rawshot "04-cosmos-$f"; done
+adb shell input tap $((W/2)) $((H*12/100)); sleep 0.25; rawshot 04-cosmos-toque
+(adb shell screenrecord --time-limit 14 --bit-rate 6000000 /sdcard/cosmos.mp4 || true) &
+REC=$!
+sleep 2
+adb shell input tap $((W*30/100)) $((H*12/100)); sleep 1
+adb shell input tap $((W*70/100)) $((H*20/100)); sleep 1
+adb shell input swipe $((W*15/100)) $((H*10/100)) $((W*85/100)) $((H*22/100)) 1200; sleep 1.5
+tap_text "Mejores tiempos" || true; sleep 2.5
+adb shell input keyevent 4; sleep 4
+wait $REC || true
+sleep 1; adb pull /sdcard/cosmos.mp4 capturas/cosmos-video.mp4 || true
 for k in 1 2 3 4 5; do adb shell input swipe $((W/2)) $((H*80/100)) $((W/2)) $((H*25/100)) 250; sleep 0.5; done
 shot 04b-inicio-abajo
-tap_text "Ajustes" && shot 04c-ajustes && adb shell input keyevent 4 && sleep 1
+tap_text "⚙" && shot 04c-ajustes && adb shell input keyevent 4 && sleep 1
+# v1.3.0: lo que salió de la portada (pantalla de culturas y ventanas cortas).
+tap_text "Cielos ancestrales" && shot 04d-ancestrales && adb shell input keyevent 4 && sleep 1
+tap_text "Cambiar ›" && shot 04e-cielo-libre && adb shell input keyevent 4 && sleep 1
+tap_text "Reto a un amigo" && shot 04f-reto && adb shell input keyevent 4 && sleep 1
 for k in 1 2 3 4 5 6; do adb shell input swipe $((W/2)) $((H*25/100)) $((W/2)) $((H*80/100)) 250; sleep 0.5; done
 tap_text "Jugar" || true
 sleep 4
@@ -70,6 +87,62 @@ tap_text "Leer la política de privacidad completa ›" || true
 shot 21-privacidad
 adb shell input keyevent 4; sleep 1
 adb shell input keyevent 4; sleep 1
+# v1.6.0: redes del estudio («Síguenos entre las estrellas») al pie de la portada.
+for k in 1 2 3 4 5; do adb shell input swipe $((W/2)) $((H*80/100)) $((W/2)) $((H*20/100)) 250; sleep 0.4; done
+shot 22-redes-portada
+tap_text "Instagram" && { sleep 0.2; rawshot 22-redes-destello; }
+sleep 4; adb shell input keyevent 4; sleep 2
+# v1.4.0: progreso de ejemplo (solo versión de prueba), logros, estadísticas, ajustes y juego en horizontal.
+adb shell am start -W -a android.intent.action.VIEW -d "constelia://cielo?progreso=1" >/dev/null
+sleep 3; shot 22-inicio-rango-evento
+for k in 1 2; do adb shell input swipe $((W/2)) $((H*80/100)) $((W/2)) $((H*30/100)) 300; sleep 0.5; done
+shot 22b-inicio-evento-accesos
+adb shell am start -W -a android.intent.action.VIEW -d "constelia://cielo?pantalla=logros" >/dev/null
+shot 23-logros
+for k in 1 2; do adb shell input swipe $((W/2)) $((H*80/100)) $((W/2)) $((H*25/100)) 400; sleep 0.6; done
+shot 23b-logros-2
+adb shell am start -W -a android.intent.action.VIEW -d "constelia://cielo?pantalla=estadisticas" >/dev/null
+shot 24-estadisticas
+adb shell input swipe $((W/2)) $((H*80/100)) $((W/2)) $((H*25/100)) 400; sleep 0.6
+shot 24b-estadisticas-2
+adb shell input swipe $((W/2)) $((H*80/100)) $((W/2)) $((H*25/100)) 400; sleep 0.6
+shot 24c-estadisticas-3
+adb shell am start -W -a android.intent.action.VIEW -d "constelia://cielo?pantalla=ajustes" >/dev/null
+sleep 1
+for k in 1 2 3; do adb shell input swipe $((W/2)) $((H*80/100)) $((W/2)) $((H*25/100)) 400; sleep 0.6; done
+shot 25-ajustes-recordatorio
+for k in 1 2 3 4 5 6; do adb shell input swipe $((W/2)) $((H*80/100)) $((W/2)) $((H*25/100)) 300; sleep 0.4; done
+shot 25b-ajustes-borrar
+adb shell am start -W -a android.intent.action.VIEW -d "constelia://cielo?demo=7,2026,MEDIO" >/dev/null
+sleep 3
+adb shell settings put system accelerometer_rotation 0 || true
+adb shell settings put system user_rotation 1 || true
+sleep 3; shot 26-juego-horizontal
+adb shell settings put system user_rotation 0 || true
+sleep 2
+adb shell input keyevent 4; sleep 1
+# v1.5.0: selector de idioma y el juego en inglés y portugués.
+link() { adb shell am start -W -a android.intent.action.VIEW -d "constelia://cielo?$1" >/dev/null; sleep 2; }
+link pantalla=ajustes
+shot 27-ajustes-idioma
+for L in en pt; do
+  link idioma=$L; sleep 2
+  link pantalla=inicio
+  shot 28-$L-inicio
+  for k in 1 2; do adb shell input swipe $((W/2)) $((H*80/100)) $((W/2)) $((H*30/100)) 300; sleep 0.5; done
+  shot 28-$L-inicio-2
+  link pantalla=logros
+  shot 28-$L-logros
+  link pantalla=estadisticas
+  shot 28-$L-estadisticas
+  link pantalla=ajustes
+  shot 28-$L-ajustes
+  link demo=7,2026,MEDIO; sleep 2
+  shot 28-$L-juego
+  adb shell input keyevent 4; sleep 1
+done
+link idioma=es; sleep 2
+link pantalla=inicio
 # Recompensas por vídeo (v0.8.0): racha en riesgo, culturas, estilo, archivo y ficha.
 adb shell am start -W -a android.intent.action.VIEW -d "constelia://cielo?recompensas=1" >/dev/null
 sleep 2
@@ -81,10 +154,13 @@ shot 16-racha-salvada
 adb shell input keyevent 4; sleep 1
 for k in 1 2; do adb shell input swipe $((W/2)) $((H*80/100)) $((W/2)) $((H*35/100)) 400; sleep 0.5; done
 sleep 2
+tap_text "Cielos ancestrales" || true
+sleep 2
 tap_text "▶ Elegir" || true
 shot 17-cultura-elegir
 tap_text "✦ Usar su estilo por 24 h" || tap_text "▶ Usar su estilo por 24 h" || true
 shot 17-estilo-activado
+adb shell input keyevent 4; sleep 1
 adb shell input keyevent 4; sleep 1
 for k in 1 2 3 4 5 6 7 8; do adb shell input swipe $((W/2)) $((H*25/100)) $((W/2)) $((H*80/100)) 200; sleep 0.3; done
 tap_text "Nuevo cielo" || true
@@ -108,10 +184,10 @@ adb shell input keyevent 4; sleep 1
 # Rescate de la última estrella (enlace de prueba: 5×5 con una estrella por poner).
 adb shell am start -W -a android.intent.action.VIEW -d "constelia://cielo?rescate=1" >/dev/null
 sleep 3; shot 15-rescate-aviso
-tap_text "✦ Muéstrame cómo" || tap_text "▶ Ver cómo (vídeo)" || true
-sleep 3; shot 15-rescate-pista
-tap_text "Pista" || true
-shot 15-rescate-siguiente
+tap_text "✦ Termínalo por mí" || tap_text "▶ Ver vídeo y terminar" || true
+sleep 1; rawshot 15-rescate-moviendo
+sleep 3; rawshot 15-rescate-moviendo-2
+sleep 6; shot 15-rescate-resuelto
 adb shell input keyevent 4; sleep 1
 adb shell input keyevent 4; sleep 2
 for k in 1 2; do adb shell input swipe $((W/2)) $((H*80/100)) $((W/2)) $((H*30/100)) 250; sleep 0.5; done

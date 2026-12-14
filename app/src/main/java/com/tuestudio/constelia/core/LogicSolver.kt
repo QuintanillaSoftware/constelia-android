@@ -49,9 +49,9 @@ class LogicSolver(val n: Int, val regions: IntArray) {
     }
 
     fun unitName(u: Unit): String = when (u.kind) {
-        Kind.ROW -> "la fila ${u.index + 1}"
-        Kind.COL -> "la columna ${u.index + 1}"
-        Kind.REGION -> "la zona ${RegionNames.name(u.index)}"
+        Kind.ROW -> tr("la fila {0}", u.index + 1)
+        Kind.COL -> tr("la columna {0}", u.index + 1)
+        Kind.REGION -> tr("la zona {0}", RegionNames.name(u.index))
     }
 
     private fun hasStar(u: Unit, stars: BooleanArray) = u.cells.any { stars[it] }
@@ -95,10 +95,8 @@ class LogicSolver(val n: Int, val regions: IntArray) {
             val elim = seen[i].filter { cand[it] && !stars[it] }
             if (elim.isNotEmpty()) {
                 return Step(
-                    1, "Alrededor de una estrella", emptyList(), elim, seen[i].toList() + i,
-                    "Ya hay una estrella en la fila ${i / n + 1}, columna ${i % n + 1}. " +
-                        "Su fila, su columna y su zona ya tienen estrella, y ninguna estrella puede tocarla: " +
-                        "en esas celdas no puede ir otra estrella (llevan X)."
+                    1, tr("Alrededor de una estrella"), emptyList(), elim, seen[i].toList() + i,
+                    tr("Ya hay una estrella en la fila {0}, columna {1}. Su fila, su columna y su zona ya tienen estrella, y ninguna estrella puede tocarla: en esas celdas no puede ir otra estrella (llevan X).", i / n + 1, i % n + 1)
                 )
             }
         }
@@ -109,8 +107,8 @@ class LogicSolver(val n: Int, val regions: IntArray) {
             val c = cands(u, cand, stars)
             if (c.size == 1) {
                 return Step(
-                    2, "Único lugar", c, emptyList(), u.cells.toList(),
-                    "En ${unitName(u)} solo queda una celda posible: ahí va la estrella."
+                    2, tr("Único lugar"), c, emptyList(), u.cells.toList(),
+                    tr("En {0} solo queda una celda posible: ahí va la estrella.", unitName(u))
                 )
             }
         }
@@ -136,9 +134,8 @@ class LogicSolver(val n: Int, val regions: IntArray) {
                 val c = cands(u, cand, stars)
                 if (c.isNotEmpty() && c.all { it in blocked }) {
                     return Step(
-                        5, "Celda que bloquea", emptyList(), listOf(i), u.cells.toList() + i,
-                        "Si pusieras una estrella en la fila ${i / n + 1}, columna ${i % n + 1}, " +
-                            "${unitName(u)} se quedaría sin ningún lugar para su estrella. Esa celda lleva X."
+                        5, tr("Celda que bloquea"), emptyList(), listOf(i), u.cells.toList() + i,
+                        tr("Si pusieras una estrella en la fila {0}, columna {1}, {2} se quedaría sin ningún lugar para su estrella. Esa celda lleva X.", i / n + 1, i % n + 1, unitName(u))
                     )
                 }
             }
@@ -190,14 +187,11 @@ class LogicSolver(val n: Int, val regions: IntArray) {
                 val srcNames = (0 until k).map { unitName(group[chosen[it]]) }
                 val tgtNames = (0 until n).filter { mask and (1 shl it) != 0 }.map { unitName(targetUnit(target, it)) }
                 val tech = if (k == 1) 3 else 4
-                val name = if (k == 1) "Encierro" else "Grupo de $k"
+                val name = if (k == 1) tr("Encierro") else tr("Grupo de {0}", k)
                 val expl = if (k == 1) {
-                    "Todas las celdas posibles de ${srcNames[0]} están en ${tgtNames[0]}. " +
-                        "Esa estrella saldrá de ahí, así que el resto de ${tgtNames[0]} lleva X."
+                    tr("Todas las celdas posibles de {0} están en {1}. Esa estrella saldrá de ahí, así que el resto de {2} lleva X.", srcNames[0], tgtNames[0], tgtNames[0])
                 } else {
-                    "Las celdas posibles de ${srcNames.joinToString(", ")} caen todas dentro de " +
-                        "${tgtNames.joinToString(", ")}. Son $k estrellas para $k líneas o zonas, " +
-                        "así que las demás celdas de esa zona llevan X."
+                    tr("Las celdas posibles de {0} caen todas dentro de {1}. Son {2} estrellas para {3} líneas o zonas, así que las demás celdas de esa zona llevan X.", srcNames.joinToString(", "), tgtNames.joinToString(", "), k, k)
                 }
                 return Step(tech, name, emptyList(), elim.distinct(), focus.distinct(), expl)
             }
@@ -217,5 +211,5 @@ object RegionNames {
         "dorada", "celeste", "verde", "naranja", "azul",
         "bermellón", "rosa", "gris", "violeta", "turquesa",
     )
-    fun name(i: Int) = names.getOrElse(i) { "${i + 1}" }
+    fun name(i: Int) = names.getOrNull(i)?.let { tr(it) } ?: "${i + 1}"
 }

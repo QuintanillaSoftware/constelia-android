@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- v1.5: textos de recursos em português. -->
+<resources>
+    <string name="app_name">Constelia</string>
+    <string name="widget_label">Céu do dia</string>
+    <string name="widget_title">✦ CÉU DO DIA</string>
+    <string name="widget_description">Céu do dia: data, sequência e evento astronômico. Toque para jogar.</string>
+</resources>

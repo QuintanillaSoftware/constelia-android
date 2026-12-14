@@ -17,6 +17,14 @@ data class Settings(
     var zen: Boolean = false,
     var adsMuted: Boolean = false,
     var sound: Boolean = true,
+    /** v1.0: el cielo sigue la hora real del teléfono (de día se aclara, de noche brilla más). */
+    var realSky: Boolean = true,
+    /** v1.1: cielo animado y efectos (constelaciones que se dibujan, fugaces, tarjetas que entran). */
+    var motion: Boolean = true,
+    /** v1.4: recordatorio diario opcional (apagado hasta que el jugador lo active). */
+    var reminder: Boolean = false,
+    /** v1.4: hora local del recordatorio (0..23). */
+    var reminderHour: Int = 19,
 )
 
 /** Un cielo resuelto, para la pantalla de mejores tiempos. */
@@ -38,6 +46,8 @@ class AppData {
     var solvedSinceLastAd = 0
     var lastInterstitialAt = 0L
     var clearSkyUntil = 0L
+    /** El último cielo se terminó con la ayuda de la última estrella: el siguiente empieza con anuncio. */
+    var adBeforeNextSky = false
     var streak = 0
     var bestStreak = 0
     var lastDailySolved = 0 // AAAAMMDD
@@ -58,7 +68,23 @@ class AppData {
     var dayStyleUntil = 0L
     val unlockedCards = LinkedHashSet<String>() // fichas ampliadas desbloqueadas (clave de constelación)
     var playerName = ""
+    /** v1.0: pistas ganadas atrapando estrellas fugaces en el tablero (máximo 3). */
+    var starHints = 0
+    /** v1.0: estrellas del mapa que el jugador ya vio encenderse (las nuevas se animan al abrirlo). */
+    var mapSeen = 0
     val records = ArrayList<SolveRecord>()
+    /** v1.4: logros ganados (id -> momento en que se ganó). */
+    val achievements = LinkedHashMap<String, Long>()
+    /** v1.4: logros que el jugador ya vio en su pantalla (los nuevos se marcan). */
+    var achievementsSeen = 0
+    /** v1.4: estrellas fugaces atrapadas en total. */
+    var shootingCaught = 0
+    /** v1.4: cielos pasados del Archivo resueltos. */
+    var archiveSolved = 0
+    /** v1.4: eventos astronómicos resueltos ("geminidas-2026"). */
+    val eventsSolved = LinkedHashSet<String>()
+    /** v1.4: ya se pidió la reseña de Google Play (solo una vez). */
+    var reviewAsked = false
     /** Partidas en curso: "daily:20261205", "free", "challenge", "ancestral:azteca". */
     val sessions = HashMap<String, GameSession>()
     var activeKey: String? = null
@@ -79,6 +105,15 @@ class SaveStore(context: Context) {
     private val tmp = File(context.filesDir, "save.json.tmp")
     private val writer = Executors.newSingleThreadExecutor()
 
+    @Volatile private var frozen = false
+
+    /** v1.4 "Borrar mi progreso": elimina la partida guardada (bloqueante). */
+    fun wipe() {
+        frozen = true // ningún guardado pendiente o posterior vuelve a escribir el archivo
+        val f = writer.submit { runCatching { file.delete(); tmp.delete() } }
+        runCatching { f.get() }
+    }
+
     fun load(): AppData {
         val data = AppData()
         val text = runCatching { file.readText() }.getOrNull() ?: return data
@@ -88,19 +123,35 @@ class SaveStore(context: Context) {
 
     /** Serializa en el hilo actual (rápido) y escribe en segundo plano. */
     fun save(data: AppData) {
+        if (frozen) return
         val json = toJson(data).toString()
         writer.execute { writeAtomic(json) }
     }
 
     /** Guardado inmediato y bloqueante: antes de mostrar un anuncio (sección 6.1). */
     fun saveNow(data: AppData) {
+        if (frozen) return
         val json = toJson(data).toString()
         val f = writer.submit { writeAtomic(json) }
         runCatching { f.get() }
     }
 
+    /** v1.5: copia del progreso para la nube de Play Juegos. */
+    fun exportJson(data: AppData): String = toJson(data).toString()
+
+    /** v1.5: reemplaza la partida por una copia (de la nube). Devuelve false si no es válida. */
+    fun importJson(json: String): Boolean {
+        val ok = runCatching { val d = AppData(); fromJson(JSONObject(json), d); d.totalSolved >= 0 }.getOrDefault(false)
+        if (!ok || frozen) return false
+        val f = writer.submit { writeAtomic(json) }
+        runCatching { f.get() }
+        frozen = true // la app se reinicia enseguida con la copia
+        return true
+    }
+
     @Synchronized
     private fun writeAtomic(json: String) {
+        if (frozen) return
         runCatching {
             tmp.writeText(json)
             if (!tmp.renameTo(file)) {
@@ -121,11 +172,16 @@ class SaveStore(context: Context) {
             put("zen", d.settings.zen)
             put("adsMuted", d.settings.adsMuted)
             put("sound", d.settings.sound)
+            put("realSky", d.settings.realSky)
+            put("motion", d.settings.motion)
+            put("reminder", d.settings.reminder)
+            put("reminderHour", d.settings.reminderHour)
         })
         put("totalSolved", d.totalSolved)
         put("solvedSinceLastAd", d.solvedSinceLastAd)
         put("lastInterstitialAt", d.lastInterstitialAt)
         put("clearSkyUntil", d.clearSkyUntil)
+        put("adBeforeNextSky", d.adBeforeNextSky)
         put("streak", d.streak)
         put("bestStreak", d.bestStreak)
         put("lastDailySolved", d.lastDailySolved)
@@ -138,6 +194,14 @@ class SaveStore(context: Context) {
         put("dayStyleUntil", d.dayStyleUntil)
         put("unlockedCards", JSONArray(d.unlockedCards.toList()))
         put("playerName", d.playerName)
+        put("starHints", d.starHints)
+        put("mapSeen", d.mapSeen)
+        put("achievements", JSONObject().apply { d.achievements.forEach { (k, v) -> put(k, v) } })
+        put("achievementsSeen", d.achievementsSeen)
+        put("shootingCaught", d.shootingCaught)
+        put("archiveSolved", d.archiveSolved)
+        put("eventsSolved", JSONArray(d.eventsSolved.toList()))
+        put("reviewAsked", d.reviewAsked)
         put("records", JSONArray().apply {
             d.records.takeLast(500).forEach { r ->
                 put(JSONObject().apply {
@@ -163,11 +227,16 @@ class SaveStore(context: Context) {
             d.settings.zen = s.optBoolean("zen", false)
             d.settings.adsMuted = s.optBoolean("adsMuted", false)
             d.settings.sound = s.optBoolean("sound", true)
+            d.settings.realSky = s.optBoolean("realSky", true)
+            d.settings.motion = s.optBoolean("motion", true)
+            d.settings.reminder = s.optBoolean("reminder", false)
+            d.settings.reminderHour = s.optInt("reminderHour", 19).coerceIn(0, 23)
         }
         d.totalSolved = o.optInt("totalSolved")
         d.solvedSinceLastAd = o.optInt("solvedSinceLastAd")
         d.lastInterstitialAt = o.optLong("lastInterstitialAt")
         d.clearSkyUntil = o.optLong("clearSkyUntil")
+        d.adBeforeNextSky = o.optBoolean("adBeforeNextSky")
         d.streak = o.optInt("streak")
         d.bestStreak = o.optInt("bestStreak")
         d.lastDailySolved = o.optInt("lastDailySolved")
@@ -180,6 +249,14 @@ class SaveStore(context: Context) {
         d.dayStyleUntil = o.optLong("dayStyleUntil")
         o.optJSONArray("unlockedCards")?.let { a -> for (i in 0 until a.length()) d.unlockedCards += a.getString(i) }
         d.playerName = o.optString("playerName", "")
+        d.starHints = o.optInt("starHints").coerceIn(0, 3)
+        d.mapSeen = o.optInt("mapSeen")
+        o.optJSONObject("achievements")?.let { b -> b.keys().forEach { k -> d.achievements[k] = b.optLong(k) } }
+        d.achievementsSeen = o.optInt("achievementsSeen")
+        d.shootingCaught = o.optInt("shootingCaught")
+        d.archiveSolved = o.optInt("archiveSolved")
+        o.optJSONArray("eventsSolved")?.let { a -> for (i in 0 until a.length()) d.eventsSolved += a.getString(i) }
+        d.reviewAsked = o.optBoolean("reviewAsked", false)
         o.optJSONArray("records")?.let { a ->
             for (i in 0 until a.length()) {
                 val r = a.getJSONObject(i)

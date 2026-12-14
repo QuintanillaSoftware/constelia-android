@@ -7,6 +7,9 @@ enum class Difficulty(val label: String, val maxTechnique: Int) {
     DIFICIL("Difícil", 4),
     EXPERTO("Experto", 5);
 
+    /** v1.5: nombre en el idioma del jugador (label sigue en español: se guarda en los récords). */
+    val shown: String get() = tr(label)
+
     companion object {
         fun fromTechnique(t: Int): Difficulty = entries.first { t <= it.maxTechnique }
     }

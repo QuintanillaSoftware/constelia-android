@@ -55,9 +55,8 @@ object HintEngine {
         if (!p.isSolutionCell(cell)) return hint(session)
         val focus = (0 until n * n).filter { it / n == r || it % n == c }
         return Hint(
-            focus, cell, "La última estrella",
-            "Solo la fila ${r + 1} y la columna ${c + 1} siguen sin estrella, así que la última tiene que ir donde se cruzan: " +
-                "fila ${r + 1}, columna ${c + 1}. Además es la única zona de color que falta y no toca a ninguna otra estrella. ¡Ponla y enciende el cielo!",
+            focus, cell, tr("La última estrella"),
+            tr("Solo la fila {0} y la columna {1} siguen sin estrella, así que la última tiene que ir donde se cruzan: fila {2}, columna {3}. Además es la única zona de color que falta y no toca a ninguna otra estrella. ¡Ponla y enciende el cielo!", r + 1, c + 1, r + 1, c + 1),
             isError = false,
         )
     }
@@ -72,8 +71,8 @@ object HintEngine {
             val r = e / n; val c = e % n
             val zone = (0 until n * n).filter { it / n == r || it % n == c }
             return Hint(
-                zone, e, "Revisa una marca",
-                "La marca de la fila ${r + 1}, columna ${c + 1} no encaja con el resto del cielo. Quítala y sigue.",
+                zone, e, tr("Revisa una marca"),
+                tr("La marca de la fila {0}, columna {1} no encaja con el resto del cielo. Quítala y sigue.", r + 1, c + 1),
                 isError = true,
             )
         }
@@ -89,6 +88,6 @@ object HintEngine {
         val r = (0 until n).firstOrNull { row -> (0 until n).none { session.cells[row * n + it] == Cell.STAR } }
             ?: return null
         val cell = r * n + p.solution[r]
-        return Hint(listOf(cell), cell, "Paso a paso", "Prueba con una estrella aquí.", isError = false)
+        return Hint(listOf(cell), cell, tr("Paso a paso"), tr("Prueba con una estrella aquí."), isError = false)
     }
 }

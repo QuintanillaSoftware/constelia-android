@@ -52,16 +52,28 @@ fun Board(
     modifier: Modifier = Modifier,
     /** Tema de una cultura (Cielo ancestral): marco, colores y forma de estrella propios. */
     theme: CultureTheme? = null,
+    /**
+     * v1.0: toque con su posición (0..1 sobre la cuadrícula) ANTES de tocar la casilla.
+     * Si devuelve true, el toque ya se usó (por ejemplo, para atrapar una estrella fugaz).
+     */
+    onTapAt: ((Float, Float) -> Boolean)? = null,
 ) {
     val n = session.n
     // Con tema de cultura se deja un marco decorado alrededor del tablero.
-    val insetFrac = if (theme != null) 0.055f else 0f
+    val insetFrac = boardInsetFrac(theme)
     // Estilo (color + dibujo) de cada zona, elegido para que las vecinas contrasten.
     val styles = remember(session.puzzle) { regionStyles(n, session.puzzle.regions) }
     val tap by rememberUpdatedState(onTap)
     val dStart by rememberUpdatedState(onDragStart)
     val dOver by rememberUpdatedState(onDragOver)
     val dEnd by rememberUpdatedState(onDragEnd)
+    val tapAt by rememberUpdatedState(onTapAt)
+
+    fun gridPos(o: Offset, w: Float): Pair<Float, Float> {
+        val inset = w * insetFrac
+        val side = w - 2 * inset
+        return (o.x - inset) / side to (o.y - inset) / side
+    }
 
     fun cellAt(o: Offset, w: Float): Int {
         val inset = w * insetFrac
@@ -84,7 +96,10 @@ fun Board(
             }
             .pointerInput(n) {
                 detectTapGestures(
-                    onTap = { tap(cellAt(it, size.width.toFloat()), false) },
+                    onTap = {
+                        val (gx, gy) = gridPos(it, size.width.toFloat())
+                        if (tapAt?.invoke(gx, gy) != true) tap(cellAt(it, size.width.toFloat()), false)
+                    },
                     onLongPress = { tap(cellAt(it, size.width.toFloat()), true) },
                 )
             }
@@ -189,6 +204,9 @@ fun Board(
         }
     }
 }
+
+/** Fracción del ancho que ocupa el marco decorado (solo con tema de cultura). */
+fun boardInsetFrac(theme: CultureTheme?): Float = if (theme != null) 0.055f else 0f
 
 /** Estilo de cada zona (índice de color y de dibujo), con vecinas bien distintas. */
 fun regionStyles(n: Int, regions: IntArray): IntArray =

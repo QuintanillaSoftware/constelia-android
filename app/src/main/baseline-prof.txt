@@ -1,0 +1,6 @@
+# Perfil de arranque (Baseline Profile, v1.4.0).
+# Google Play y profileinstaller compilan por adelantado este código al instalar,
+# así el juego abre y anima más fluido desde el primer uso, sobre todo en
+# teléfonos de gama baja. Compose ya trae su propio perfil; aquí va el del juego.
+HSPLcom/tuestudio/constelia/**->**(**)**
+Lcom/tuestudio/constelia/**;

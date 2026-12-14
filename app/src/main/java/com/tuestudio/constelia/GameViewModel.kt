@@ -1,5 +1,6 @@
 package com.tuestudio.constelia
 
+import com.tuestudio.constelia.core.tr
 import android.app.Application
 import android.os.SystemClock
 import androidx.compose.runtime.getValue
@@ -35,7 +36,7 @@ import kotlinx.coroutines.withContext
 import java.util.Calendar
 import kotlin.random.Random
 
-enum class Screen { HOME, GAME, REVEAL, ARCHIVE, SETTINGS, TUTORIAL, HOWTO, PROFILE, SHARED, RECORDS, SPECIAL, PROMO, ABOUT, PRIVACY }
+enum class Screen { HOME, GAME, REVEAL, ARCHIVE, SETTINGS, TUTORIAL, HOWTO, PROFILE, SHARED, RECORDS, SPECIAL, PROMO, ABOUT, PRIVACY, MAP, CULTURES, ACHIEVEMENTS, STATS }
 
 /** Estado de la pista gradual que se está mostrando. */
 class HintState(val hint: HintEngine.Hint, val level: Int)
@@ -44,6 +45,11 @@ class HintState(val hint: HintEngine.Hint, val level: Int)
  * Cerebro de la app. Sobrevive a giros de pantalla; y como todo se guarda en
  * disco en cada toque, también sobrevive a que Android cierre la app.
  */
+/** Cielos resueltos antes de pedir la reseña de Google Play. */
+private const val REVIEW_AFTER_SOLVED = 5
+
+private val SHOOTING_MSG: String get() = tr("☄ ¡Una estrella fugaz! Tócala antes de que se vaya y gana una pista.")
+
 class GameViewModel(app: Application) : AndroidViewModel(app) {
 
     private val store = SaveStore(app)
@@ -72,15 +78,27 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
     /** Se activa cuando el jugador pide una pista que necesita vídeo opcional. */
     var offerRewardedHint by mutableStateOf(false)
 
-    /** Rescate de la última estrella (core/Rescue.kt): aviso discreto, una vez por cielo. */
+    /**
+     * Rescate de la última estrella (core/Rescue.kt, v1.2.0): con una sola
+     * estrella por poner y 5 toques equivocados o 2 minutos atascado, se ofrece
+     * terminar el cielo a cambio de un vídeo.
+     */
     var offerRescue by mutableStateOf(false)
         private set
-    /** Tras aceptar el rescate, las pistas de este cielo son gratis y completas. */
-    var rescueActive by mutableStateOf(false)
+    /** Toques equivocados desde que se llegó a la última estrella. */
+    private var wrongMoves = 0
+    /** Tiempo de juego en que se llegó a la última estrella (-1: aún no). */
+    private var lastStarSinceMs = -1L
+    /** El juego está haciendo solo los movimientos que faltan (no se puede tocar). */
+    var autoSolving by mutableStateOf(false)
         private set
-    private var rescueOffered = false
-    private var stuckStars = -1
-    private var stuckSinceMs = 0L
+    /** Casilla que el final automático está moviendo ahora (borde dorado). */
+    var autoCell by mutableIntStateOf(-1)
+        private set
+    /** Anuncio antes de empezar este cielo (el anterior se terminó con ayuda). */
+    var preSkyAdPending by mutableStateOf(false)
+        private set
+    private var preSkyAdShowing = false
 
     /** Antes del 6.º cielo no hay anuncios: el rescate es gratis. */
     val rescueIsFree get() = !AdPolicy.adsAllowed(data.totalSolved)
@@ -95,6 +113,55 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
         private set
 
     private var verifyArmed = false
+
+    // ---------------- Cielo reactivo y mapa estelar (v1.0.0) ----------------
+
+    /** Efectos sobre el tablero: titileo, nubes y estrella fugaz. */
+    val fx = com.tuestudio.constelia.ui.BoardFx().also { f ->
+        f.onMissed = { if (message == SHOOTING_MSG) message = tr("La estrella fugaz se fue. Cierra otra zona para que pase otra ✦") }
+    }
+    private val closedRegions = HashSet<Int>()
+    private var shootingThisSky = 0
+
+    /** Estrellas encendidas en el mapa de viaje: una por cada cielo resuelto. */
+    val mapLit: Int get() = data.totalSolved.coerceAtMost(com.tuestudio.constelia.ui.StarMap.total)
+    /** Estrella que encendió el último cielo resuelto (para la revelación). */
+    var lastLitStar: com.tuestudio.constelia.ui.LitStar? = null
+        private set
+
+    fun openMap() { screen = Screen.MAP }
+
+    fun markMapSeen() {
+        if (data.mapSeen != mapLit) { data.mapSeen = mapLit; persist(); dataVersion++ }
+    }
+
+    /** Toque sobre el tablero: ¿atrapó la estrella fugaz? */
+    fun tryCatchShootingStar(x: Float, y: Float): Boolean {
+        if (!fx.tryCatch(x, y)) return false
+        val before = data.starHints
+        data.shootingCaught++
+        data.starHints = (data.starHints + 1).coerceAtMost(com.tuestudio.constelia.core.SkyEvents.MAX_STAR_HINTS)
+        message = if (data.starHints > before) tr("☄ ¡Atrapaste la estrella fugaz! +1 pista guardada (tienes {0}).", data.starHints)
+        else tr("☄ ¡Atrapada! Ya tienes {0} pistas guardadas, el máximo.", data.starHints)
+        SoundPlayer.chime(9, 0.4); SoundPlayer.chime(7, 0.3, 120); SoundPlayer.chime(9, 0.3, 240)
+        checkAchievements().firstOrNull()?.let { message = message + tr("\n🏅 Logro: {0}", it.name) }
+        persist()
+        dataVersion++
+        boardVersion++
+        return true
+    }
+
+    /** Revisa si se cerró una zona nueva y, si toca, lanza una estrella fugaz. */
+    private fun checkClosedRegions(s: GameSession) {
+        val now = com.tuestudio.constelia.core.SkyEvents.closedRegions(s)
+        val fresh = now - closedRegions
+        closedRegions.clear(); closedRegions.addAll(now)
+        if (fresh.isEmpty() || s.solved || fx.shooting != null) return
+        if (shootingThisSky >= com.tuestudio.constelia.core.SkyEvents.MAX_SHOOTING_PER_SKY) return
+        shootingThisSky++
+        fx.launchShooting(s.puzzle.code.hashCode() * 31 + fresh.first() + shootingThisSky)
+        message = SHOOTING_MSG
+    }
     private var running = false
 
     /** La app está a la vista (false en segundo plano): pausa el video y su música. */
@@ -135,6 +202,8 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
         if (!data.promoSeen) screen = Screen.PROMO
         else if (data.playerName.isBlank()) screen = Screen.PROFILE
         else if (!data.tutorialDone) startTutorial()
+        // v1.4: quien ya jugaba recibe al instante los logros que ya se ganó.
+        checkAchievements()
     }
 
     // ---------------- Video de introducción ----------------
@@ -233,7 +302,7 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
     fun shareLink(): String {
         val s = session ?: return ""
         val p = com.tuestudio.constelia.core.SharePayload(
-            player = data.playerName.ifBlank { "Alguien" },
+            player = data.playerName.ifBlank { tr("Alguien") },
             constellation = constellationFor(s).key,
             n = s.n, difficulty = s.puzzle.difficulty, timeMs = s.elapsedMs, hints = s.hintsUsed,
             atMs = solvedAt.takeIf { it > 0 } ?: System.currentTimeMillis(), code = s.puzzle.code,
@@ -274,13 +343,13 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
         val s = tutSession ?: return
         val step = tutStep ?: return
         val target = step.placeStars.firstOrNull()
-        if (target == null) { tutMessage = "Ahora pulsa \"Marcar las X\" para anotar dónde NO va estrella."; return }
+        if (target == null) { tutMessage = tr("Ahora pulsa \"Marcar las X\" para anotar dónde NO va estrella."); return }
         if (i == target) {
             s.cells[i] = com.tuestudio.constelia.core.Cell.STAR
-            tutMessage = "¡Bien! ✦"
+            tutMessage = tr("¡Bien! ✦")
             computeTutStep()
         } else {
-            tutMessage = "Esa no. Busca la celda con el borde dorado."
+            tutMessage = tr("Esa no. Busca la celda con el borde dorado.")
             tutVersion++
         }
     }
@@ -323,9 +392,9 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
     fun dailyParams(dateKey: Int) = DailySky.params(dateKey, dayOfWeek(dateKey))
 
     fun formatDate(dateKey: Int): String {
-        val months = listOf("enero", "febrero", "marzo", "abril", "mayo", "junio", "julio",
-            "agosto", "septiembre", "octubre", "noviembre", "diciembre")
-        return "${dateKey % 100} de ${months[(dateKey / 100) % 100 - 1]}"
+        val months = listOf(tr("enero"), tr("febrero"), tr("marzo"), tr("abril"), tr("mayo"), tr("junio"), tr("julio"),
+            tr("agosto"), tr("septiembre"), tr("octubre"), tr("noviembre"), tr("diciembre"))
+        return tr("{0} de {1}", dateKey % 100, months[(dateKey / 100) % 100 - 1])
     }
 
     // ---------------- Abrir partidas ----------------
@@ -394,7 +463,7 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
         dataVersion++; persist()
     }
 
-    fun unlockCard(key: String) { if (data.unlockedCards.add(key)) { dataVersion++; persist() } }
+    fun unlockCard(key: String) { if (data.unlockedCards.add(key)) { checkAchievements(); dataVersion++; persist() } }
 
     /** Antes del 6.º cielo no hay anuncios: estas recompensas son gratis. */
     val rewardsFree get() = !AdPolicy.adsAllowed(data.totalSolved)
@@ -454,24 +523,55 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
         generateAndStart("free") { Generator.generate(n, d, seed) }
     }
 
+    /** Solo pruebas (v1.4): progreso de ejemplo para las capturas de logros y estadísticas. */
+    fun debugProgress() {
+        val now = System.currentTimeMillis()
+        val rnd = java.util.Random(7)
+        val sizes = intArrayOf(5, 6, 6, 7, 7, 7, 8, 8, 9, 10)
+        for (k in 0 until 26) {
+            val n = sizes[k % sizes.size]
+            val d = Difficulty.entries[(k / 3) % 4]
+            val t = (n * n * 2500L + rnd.nextInt(90_000)) / (1 + k / 12)
+            data.records += com.tuestudio.constelia.data.SolveRecord(
+                now - (26 - k) * 86_400_000L + 3_600_000L * (k % 9), n, d.label, t, if (k % 4 == 0) 1 else 0,
+                "Orión", if (k % 3 == 0) "Cielo del día" else "Cielo libre", "CNST-TEST-$k",
+            )
+            if (data.bestTimes[n]?.let { t < it } != false) data.bestTimes[n] = t
+            if (k % 3 == 0) data.dailySolved += todayKey(26 - k)
+        }
+        for (k in 1..6) data.dailySolved += todayKey(k)
+        data.totalSolved = maxOf(data.totalSolved, 26)
+        data.streak = 6; data.bestStreak = 9; data.lastDailySolved = todayKey(1)
+        data.shootingCaught = 3
+        data.unlockedCultures += "azteca"
+        checkAchievements()
+        dataVersion++; persist()
+        screen = Screen.HOME
+    }
+
     /** Solo pruebas: exportar el arte del juego a PNG. */
     var debugGallery by mutableStateOf(false)
 
     /** Solo pruebas: ficha ampliada abierta. */
     var debugFacts by mutableStateOf<String?>(null)
 
-    /** Solo pruebas: cielo 5×5 con una estrella por poner y el rescate ofrecido (para las capturas). */
+    /** Solo pruebas: cielo 5×5 con una estrella por poner (y otra mal puesta) y el rescate ofrecido (para las capturas). */
     fun debugRescue() {
         val p = Generator.generate(5, Difficulty.FACIL, 4242)
         val s = GameSession(p)
-        for (r in 0 until p.n - 1) s.cells[r * p.n + p.solution[r]] = com.tuestudio.constelia.core.Cell.STAR
+        // Como en la vida real: una de las estrellas está mal puesta, así el final
+        // automático tiene que moverla antes de encender la última.
+        for (r in 0 until p.n - 2) s.cells[r * p.n + p.solution[r]] = com.tuestudio.constelia.core.Cell.STAR
+        val r = p.n - 2
+        s.cells[r * p.n + (p.solution[r] + 2) % p.n] = com.tuestudio.constelia.core.Cell.STAR
         startSession("challenge", s)
-        rescueOffered = true; offerRescue = true
+        offerRescue = true
     }
 
     /** Constelación que revela un cielo (oficial o de su cultura). */
     fun constellationFor(s: GameSession): com.tuestudio.constelia.ui.Constellation =
-        com.tuestudio.constelia.ui.Constellations.forPuzzle(s.puzzle.code, s.n, currentCulture?.id)
+        currentEvent?.let { com.tuestudio.constelia.ui.Constellations.byKey(it.constellation) }
+            ?: com.tuestudio.constelia.ui.Constellations.forPuzzle(s.puzzle.code, s.n, currentCulture?.id)
 
     private fun freshPuzzle(n: Int, d: Difficulty): com.tuestudio.constelia.core.Puzzle {
         run {
@@ -517,7 +617,17 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
         sessionKey = key
         selectedCell = -1
         clearTransient()
-        offerRescue = false; rescueActive = false; rescueOffered = false; stuckStars = -1
+        offerRescue = false; wrongMoves = 0; lastStarSinceMs = -1L; autoSolving = false; autoCell = -1
+        // Si el cielo anterior se terminó con ayuda, este empieza con un anuncio
+        // (cualquier dificultad). "Cielo despejado" sigue librando de anuncios.
+        if (data.adBeforeNextSky && !s.solved) {
+            if (System.currentTimeMillis() < data.clearSkyUntil) { data.adBeforeNextSky = false }
+            else preSkyAdPending = true
+        }
+        fx.clear()
+        closedRegions.clear(); closedRegions.addAll(com.tuestudio.constelia.core.SkyEvents.closedRegions(s))
+        shootingThisSky = 0
+        lastLitStar = null
         boardVersion++
         screen = if (s.solved) Screen.REVEAL else Screen.GAME
         revealReady = true
@@ -547,6 +657,7 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
         SoundPlayer.stopAll()
         // Guardado inmediato al salir de la app (llamada, mensaje, etc.).
         store.saveNow(data)
+        refreshWidget()
     }
 
     private fun startTicker() {
@@ -558,7 +669,7 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
                 delay(1000)
                 val now = SystemClock.elapsedRealtime()
                 val s = session
-                if (running && screen == Screen.GAME && s != null && !s.solved) {
+                if (running && screen == Screen.GAME && s != null && !s.solved && !preSkyAdPending && !autoSolving) {
                     val dt = (now - last).coerceIn(0, 2000)
                     s.elapsedMs += dt
                     sinceSave += dt
@@ -572,30 +683,56 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
 
     // ---------------- Toques ----------------
 
+    /** Mientras va el anuncio de entrada o el final automático, el tablero no se toca. */
+    private val inputLocked get() = autoSolving || preSkyAdPending
+
     fun onCellTap(i: Int, longPress: Boolean) {
         val s = session ?: return
+        if (inputLocked) return
         selectedCell = i
         val wasStar = s.cells[i] == Cell.STAR
+        val before = s.cells.copyOf()
         val changed = s.tap(i, mode, data.settings.autoX, data.settings.starByLongPress, longPress)
+        if (changed) countWrongMove(s, before)
         if (changed && !wasStar && s.cells[i] == Cell.STAR) {
             val stars = s.stars()
             if (Rules.placementBreaksRule(s.n, s.puzzle.regions, stars, i)) {
-                // Estrella en un lugar donde no puede ir (queda roja): sonido de error.
+                // Estrella en un lugar donde no puede ir (queda roja): sonido de error
+                // y una nube pasa sobre las estrellas que chocan.
                 SoundPlayer.error()
+                fx.cloud(s.conflicts())
             } else {
-                // Estrella bien puesta: campanita (nota según cuántas van).
+                // Estrella bien puesta: campanita (nota según cuántas van) y sus vecinas titilan.
                 SoundPlayer.chime((stars.count { it } - 1).coerceIn(0, 9), 0.22)
+                fx.twinkle(i)
             }
         }
         if (changed) afterChange() else boardVersion++
     }
 
-    fun onDragStart(i: Int) { session?.dragStart(i); selectedCell = i; boardVersion++ }
-    fun onDragOver(i: Int) { session?.dragOver(i); boardVersion++ }
-    fun onDragEnd() { if (session?.dragEnd() == true) afterChange() }
+    private var dragBeforeCells: IntArray? = null
+    fun onDragStart(i: Int) {
+        if (inputLocked) return
+        dragBeforeCells = session?.cells?.copyOf()
+        session?.dragStart(i); selectedCell = i; boardVersion++
+    }
+    fun onDragOver(i: Int) { if (inputLocked) return; session?.dragOver(i); boardVersion++ }
+    fun onDragEnd() {
+        if (inputLocked) return
+        val s = session ?: return
+        val before = dragBeforeCells; dragBeforeCells = null
+        if (s.dragEnd()) { if (before != null) countWrongMove(s, before); afterChange() }
+    }
 
-    fun undo() { if (session?.undo() == true) afterChange() }
-    fun redo() { if (session?.redo() == true) afterChange() }
+    fun undo() { if (!inputLocked && session?.undo() == true) afterChange() }
+    fun redo() { if (!inputLocked && session?.redo() == true) afterChange() }
+
+    /** Cuenta el toque si fue equivocado estando ya en la última estrella. */
+    private fun countWrongMove(s: GameSession, before: IntArray) {
+        val starsBefore = before.count { it == Cell.STAR }
+        val inPhase = starsBefore >= s.n - 1 || s.cells.count { it == Cell.STAR } >= s.n - 1
+        if (inPhase && com.tuestudio.constelia.core.Rescue.isWrongMove(s.puzzle, before, s.cells)) wrongMoves++
+    }
     fun clearX() { if (session?.clearAllX() == true) afterChange() }
     fun clearPencil() { if (session?.clearPencil() == true) afterChange() }
 
@@ -611,7 +748,7 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
         message = null
         boardVersion++
         val s = session ?: return
-        if (s.checkSolved()) onSolved(s)
+        if (s.checkSolved()) onSolved(s) else { checkClosedRegions(s); checkRescue(s) }
         persist()
     }
 
@@ -625,18 +762,18 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
         val report = Verifier.check(s)
         if (report.ok) {
             val placed = s.stars().count { it }
-            message = if (placed < s.n) "Vas bien: nada está mal. Faltan ${s.n - placed} estrellas. Sigue buscando ✦"
-            else "Todo correcto ✦"
+            message = if (placed < s.n) tr("Vas bien: nada está mal. Faltan {0} estrellas. Sigue buscando ✦", s.n - placed)
+            else tr("Todo correcto ✦")
             verifyArmed = false
             errorCell = -1
         } else if (!verifyArmed) {
             val k = report.errors.size
-            message = if (k == 1) "Hay 1 marca que no encaja. Toca Verificar otra vez para verla."
-            else "Hay $k marcas que no encajan. Toca Verificar otra vez para ver una."
+            message = if (k == 1) tr("Hay 1 marca que no encaja. Toca Verificar otra vez para verla.")
+            else tr("Hay {0} marcas que no encajan. Toca Verificar otra vez para ver una.", k)
             verifyArmed = true
         } else {
             errorCell = report.errors.first()
-            message = "Esta marca no encaja con el cielo."
+            message = tr("Esta marca no encaja con el cielo.")
         }
         boardVersion++
     }
@@ -652,15 +789,28 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
             boardVersion++
             return
         }
-        if (rescueActive) { giveNewHint(level = 3); return }
         val freeHint = s.hintsUsed == 0 || !AdPolicy.adsAllowed(data.totalSolved)
-        if (freeHint) giveNewHint() else offerRewardedHint = true
+        when {
+            freeHint -> giveNewHint()
+            data.starHints > 0 -> {
+                // Pista ganada atrapando una estrella fugaz: no hace falta vídeo.
+                val used = s.hintsUsed
+                giveNewHint()
+                if (s.hintsUsed > used) {
+                    data.starHints--
+                    dataVersion++
+                    persist()
+                    message = tr("☄ Usaste una pista de estrella fugaz (te quedan {0}).", data.starHints)
+                }
+            }
+            else -> offerRewardedHint = true
+        }
     }
 
     fun giveNewHint(level: Int = 1) {
         val s = session ?: return
         offerRewardedHint = false
-        val h = (if (rescueActive) HintEngine.lastStarHint(s) else HintEngine.hint(s)) ?: return
+        val h = HintEngine.hint(s) ?: return
         s.hintsUsed++
         hintState = HintState(h, level)
         boardVersion++
@@ -670,25 +820,96 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
     // ---------------- Rescate de la última estrella ----------------
 
     private fun checkRescue(s: GameSession) {
-        val stars = s.cells.count { it == com.tuestudio.constelia.core.Cell.STAR }
-        if (stars != stuckStars) { stuckStars = stars; stuckSinceMs = s.elapsedMs }
-        if (offerRescue && stars != s.n - 1) offerRescue = false
-        if (hintState != null || rescueActive || offerRewardedHint) return
-        if (com.tuestudio.constelia.core.Rescue.shouldOffer(s.n, s.puzzle.difficulty, stars, s.elapsedMs - stuckSinceMs, rescueOffered, s.solved)) {
-            rescueOffered = true
+        if (s.solved || autoSolving) { offerRescue = false; return }
+        val stars = s.cells.count { it == Cell.STAR }
+        val inPhase = com.tuestudio.constelia.core.Rescue.inLastStarPhase(s.n, stars, s.solved)
+        if (inPhase && lastStarSinceMs < 0) lastStarSinceMs = s.elapsedMs
+        if (offerRescue && !inPhase) offerRescue = false
+        if (offerRescue || !inPhase || offerRewardedHint) return
+        if (com.tuestudio.constelia.core.Rescue.shouldOffer(s.n, stars, wrongMoves, s.elapsedMs - lastStarSinceMs, s.solved)) {
+            hintState = null
             offerRescue = true
+            boardVersion++
         }
     }
 
-    /** El jugador aceptó (y vio el vídeo, o era gratis): pista completa y modo rescate. */
-    fun acceptRescue() {
+    /** "No, gracias": se vuelve a ofrecer tras otros 5 toques equivocados o 2 minutos más. */
+    fun declineRescue() {
         offerRescue = false
-        rescueActive = true
-        message = null
-        giveNewHint(level = 3)
+        wrongMoves = 0
+        session?.let { lastStarSinceMs = it.elapsedMs }
     }
 
-    fun declineRescue() { offerRescue = false }
+    /**
+     * Final automático: tras el vídeo (o gratis antes del 6.º cielo), el juego
+     * hace los movimientos como debieron ser, uno a uno y a la vista: quita las
+     * estrellas mal puestas, pone las que faltan y el cielo se completa.
+     */
+    fun startAutoSolve() {
+        val s = session ?: return
+        if (s.solved || autoSolving) return
+        offerRescue = false
+        hintState = null
+        errorCell = -1
+        autoSolving = true
+        // Si ya hay anuncios, el próximo cielo empezará con uno (cualquier dificultad).
+        val adNext = AdPolicy.adsAllowed(data.totalSolved)
+        message = tr("✦ Así se resolvía: mira cómo se acomoda el cielo…")
+        boardVersion++
+        viewModelScope.launch {
+            // Esperar a volver a la pantalla después del vídeo.
+            while (!foreground) delay(150)
+            delay(700)
+            val before = s.snapshot()
+            val steps = com.tuestudio.constelia.core.Rescue.autoSteps(s.puzzle, s.cells)
+            var placed = s.cells.count { it == Cell.STAR }
+            for (st in steps) {
+                autoCell = st.cell; selectedCell = st.cell; boardVersion++
+                delay(420)
+                s.cells[st.cell] = st.value
+                if (st.value == Cell.STAR) {
+                    s.pencil[st.cell] = false
+                    placed++
+                    SoundPlayer.chime((placed - 1).coerceIn(0, 9), 0.25)
+                    fx.twinkle(st.cell)
+                } else {
+                    placed--
+                    SoundPlayer.chime(0, 0.15)
+                }
+                boardVersion++
+                delay(480)
+            }
+            autoCell = -1
+            selectedCell = -1
+            s.undoStack.addLast(before)
+            s.hintsUsed++
+            if (adNext) data.adBeforeNextSky = true
+            autoSolving = false
+            message = null
+            afterChange()
+            if (!s.solved) { // no debería pasar: la solución es única
+                message = tr("Listo: así quedaba el cielo.")
+            }
+        }
+    }
+
+    /** El tablero de juego pide mostrar el anuncio de entrada (una sola vez). */
+    fun claimPreSkyAd(): Boolean {
+        if (!preSkyAdPending || preSkyAdShowing) return false
+        preSkyAdShowing = true
+        return true
+    }
+
+    fun onPreSkyAdFinished(impression: Boolean) {
+        preSkyAdShowing = false
+        preSkyAdPending = false
+        data.adBeforeNextSky = false
+        if (impression) {
+            data.solvedSinceLastAd = 0
+            data.lastInterstitialAt = System.currentTimeMillis()
+        }
+        persist()
+    }
 
     fun dismissHint() { hintState = null; boardVersion++ }
 
@@ -716,7 +937,10 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
 
     private fun onSolved(s: GameSession) {
         hintState = null
+        fx.clear()
         data.totalSolved++
+        // Mapa de viaje: este cielo enciende la siguiente estrella real.
+        lastLitStar = com.tuestudio.constelia.ui.StarMap.star(data.totalSolved)
         // Los cielos gratis no cuentan para el intervalo: el primer intersticial
         // posible llega 3 cielos DESPUÉS de los 5 primeros.
         if (data.totalSolved > AdPolicy.FREE_SKIES) data.solvedSinceLastAd++
@@ -730,6 +954,7 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
             mode = when {
                 key.startsWith("daily:") -> "Cielo del día"; key == "challenge" -> "Reto"
                 culture != null -> culture.title
+                currentEvent != null -> currentEvent!!.title
                 else -> "Cielo libre"
             },
             code = s.puzzle.code,
@@ -739,9 +964,11 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
         val best = data.bestTimes[s.n]
         lastSolveWasRecord = best != null && s.elapsedMs < best
         if (best == null || s.elapsedMs < best) data.bestTimes[s.n] = s.elapsedMs
+        com.tuestudio.constelia.play.PlayGames.submitSolve(s.n, s.elapsedMs, data.totalSolved)
         lastSolveWasDaily = false
         if (key.startsWith("daily:")) {
             val dk = key.removePrefix("daily:").toInt()
+            if (dk != todayKey() && dk !in data.dailySolved) data.archiveSolved++
             data.dailySolved += dk
             if (dk == todayKey()) {
                 lastSolveWasDaily = true
@@ -757,8 +984,13 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
                 if (s.hintsUsed == 0) grantClearSky(AdPolicy.CLEAR_SKY_DAILY_NO_HINTS_MS)
             }
         }
+        currentEvent?.let { data.eventsSolved += it.id }
+        // v1.4: logros nuevos (se celebran en la revelación) y reseña de Google Play.
+        lastNewAchievements = checkAchievements()
+        reviewPending = !data.reviewAsked && data.totalSolved >= REVIEW_AFTER_SOLVED && s.hintsUsed == 0
         // Guardar TODO antes de cualquier anuncio (contrato, punto 7).
         store.saveNow(data)
+        refreshWidget()
         dataVersion++
         revealReady = false
         solveFlowPending = true
@@ -799,10 +1031,140 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
         if ((sessionKey == "free" || currentCulture != null) && s != null) openFree(s.n, s.puzzle.difficulty) else goHome()
     }
 
+    // ---------------- Logros, rango y eventos (v1.4.0) ----------------
+
+    /** Logros ganados con el último cielo (se celebran en la revelación). */
+    var lastNewAchievements: List<com.tuestudio.constelia.core.Achievements.Def> = emptyList()
+        private set
+
+    /** Lo que miran los logros, sacado de lo que ya se guarda. */
+    fun achievementInput(): com.tuestudio.constelia.core.Achievements.Input {
+        val cal = Calendar.getInstance()
+        val solves = data.records.map { r ->
+            cal.timeInMillis = r.atMs
+            com.tuestudio.constelia.core.Achievements.Solve(
+                r.n, Difficulty.entries.firstOrNull { it.label == r.difficulty || it.name == r.difficulty },
+                r.timeMs, r.hints, r.mode, cal.get(Calendar.HOUR_OF_DAY),
+            )
+        }
+        return com.tuestudio.constelia.core.Achievements.Input(
+            totalSolved = data.totalSolved, solves = solves, bestStreak = data.bestStreak,
+            dailyCount = data.dailySolved.size, cultures = data.unlockedCultures.size,
+            culturesTotal = com.tuestudio.constelia.ui.Cultures.all.size,
+            mapCompleted = com.tuestudio.constelia.ui.StarMap.completed(mapLit), mapLit = mapLit,
+            mapTotal = com.tuestudio.constelia.ui.StarMap.total, shootingCaught = data.shootingCaught,
+            archiveSolved = data.archiveSolved, eventsSolved = data.eventsSolved.size, cards = data.unlockedCards.size,
+        )
+    }
+
+    /** Anota los logros recién cumplidos y los devuelve. */
+    fun checkAchievements(): List<com.tuestudio.constelia.core.Achievements.Def> {
+        val fresh = com.tuestudio.constelia.core.Achievements.newlyDone(achievementInput(), data.achievements.keys)
+        if (fresh.isEmpty()) return fresh
+        val now = System.currentTimeMillis()
+        for (a in fresh) data.achievements[a.id] = now
+        dataVersion++
+        persist()
+        return fresh
+    }
+
+    /** Logros nuevos que el jugador aún no vio en su pantalla. */
+    val unseenAchievements: Int get() = (data.achievements.size - data.achievementsSeen).coerceAtLeast(0)
+
+    fun markAchievementsSeen() {
+        if (data.achievementsSeen != data.achievements.size) { data.achievementsSeen = data.achievements.size; persist(); dataVersion++ }
+    }
+
+    /** Rango de astrónomo según las estrellas encendidas en el mapa. */
+    val rank get() = com.tuestudio.constelia.core.Ranks.of(mapLit)
+    val nextRank get() = com.tuestudio.constelia.core.Ranks.next(mapLit)
+
+    /** Evento astronómico de la partida en pantalla (null si no es un cielo de evento). */
+    val currentEvent: com.tuestudio.constelia.core.AstroEvents.Event?
+        get() = sessionKey?.takeIf { it.startsWith("event:") }?.let { com.tuestudio.constelia.core.AstroEvents.byId(it.removePrefix("event:")) }
+
+    /** Evento astronómico de hoy (o null). */
+    fun todayEvent(): com.tuestudio.constelia.core.AstroEvents.Event? = com.tuestudio.constelia.core.AstroEvents.today(todayKey())
+
+    fun openEvent(e: com.tuestudio.constelia.core.AstroEvents.Event) {
+        val key = "event:${e.id}"
+        data.sessions[key]?.let { startSession(key, it); return }
+        val (n, d, seed) = com.tuestudio.constelia.core.AstroEvents.params(e, data.totalSolved < 3)
+        generateAndStart(key) { Generator.generate(n, d, seed) }
+    }
+
+    // ---------------- Reseña de Google Play (v1.4.0) ----------------
+
+    /** Tras el 5.º cielo, al terminar uno sin pistas, se pide la reseña una sola vez. */
+    var reviewPending = false
+        private set
+
+    fun consumeReview(): Boolean {
+        if (!reviewPending) return false
+        reviewPending = false
+        data.reviewAsked = true
+        persist()
+        return true
+    }
+
+    // ---------------- Widget y borrar progreso (v1.4.0) ----------------
+
+    fun refreshWidget() {
+        runCatching { com.tuestudio.constelia.widget.DailyWidget.refresh(getApplication<Application>(), data) }
+    }
+
+    /** "Borrar mi progreso": borra todo lo guardado y reinicia la app como nueva. */
+    fun wipeAll(activity: android.app.Activity) {
+        com.tuestudio.constelia.notify.Reminders.schedule(activity, false, 0)
+        com.tuestudio.constelia.i18n.Language.clear(activity)
+        store.wipe()
+        val restart = activity.packageManager.getLaunchIntentForPackage(activity.packageName)
+            ?.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK or android.content.Intent.FLAG_ACTIVITY_CLEAR_TASK)
+        activity.finishAffinity()
+        if (restart != null) activity.startActivity(restart)
+        Runtime.getRuntime().exit(0)
+    }
+
+    /** v1.5: Play Juegos. Sube una copia del progreso a la nube. */
+    fun cloudSave(activity: android.app.Activity) {
+        val pg = com.tuestudio.constelia.play.PlayGames
+        pg.status = tr("Guardando en la nube…")
+        val desc = tr("{0} cielos resueltos · racha {1}", data.totalSolved, data.streak)
+        pg.saveToCloud(activity, store.exportJson(data), desc) { ok ->
+            pg.status = if (ok) tr("✓ Progreso guardado en la nube.") else tr("No se pudo guardar. Revisa tu conexión e inténtalo de nuevo.")
+        }
+    }
+
+    /** v1.5: Play Juegos. Trae la copia de la nube y reinicia el juego con ella. */
+    fun cloudRestore(activity: android.app.Activity) {
+        val pg = com.tuestudio.constelia.play.PlayGames
+        pg.status = tr("Buscando tu copia en la nube…")
+        pg.loadFromCloud(activity) { json ->
+            if (json == null) { pg.status = tr("No hay ninguna copia en la nube todavía."); return@loadFromCloud }
+            if (!store.importJson(json)) { pg.status = tr("La copia de la nube no se pudo leer."); return@loadFromCloud }
+            val restart = activity.packageManager.getLaunchIntentForPackage(activity.packageName)
+                ?.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK or android.content.Intent.FLAG_ACTIVITY_CLEAR_TASK)
+            activity.finishAffinity()
+            if (restart != null) activity.startActivity(restart)
+            Runtime.getRuntime().exit(0)
+        }
+    }
+
+    /** v1.5: cambia el idioma ("" = el del teléfono) y vuelve a dibujar todo. */
+    fun changeLanguage(activity: android.app.Activity, code: String) {
+        com.tuestudio.constelia.i18n.Language.choose(activity, code)
+        refreshWidget()
+        activity.recreate()
+    }
+
     // ---------------- Ajustes ----------------
 
     fun updateSettings(block: (com.tuestudio.constelia.data.Settings) -> Unit) {
+        val wasReminder = data.settings.reminder to data.settings.reminderHour
         block(data.settings)
+        if (wasReminder != (data.settings.reminder to data.settings.reminderHour)) {
+            com.tuestudio.constelia.notify.Reminders.schedule(getApplication<Application>(), data.settings.reminder, data.settings.reminderHour)
+        }
         SoundPlayer.enabled = data.settings.sound
         dataVersion++
         boardVersion++
@@ -819,17 +1181,15 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
         val p = s.puzzle
         val what = when {
             sessionKey?.startsWith("daily:") == true ->
-                "Cielo del día · ${formatDate(sessionKey!!.removePrefix("daily:").toInt())}"
-            sessionKey == "challenge" -> "Reto"
-            currentCulture != null -> "${currentCulture!!.title} (nivel especial)"
-            else -> "Cielo libre"
+                tr("Cielo del día · {0}", formatDate(sessionKey!!.removePrefix("daily:").toInt()))
+            sessionKey == "challenge" -> tr("Reto")
+            currentCulture != null -> tr("{0} (nivel especial)", currentCulture!!.shownTitle)
+            currentEvent != null -> "${currentEvent!!.shownTitle} · ${currentEvent!!.icon}"
+            else -> tr("Cielo libre")
         }
-        val hints = if (s.hintsUsed == 0) "sin pistas ✨" else "${s.hintsUsed} pista(s)"
+        val hints = if (s.hintsUsed == 0) tr("sin pistas ✨") else tr("{0} pista(s)", s.hintsUsed)
         val stars = "✦".repeat(p.n)
-        val cons = constellationFor(s).name
-        return "✨ ${data.playerName.ifBlank { "Alguien" }} encendió $cons en Constelia\n" +
-            "$what · ${p.n}×${p.n} ${p.difficulty.label} · ${formatTime(s.elapsedMs)} · $hints\n$stars\n" +
-            "Mira la constelación: ${shareLink()}\n" +
-            "¿Te atreves? Código de reto: ${p.code}"
+        val cons = constellationFor(s).shownName
+        return tr("✨ {0} encendió {1} en Constelia\n{2} · {3}×{4} {5} · {6} · {7}\n{8}\nMira la constelación: {9}\n¿Te atreves? Código de reto: {10}", data.playerName.ifBlank { tr("Alguien") }, cons, what, p.n, p.n, p.difficulty.shown, formatTime(s.elapsedMs), hints, stars, shareLink(), p.code)
     }
 }

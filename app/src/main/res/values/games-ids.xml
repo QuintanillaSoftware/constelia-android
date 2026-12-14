@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Google Play Juegos (v1.5.0). Mientras estos valores estén vacíos, Play Juegos
+  queda apagado y el juego funciona igual que siempre.
+  Para encenderlo, copia aquí los identificadores de Play Console
+  (Play Juegos → Configuración y Clasificaciones). Ver LEEME.
+-->
+<resources>
+    <string name="game_services_project_id" translatable="false"></string>
+    <string name="leaderboard_time_5" translatable="false"></string>
+    <string name="leaderboard_time_6" translatable="false"></string>
+    <string name="leaderboard_time_7" translatable="false"></string>
+    <string name="leaderboard_time_8" translatable="false"></string>
+    <string name="leaderboard_time_9" translatable="false"></string>
+    <string name="leaderboard_time_10" translatable="false"></string>
+    <string name="leaderboard_solved" translatable="false"></string>
+</resources>

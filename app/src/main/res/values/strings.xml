@@ -1,4 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- v1.5: textos de recursos por defecto (inglés). Español en values-es y portugués en values-pt. -->
 <resources>
     <string name="app_name">Constelia</string>
+    <string name="widget_label">Daily Sky</string>
+    <string name="widget_title">✦ DAILY SKY</string>
+    <string name="widget_description">Daily Sky: date, streak and sky event. Tap to play.</string>
 </resources>

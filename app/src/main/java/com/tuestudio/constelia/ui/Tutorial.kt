@@ -1,5 +1,6 @@
 package com.tuestudio.constelia.ui
 
+import com.tuestudio.constelia.core.tr
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
@@ -80,49 +81,38 @@ private val MINI_SOLUTION = listOf(1, 7, 8, 14)
 
 private val PAGES = listOf(
     RulePage(
-        "El objetivo",
-        "Coloca estrellas en el tablero. Este tablero tiene 4 filas, 4 columnas y 4 zonas de color, así que necesita 4 estrellas. " +
-            "Las zonas también se distinguen por su dibujo y por el borde dorado.\n\n" +
-            "⏱ El reto: resolver cada cielo en el MENOR TIEMPO POSIBLE. El reloj corre mientras juegas y tus mejores tiempos quedan guardados para que intentes superarlos.",
+        tr("El objetivo"),
+        tr("Coloca estrellas en el tablero. Este tablero tiene 4 filas, 4 columnas y 4 zonas de color, así que necesita 4 estrellas. Las zonas también se distinguen por su dibujo y por el borde dorado.\n\n⏱ El reto: resolver cada cielo en el MENOR TIEMPO POSIBLE. El reloj corre mientras juegas y tus mejores tiempos quedan guardados para que intentes superarlos."),
         stars = MINI_SOLUTION, timer = true,
     ),
     RulePage(
-        "Regla 1 · Una estrella por fila",
-        "Cada fila (de izquierda a derecha) lleva exactamente una estrella. Mira: en la fila resaltada hay dos estrellas (en rojo, así no vale). " +
-            "La estrella sobrante se mueve a otra fila y todo queda bien.",
+        tr("Regla 1 · Una estrella por fila"),
+        tr("Cada fila (de izquierda a derecha) lleva exactamente una estrella. Mira: en la fila resaltada hay dos estrellas (en rojo, así no vale). La estrella sobrante se mueve a otra fila y todo queda bien."),
         stars = listOf(7), move = 4 to 8, highlight = listOf(4, 5, 6, 7),
     ),
     RulePage(
-        "Regla 2 · Una estrella por columna",
-        "Cada columna (de arriba abajo) lleva exactamente una estrella. Dos estrellas en la misma columna se marcan en rojo; " +
-            "al mover una a otra columna, se arregla.",
+        tr("Regla 2 · Una estrella por columna"),
+        tr("Cada columna (de arriba abajo) lleva exactamente una estrella. Dos estrellas en la misma columna se marcan en rojo; al mover una a otra columna, se arregla."),
         stars = listOf(1), move = 13 to 14, highlight = listOf(1, 5, 9, 13),
     ),
     RulePage(
-        "Regla 3 · Una estrella por zona de color",
-        "Cada zona de color lleva exactamente una estrella. La zona resaltada empieza con dos estrellas: no vale. " +
-            "Una se muda a otra zona y queda correcto.",
+        tr("Regla 3 · Una estrella por zona de color"),
+        tr("Cada zona de color lleva exactamente una estrella. La zona resaltada empieza con dos estrellas: no vale. Una se muda a otra zona y queda correcto."),
         stars = listOf(2), move = 11 to 8, highlight = listOf(2, 3, 6, 7, 11),
     ),
     RulePage(
-        "Regla 4 · Las estrellas no se tocan",
-        "Dos estrellas nunca pueden estar juntas, ni siquiera en diagonal. Mira cómo se separan: siempre debe haber al menos una celda de espacio.",
+        tr("Regla 4 · Las estrellas no se tocan"),
+        tr("Dos estrellas nunca pueden estar juntas, ni siquiera en diagonal. Mira cómo se separan: siempre debe haber al menos una celda de espacio."),
         stars = listOf(5), move = 10 to 15,
     ),
     RulePage(
-        "Tus herramientas",
-        "✦ Estrella: pon o quita una estrella.\n" +
-            "✕ Marca X: anota \"aquí seguro NO va estrella\". Ayuda a ver dónde quedan lugares libres.\n" +
-            "✎ Nota: un puntito de \"quizá aquí\". No cuenta para la solución.\n\n" +
-            "Verificar te dice si algo está mal, sin darte la respuesta. Pista te enseña el siguiente paso lógico. " +
-            "No hay vidas: equivocarte no cuesta nada, pero el reloj sigue corriendo ⏱.",
+        tr("Tus herramientas"),
+        tr("✦ Estrella: pon o quita una estrella.\n✕ Marca X: anota \"aquí seguro NO va estrella\". Ayuda a ver dónde quedan lugares libres.\n✎ Nota: un puntito de \"quizá aquí\". No cuenta para la solución.\n\nVerificar te dice si algo está mal, sin darte la respuesta. Pista te enseña el siguiente paso lógico. No hay vidas: equivocarte no cuesta nada, pero el reloj sigue corriendo ⏱."),
         stars = listOf(1), xs = listOf(0, 2, 3, 4, 5, 6), pencil = listOf(8, 15),
     ),
     RulePage(
-        "El truco para empezar",
-        "Cuando pones una estrella, toda su fila, su columna, su zona y las 8 celdas que la rodean quedan prohibidas. " +
-            "Márcalas con X. Luego busca una fila, columna o zona donde quede UN solo lugar libre: ahí va la siguiente estrella. " +
-            "Con este truco irás mucho más rápido.",
+        tr("El truco para empezar"),
+        tr("Cuando pones una estrella, toda su fila, su columna, su zona y las 8 celdas que la rodean quedan prohibidas. Márcalas con X. Luego busca una fila, columna o zona donde quede UN solo lugar libre: ahí va la siguiente estrella. Con este truco irás mucho más rápido."),
         stars = listOf(1), xs = listOf(0, 2, 3, 4, 5, 6, 9, 13), xsAppear = true,
     ),
 )
@@ -155,7 +145,7 @@ fun RulesPager(onFinish: () -> Unit, finishLabel: String, onSkip: (() -> Unit)? 
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Text("¿CÓMO SE JUEGA?", fontFamily = Cinzel, letterSpacing = 3.sp, color = Night.Gold, modifier = Modifier.weight(1f))
+            Text(tr("¿CÓMO SE JUEGA?"), fontFamily = Cinzel, letterSpacing = 3.sp, color = Night.Gold, modifier = Modifier.weight(1f))
             Text("${page + 1} / ${PAGES.size}", color = Night.Mist)
         }
         Spacer(Modifier.height(12.dp))
@@ -168,15 +158,15 @@ fun RulesPager(onFinish: () -> Unit, finishLabel: String, onSkip: (() -> Unit)? 
             m != null -> {
                 val ph = local % CYCLE_S
                 when {
-                    ph < WRONG_S -> Text("✗  Así no", color = Night.Alert, fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
-                    ph < WRONG_S + MOVE_S -> Text("…moviendo la estrella…", color = Night.Mist, fontSize = 20.sp)
-                    else -> Text("✓  Así sí", color = Color(0xFF6FE3A1), fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
+                    ph < WRONG_S -> Text(tr("✗  Así no"), color = Night.Alert, fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
+                    ph < WRONG_S + MOVE_S -> Text(tr("…moviendo la estrella…"), color = Night.Mist, fontSize = 20.sp)
+                    else -> Text(tr("✓  Así sí"), color = Color(0xFF6FE3A1), fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
                 }
             }
             p.timer -> {
                 val ph = local % 5.6f
                 val secs = (3 + ph * 4).toInt()
-                Text("⏱ 00:${secs.toString().padStart(2, '0')}  ·  ¡lo más rápido posible!", color = Night.Gold, fontSize = 19.sp)
+                Text(tr("⏱ 00:{0}  ·  ¡lo más rápido posible!", secs.toString().padStart(2, '0')), color = Night.Gold, fontSize = 19.sp)
             }
             else -> Spacer(Modifier.height(24.dp))
         }
@@ -185,13 +175,13 @@ fun RulesPager(onFinish: () -> Unit, finishLabel: String, onSkip: (() -> Unit)? 
             Text(p.text, color = Night.Text, fontSize = 18.sp, lineHeight = 26.sp)
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-            if (page > 0) TextButton(onClick = { page-- }) { Text("‹ Atrás", color = Night.Mist) }
-            else if (onSkip != null) TextButton(onClick = onSkip) { Text("Ya sé jugar", color = Night.Mist) }
+            if (page > 0) TextButton(onClick = { page-- }) { Text(tr("‹ Atrás"), color = Night.Mist) }
+            else if (onSkip != null) TextButton(onClick = onSkip) { Text(tr("Ya sé jugar"), color = Night.Mist) }
             else Spacer(Modifier.width(8.dp))
             Button(
                 onClick = { if (page < PAGES.size - 1) page++ else onFinish() },
                 colors = ButtonDefaults.buttonColors(containerColor = Night.Gold, contentColor = Night.BgBottom),
-            ) { Text(if (page < PAGES.size - 1) "Siguiente ›" else finishLabel, fontWeight = FontWeight.SemiBold) }
+            ) { Text(if (page < PAGES.size - 1) tr("Siguiente ›") else finishLabel, fontWeight = FontWeight.SemiBold) }
         }
     }
 }
@@ -291,7 +281,7 @@ private fun androidx.compose.ui.graphics.drawscope.DrawScope.pulsingStar(
 fun TutorialScreen(vm: GameViewModel) {
     BackHandler { /* el tutorial no se cierra con Atrás: se usa "Ya sé jugar" */ }
     when (vm.tutPhase) {
-        0 -> RulesPager(onFinish = { vm.startGuidedSky() }, finishLabel = "Probar un cielo ›", onSkip = { vm.finishTutorial() })
+        0 -> RulesPager(onFinish = { vm.startGuidedSky() }, finishLabel = tr("Probar un cielo ›"), onSkip = { vm.finishTutorial() })
         else -> GuidedSky(vm)
     }
 }
@@ -303,8 +293,8 @@ private fun GuidedSky(vm: GameViewModel) {
     val version = vm.tutVersion
     val placed = s.stars().count { it }
     Column(Modifier.fillMaxSize().systemBarsPadding().padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-        Text("TU PRIMER CIELO", fontFamily = Cinzel, letterSpacing = 3.sp, color = Night.Gold)
-        Text("✦ $placed de ${s.n} estrellas", color = Night.Text, fontSize = 18.sp)
+        Text(tr("TU PRIMER CIELO"), fontFamily = Cinzel, letterSpacing = 3.sp, color = Night.Gold)
+        Text(tr("✦ {0} de {1} estrellas", placed, s.n), color = Night.Text, fontSize = 18.sp)
         Box(Modifier.weight(1f).fillMaxWidth().padding(vertical = 8.dp), contentAlignment = Alignment.Center) {
             Board(
                 session = s, version = version, selectedCell = -1, highlight = false,
@@ -316,27 +306,26 @@ private fun GuidedSky(vm: GameViewModel) {
             )
         }
         val text = when {
-            vm.tutPhase == 2 -> "¡Lo lograste! Así se resuelve cada cielo: con lógica, paso a paso, sin adivinar. " +
-                "Si te atascas, la Pista te enseña el siguiente paso como lo hicimos aquí."
+            vm.tutPhase == 2 -> tr("¡Lo lograste! Así se resuelve cada cielo: con lógica, paso a paso, sin adivinar. Si te atascas, la Pista te enseña el siguiente paso como lo hicimos aquí.")
             step == null -> "…"
-            step.placeStars.isNotEmpty() -> "${step.explanation}\n\nToca la celda con el borde dorado para poner la estrella."
-            else -> "${step.explanation}\n\nPulsa \"Marcar las X\" para anotarlo."
+            step.placeStars.isNotEmpty() -> tr("{0}\n\nToca la celda con el borde dorado para poner la estrella.", step.explanation)
+            else -> tr("{0}\n\nPulsa \"Marcar las X\" para anotarlo.", step.explanation)
         }
         Text(text, color = Night.Text, fontSize = 17.sp, lineHeight = 24.sp, textAlign = TextAlign.Center)
         vm.tutMessage?.let { Text(it, color = Night.Gold, fontSize = 17.sp, modifier = Modifier.padding(top = 4.dp)) }
         Spacer(Modifier.height(10.dp))
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            TextButton(onClick = { vm.finishTutorial() }) { Text("Saltar", color = Night.Mist) }
+            TextButton(onClick = { vm.finishTutorial() }) { Text(tr("Saltar"), color = Night.Mist) }
             when {
                 vm.tutPhase == 2 -> Button(
                     onClick = { vm.finishTutorial() },
                     colors = ButtonDefaults.buttonColors(containerColor = Night.Gold, contentColor = Night.BgBottom),
-                ) { Text("¡A jugar!", fontWeight = FontWeight.SemiBold) }
+                ) { Text(tr("¡A jugar!"), fontWeight = FontWeight.SemiBold) }
                 step != null && step.placeStars.isEmpty() -> Button(
                     onClick = { vm.tutorialApplyX() },
                     colors = ButtonDefaults.buttonColors(containerColor = Night.Gold, contentColor = Night.BgBottom),
-                ) { Text("Marcar las X", fontWeight = FontWeight.SemiBold) }
-                else -> OutlinedButton(onClick = {}, enabled = false) { Text("Toca la celda dorada") }
+                ) { Text(tr("Marcar las X"), fontWeight = FontWeight.SemiBold) }
+                else -> OutlinedButton(onClick = {}, enabled = false) { Text(tr("Toca la celda dorada")) }
             }
         }
     }
@@ -347,10 +336,10 @@ private fun GuidedSky(vm: GameViewModel) {
 fun HowToScreen(vm: GameViewModel) {
     BackHandler { vm.closeHowTo() }
     Column(Modifier.fillMaxSize()) {
-        Box(Modifier.weight(1f)) { RulesPager(onFinish = { vm.closeHowTo() }, finishLabel = "Entendido") }
+        Box(Modifier.weight(1f)) { RulesPager(onFinish = { vm.closeHowTo() }, finishLabel = tr("Entendido")) }
         Row(Modifier.fillMaxWidth().padding(bottom = 24.dp), horizontalArrangement = Arrangement.SpaceEvenly) {
-            TextButton(onClick = { vm.openPromo() }) { Text("▶ Ver el video", color = Night.Gold) }
-            TextButton(onClick = { vm.startTutorial(); vm.startGuidedSky() }) { Text("Repetir el cielo guiado", color = Night.Mist) }
+            TextButton(onClick = { vm.openPromo() }) { Text(tr("▶ Ver el video"), color = Night.Gold) }
+            TextButton(onClick = { vm.startTutorial(); vm.startGuidedSky() }) { Text(tr("Repetir el cielo guiado"), color = Night.Mist) }
         }
     }
 }

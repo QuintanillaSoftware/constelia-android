@@ -1,5 +1,8 @@
 package com.tuestudio.constelia.ui
 
+import com.tuestudio.constelia.core.tr
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.contentDescription
 import android.content.Intent
 import android.net.Uri
 import androidx.activity.compose.BackHandler
@@ -84,8 +87,8 @@ fun AboutScreen(vm: GameViewModel) {
 
     Column(Modifier.fillMaxSize().systemBarsPadding()) {
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(8.dp)) {
-            TextButton(onClick = { vm.goHome() }) { Text("‹", fontSize = 26.sp, color = Night.Text) }
-            Text("ACERCA DE", fontFamily = Cinzel, letterSpacing = 3.sp, color = Night.Text)
+            TextButton(onClick = { vm.goHome() }) { Text("‹", fontSize = 26.sp, color = Night.Text, modifier = Modifier.semantics { contentDescription = tr("Volver") }) }
+            Text(tr("ACERCA DE"), fontFamily = Cinzel, letterSpacing = 3.sp, color = Night.Text)
         }
         Column(
             Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 20.dp),
@@ -96,17 +99,16 @@ fun AboutScreen(vm: GameViewModel) {
                 glowingStar(Offset(size.width / 2, size.height / 2), size.width * 0.22f, clock.value, 0.6f)
             }
             Text("CONSTELIA", fontFamily = Cinzel, fontWeight = FontWeight.Bold, fontSize = 34.sp, color = Night.Gold)
-            Text("Puzle de estrellas", color = Night.Text, fontSize = 18.sp, letterSpacing = 2.sp)
+            Text(tr("Puzle de estrellas"), color = Night.Text, fontSize = 18.sp, letterSpacing = 2.sp)
             Spacer(Modifier.height(8.dp))
-            Text("Versión ${BuildConfig.VERSION_NAME} · compilación ${BuildConfig.VERSION_CODE}", color = Night.Mist, fontSize = 15.sp)
+            Text(tr("Versión {0} · compilación {1}", BuildConfig.VERSION_NAME, BuildConfig.VERSION_CODE), color = Night.Mist, fontSize = 15.sp)
             Text(
-                "Un puzle de lógica: coloca una estrella por fila, columna y zona, sin que se toquen, " +
-                    "y enciende las 88 constelaciones del cielo y los cielos de 6 culturas antiguas.",
+                tr("Un puzle de lógica: coloca una estrella por fila, columna y zona, sin que se toquen, y enciende las 88 constelaciones del cielo y los cielos de 6 culturas antiguas."),
                 color = Night.Text, fontSize = 16.sp, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 10.dp),
             )
 
             Spacer(Modifier.height(22.dp))
-            Text("UN JUEGO DE", color = Night.Mist, fontSize = 13.sp, letterSpacing = 3.sp)
+            Text(tr("UN JUEGO DE"), color = Night.Mist, fontSize = 13.sp, letterSpacing = 3.sp)
             Spacer(Modifier.height(8.dp))
 
             // --- La marca del estudio, con su paleta y tipografía (fondo grafito, acento lima)
@@ -118,7 +120,7 @@ fun AboutScreen(vm: GameViewModel) {
             ) {
                 if (logoId != 0) {
                     Image(
-                        painterResource(logoId), contentDescription = "Quintanilla Software (QS)",
+                        painterResource(logoId), contentDescription = tr("Quintanilla Software (QS)"),
                         contentScale = ContentScale.Fit, modifier = Modifier.widthIn(min = 220.dp, max = 300.dp).fillMaxWidth(),
                     )
                 } else {
@@ -140,34 +142,38 @@ fun AboutScreen(vm: GameViewModel) {
                     textAlign = TextAlign.Center, modifier = Modifier.padding(top = 6.dp))
                 Text(Studio.COUNTRY, fontFamily = Inter, fontSize = 15.sp, color = Studio.BlancoNiebla.copy(alpha = 0.75f))
                 Spacer(Modifier.height(12.dp))
-                Text("Diseño y desarrollo", fontFamily = Inter, fontSize = 13.sp, letterSpacing = 1.sp, color = Studio.BlancoNiebla.copy(alpha = 0.7f))
+                Text(tr("Diseño y desarrollo"), fontFamily = Inter, fontSize = 13.sp, letterSpacing = 1.sp, color = Studio.BlancoNiebla.copy(alpha = 0.7f))
                 Text(Studio.FOUNDER, fontFamily = Inter, fontWeight = FontWeight.SemiBold, fontSize = 16.sp, color = Studio.BlancoNiebla, textAlign = TextAlign.Center)
                 Spacer(Modifier.height(12.dp))
-                Text("Soporte", fontFamily = Inter, fontSize = 13.sp, letterSpacing = 1.sp, color = Studio.BlancoNiebla.copy(alpha = 0.7f))
+                Text(tr("Soporte"), fontFamily = Inter, fontSize = 13.sp, letterSpacing = 1.sp, color = Studio.BlancoNiebla.copy(alpha = 0.7f))
                 if (Studio.EMAIL.isNotBlank()) TextButton(onClick = { open("mailto:${Studio.EMAIL}?subject=Constelia%20${BuildConfig.VERSION_NAME}") }) { Text(Studio.EMAIL, fontFamily = Inter, fontSize = 14.sp, maxLines = 1, color = Studio.LimaVector) }
-                Text("Sitio web", fontFamily = Inter, fontSize = 13.sp, letterSpacing = 1.sp, color = Studio.BlancoNiebla.copy(alpha = 0.7f))
+                Text(tr("Sitio web"), fontFamily = Inter, fontSize = 13.sp, letterSpacing = 1.sp, color = Studio.BlancoNiebla.copy(alpha = 0.7f))
                 if (Studio.WEB.isNotBlank()) TextButton(onClick = { open(Studio.WEB) }) { Text(Studio.WEB.removePrefix("https://"), fontFamily = Inter, fontSize = 14.sp, maxLines = 1, color = Studio.LimaVector) }
             }
 
+            // --- Redes del estudio (v1.6.0)
+            Spacer(Modifier.height(20.dp))
+            SocialConstellation(Modifier.fillMaxWidth())
+
             // --- Privacidad
-            Section("TU PRIVACIDAD")
-            Para("Constelia no tiene cuentas ni servidores: tu nombre, tus cielos, rachas y récords se guardan solo en tu teléfono.")
-            Para("Los anuncios los sirve Google AdMob, que puede usar el identificador de publicidad del teléfono según tu consentimiento. Puedes cambiarlo en Ajustes → Opciones de privacidad.")
-            TextButton(onClick = { vm.screen = Screen.PRIVACY }, modifier = Modifier.heightIn(min = 48.dp)) { Text("Leer la política de privacidad completa ›", color = Night.Gold) }
-            TextButton(onClick = { open(Studio.PRIVACY_URL) }, modifier = Modifier.heightIn(min = 48.dp)) { Text("Ver la política en la web ›", color = Night.Gold) }
+            Section(tr("TU PRIVACIDAD"))
+            Para(tr("Constelia no tiene cuentas ni servidores: tu nombre, tus cielos, rachas y récords se guardan solo en tu teléfono."))
+            Para(tr("Los anuncios los sirve Google AdMob, que puede usar el identificador de publicidad del teléfono según tu consentimiento. Puedes cambiarlo en Ajustes → Opciones de privacidad."))
+            TextButton(onClick = { vm.screen = Screen.PRIVACY }, modifier = Modifier.heightIn(min = 48.dp)) { Text(tr("Leer la política de privacidad completa ›"), color = Night.Gold) }
+            TextButton(onClick = { open(Studio.PRIVACY_URL) }, modifier = Modifier.heightIn(min = 48.dp)) { Text(tr("Ver la política en la web ›"), color = Night.Gold) }
 
             // --- Créditos
-            Section("CRÉDITOS Y LICENCIAS")
-            Credit("Música, sonidos, animaciones e ilustraciones", "Creados para Constelia por ${Studio.NAME} (síntesis y dibujo con código).")
-            Credit("Figuras de constelaciones y datos de estrellas", "d3-celestial © Olaf Frohn, licencia BSD-3.")
-            Credit("Tipografías", "Cinzel, Lexend e Inter, licencia SIL Open Font License 1.1.")
-            Credit("Historias de las constelaciones", "Textos propios basados en la mitología y la astronomía cultural de cada pueblo.")
-            Credit("Anuncios", "Google Mobile Ads (AdMob) y Google UMP para el consentimiento.")
+            Section(tr("CRÉDITOS Y LICENCIAS"))
+            Credit(tr("Música, sonidos, animaciones e ilustraciones"), tr("Creados para Constelia por {0} (síntesis y dibujo con código).", Studio.NAME))
+            Credit(tr("Figuras de constelaciones y datos de estrellas"), tr("d3-celestial © Olaf Frohn, licencia BSD-3."))
+            Credit(tr("Tipografías"), tr("Cinzel, Lexend e Inter, licencia SIL Open Font License 1.1."))
+            Credit(tr("Historias de las constelaciones"), tr("Textos propios basados en la mitología y la astronomía cultural de cada pueblo."))
+            Credit(tr("Anuncios"), tr("Google Mobile Ads (AdMob) y Google UMP para el consentimiento."))
 
             Spacer(Modifier.height(20.dp))
             HorizontalDivider(color = Night.Surface)
             Spacer(Modifier.height(10.dp))
-            Text("© ${Studio.YEAR} ${Studio.NAME}. Todos los derechos reservados.", color = Night.Mist, fontSize = 14.sp, textAlign = TextAlign.Center)
+            Text(tr("© {0} {1}. Todos los derechos reservados.", Studio.YEAR, Studio.NAME), color = Night.Mist, fontSize = 14.sp, textAlign = TextAlign.Center)
             Spacer(Modifier.height(32.dp))
         }
     }
@@ -200,19 +206,19 @@ fun PrivacyScreen(vm: GameViewModel) {
     BackHandler { vm.screen = Screen.ABOUT }
     Column(Modifier.fillMaxSize().systemBarsPadding()) {
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(8.dp)) {
-            TextButton(onClick = { vm.screen = Screen.ABOUT }) { Text("‹", fontSize = 26.sp, color = Night.Text) }
-            Text("PRIVACIDAD", fontFamily = Cinzel, letterSpacing = 3.sp, color = Night.Text)
+            TextButton(onClick = { vm.screen = Screen.ABOUT }) { Text("‹", fontSize = 26.sp, color = Night.Text, modifier = Modifier.semantics { contentDescription = tr("Volver") }) }
+            Text(tr("PRIVACIDAD"), fontFamily = Cinzel, letterSpacing = 3.sp, color = Night.Text)
         }
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 20.dp)) {
-            Text("Política de privacidad", fontFamily = Cinzel, fontSize = 24.sp, color = Night.Gold)
-            Text("Constelia: Puzle de estrellas · ${Studio.NAME}", color = Night.Mist, fontSize = 15.sp)
-            Text("Última actualización: ${PrivacyText.UPDATED}", color = Night.Mist, fontSize = 15.sp)
+            Text(tr("Política de privacidad"), fontFamily = Cinzel, fontSize = 24.sp, color = Night.Gold)
+            Text(tr("Constelia: Puzle de estrellas · {0}", Studio.NAME), color = Night.Mist, fontSize = 15.sp)
+            Text(tr("Última actualización: {0}", tr(PrivacyText.UPDATED)), color = Night.Mist, fontSize = 15.sp)
             for ((title, paras) in PrivacyText.sections) {
-                Section(title.uppercase())
-                paras.forEach { Para(it) }
+                Section(tr(title).uppercase())
+                paras.forEach { Para(tr(it)) }
             }
             Spacer(Modifier.height(14.dp))
-            Text("También en la web:", color = Night.Mist, fontSize = 14.sp)
+            Text(tr("También en la web:"), color = Night.Mist, fontSize = 14.sp)
             TextButton(onClick = { runCatching { ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(Studio.PRIVACY_URL))) } }, modifier = Modifier.heightIn(min = 48.dp)) {
                 Text(Studio.PRIVACY_URL.removePrefix("https://"), color = Night.Gold, fontSize = 14.sp)
             }
