@@ -388,6 +388,10 @@ fun HomeScreen(vm: GameViewModel, ads: AdService) {
             }
         }
 
+        // ---- v1.6.0: las redes del estudio, como una constelación ----
+        Spacer(Modifier.height(14.dp))
+        SocialConstellation(Modifier.fillMaxWidth())
+
         // ---- Pie: una línea ----
         Spacer(Modifier.height(10.dp))
         TextButton(onClick = { vm.screen = Screen.ABOUT }, modifier = Modifier.heightIn(min = 48.dp)) {

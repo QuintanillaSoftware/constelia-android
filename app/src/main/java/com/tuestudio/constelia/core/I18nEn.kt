@@ -1048,6 +1048,9 @@ object I18nEn {
         m["El eclipse total más largo del siglo en tierra: más de 6 minutos de noche en pleno día, de España a Egipto."] = "The longest total eclipse of the century over land: more than 6 minutes of night in broad daylight, from Spain to Egypt."
     }
     private fun p7(m: HashMap<String, String>) {
+        // v1.6.0: redes del estudio
+        m["SÍGUENOS ENTRE LAS ESTRELLAS"] = "FOLLOW US AMONG THE STARS"
+        m["Cada red es una estrella de nuestra constelación. Toca una para abrirla."] = "Each network is a star in our constellation. Tap one to open it."
         m["Un anillo de fuego que cruza Sudamérica y llega hasta España y Portugal."] = "A ring of fire crossing South America and reaching Spain and Portugal."
         m["La sombra de la Luna atraviesa Australia y Nueva Zelanda."] = "The Moon's shadow crosses Australia and New Zealand."
         m["Eclipse total de Luna"] = "Total lunar eclipse"

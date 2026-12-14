@@ -151,6 +151,10 @@ fun AboutScreen(vm: GameViewModel) {
                 if (Studio.WEB.isNotBlank()) TextButton(onClick = { open(Studio.WEB) }) { Text(Studio.WEB.removePrefix("https://"), fontFamily = Inter, fontSize = 14.sp, maxLines = 1, color = Studio.LimaVector) }
             }
 
+            // --- Redes del estudio (v1.6.0)
+            Spacer(Modifier.height(20.dp))
+            SocialConstellation(Modifier.fillMaxWidth())
+
             // --- Privacidad
             Section(tr("TU PRIVACIDAD"))
             Para(tr("Constelia no tiene cuentas ni servidores: tu nombre, tus cielos, rachas y récords se guardan solo en tu teléfono."))

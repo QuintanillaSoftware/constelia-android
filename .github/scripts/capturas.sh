@@ -87,6 +87,11 @@ tap_text "Leer la política de privacidad completa ›" || true
 shot 21-privacidad
 adb shell input keyevent 4; sleep 1
 adb shell input keyevent 4; sleep 1
+# v1.6.0: redes del estudio («Síguenos entre las estrellas») al pie de la portada.
+for k in 1 2 3 4 5; do adb shell input swipe $((W/2)) $((H*80/100)) $((W/2)) $((H*20/100)) 250; sleep 0.4; done
+shot 22-redes-portada
+tap_text "Instagram" && { sleep 0.2; rawshot 22-redes-destello; }
+sleep 4; adb shell input keyevent 4; sleep 2
 # v1.4.0: progreso de ejemplo (solo versión de prueba), logros, estadísticas, ajustes y juego en horizontal.
 adb shell am start -W -a android.intent.action.VIEW -d "constelia://cielo?progreso=1" >/dev/null
 sleep 3; shot 22-inicio-rango-evento
