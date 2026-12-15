@@ -1,5 +1,13 @@
 # Constelia: Puzle de Estrellas · v1.0.0
 
+**Novedades de la v1.7.0 (AdMob listo para Play y Firebase):**
+
+- **IDs de AdMob en un solo lugar.** Los APK de prueba usan siempre los IDs de prueba de Google (nunca se tocan los anuncios reales). El AAB de Play toma los reales de `gradle.properties`: `admob.appId`, `admob.interstitial`, `admob.rewarded` y `admob.banner`. Si aún no están, sigue con los de prueba.
+- **Firebase Analytics y Crashlytics.** Eventos anónimos: `level_start` y `level_end` (modo, tamaño, dificultad, segundos, pistas), `pista` (gratis o estrella fugaz), `video_recompensa` (pista, rescate, cielo despejado o recompensa; completo, cerrado o sin video) y `anuncio_entre_cielos` (tras el cielo o antes; visto o no), más el idioma. Crashlytics manda los cierres inesperados con el tipo de cielo.
+- **Se enciende solo con `app/google-services.json`** (se baja de la consola de Firebase). Sin ese archivo el juego compila y funciona igual, sin mandar nada.
+- **Política de privacidad y Acerca de al día** en los 3 idiomas y en `web/privacidad.html`.
+- Las ramas de trabajo compilan su APK en la rama `apk-pruebas`; `apk` queda solo para main.
+
 **Novedades de la v1.0.0 (un cielo que se mueve contigo):**
 - **El cielo gira con la hora real.** El fondo es una bóveda que gira alrededor del polo celeste 15° por hora, como el cielo de verdad, según el reloj del teléfono (sin ubicación ni permisos). De día se aclara y las estrellas casi desaparecen; al amanecer el horizonte se tiñe de dorado y al atardecer de rosa; de noche las estrellas brillan más y sale la **Luna en su fase real**. La portada dice en qué momento está el cielo ("🌙 Noche · luna creciente…"). Se puede apagar en *Ajustes → Cielo según la hora real* (`core/SkyClock.kt`, `ui/Space.kt`).
 - **Tu mapa estelar.** Cada cielo resuelto enciende una estrella real del firmamento. Las 88 constelaciones oficiales están en su lugar verdadero (767 estrellas). El viaje empieza en la Cruz del Sur (se completa en 4 cielos), sigue con Casiopea, la Lira y Orión, y luego salta siempre a la vecina más cercana. En cada figura se enciende primero la estrella más brillante y luego las unidas por una línea, así la figura se dibuja sola. El mapa se arrastra, se pellizca para acercar y se toca una figura para ver cuánto le falta. Al abrir, las estrellas nuevas se encienden una por una con su campanita. En la portada hay una tarjeta con la constelación en curso, y la revelación dice qué estrella encendiste ("Encendiste Rigel, en Orión"). Quien ya jugaba encuentra su mapa avanzado: cuenta los cielos ya resueltos (`ui/StarMap.kt`, `ui/StarMapScreen.kt`, datos en `ui/SkyMapData.kt` generados por `tools/gen_map.py`).

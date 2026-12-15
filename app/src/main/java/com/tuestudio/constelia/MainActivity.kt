@@ -22,6 +22,9 @@ class ConsteliaApp : Application() {
         super.onCreate()
         // v1.5: idioma (el elegido en Ajustes o el del teléfono), antes de cualquier texto.
         com.tuestudio.constelia.i18n.Language.apply(this)
+        // Firebase (si el APK trae google-services.json): estadísticas y cierres inesperados.
+        com.tuestudio.constelia.data.Telemetry.init(this)
+        runCatching { com.tuestudio.constelia.data.Telemetry.setLanguage(resources.configuration.locales[0].language) }
     }
 }
 

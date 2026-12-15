@@ -107,7 +107,7 @@ fun AppRoot(vm: GameViewModel, ads: AdService) {
         // Si se terminó con la ayuda de la última estrella, el anuncio va al
         // empezar el próximo cielo (no dos seguidos).
         if (!vm.data.adBeforeNextSky && vm.interstitialAllowedNow()) {
-            ads.showInterstitial(activity) { impression -> vm.onInterstitialFinished(impression) }
+            ads.showInterstitial(activity, "tras_cielo") { impression -> vm.onInterstitialFinished(impression) }
         } else {
             vm.revealReady = true
         }
@@ -476,7 +476,7 @@ fun HomeScreen(vm: GameViewModel, ads: AdService) {
                 Button(onClick = {
                     clearSkyOpen = false
                     if (activity == null) return@Button
-                    ads.showRewarded(activity) { r ->
+                    ads.showRewarded(activity, "cielo_despejado") { r ->
                         when (r) {
                             AdService.RewardResult.EARNED -> { vm.grantClearSky(AdPolicy.CLEAR_SKY_VIDEO_MS); info = tr("¡Listo! 1 hora de cielo despejado.") }
                             AdService.RewardResult.CLOSED_EARLY -> info = tr("El vídeo se cerró antes del final. No pasa nada.")
@@ -567,7 +567,7 @@ fun GameScreen(vm: GameViewModel, ads: AdService) {
         if (activity == null) { vm.onPreSkyAdFinished(false); return@LaunchedEffect }
         if (!vm.claimPreSkyAd()) return@LaunchedEffect
         delay(400)
-        ads.showInterstitial(activity) { impression -> vm.onPreSkyAdFinished(impression) }
+        ads.showInterstitial(activity, "antes_de_cielo") { impression -> vm.onPreSkyAdFinished(impression) }
     }
     val key = vm.sessionKey ?: ""
     val title = when {
@@ -749,7 +749,7 @@ fun GameScreen(vm: GameViewModel, ads: AdService) {
                 TextButton(onClick = {
                     vm.offerRewardedHint = false
                     if (activity == null) return@TextButton
-                    ads.showRewarded(activity) { r ->
+                    ads.showRewarded(activity, "pista") { r ->
                         when (r) {
                             AdService.RewardResult.EARNED -> vm.giveNewHint()
                             AdService.RewardResult.CLOSED_EARLY -> vm.message = tr("El vídeo se cerró antes del final.")
@@ -1285,7 +1285,7 @@ private fun RescueCard(vm: GameViewModel, ads: AdService, activity: android.app.
             Button(onClick = {
                 if (vm.rescueIsFree || activity == null) { vm.startAutoSolve(); return@Button }
                 vm.declineRescue()
-                ads.showRewarded(activity) { r ->
+                ads.showRewarded(activity, "rescate") { r ->
                     when (r) {
                         AdService.RewardResult.EARNED -> vm.startAutoSolve()
                         AdService.RewardResult.CLOSED_EARLY -> vm.message = tr("El vídeo se cerró antes del final; el cielo sigue como estaba.")
@@ -1311,7 +1311,7 @@ private fun RescueCard(vm: GameViewModel, ads: AdService, activity: android.app.
  */
 fun showReward(vm: GameViewModel, ads: AdService, activity: android.app.Activity?, type: String, onInfo: (String) -> Unit, grant: () -> Unit) {
     if (vm.rewardsFree || activity == null) { grant(); return }
-    ads.showRewarded(activity) { r ->
+    ads.showRewarded(activity, "recompensa_$type") { r ->
         when (r) {
             AdService.RewardResult.EARNED -> grant()
             AdService.RewardResult.CLOSED_EARLY -> onInfo(tr("El vídeo se cerró antes del final. Puedes intentarlo de nuevo."))

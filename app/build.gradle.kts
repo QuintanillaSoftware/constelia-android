@@ -6,6 +6,34 @@ plugins {
     alias(libs.plugins.kotlin.compose)
 }
 
+// Firebase (Analytics + Crashlytics): se enciende solo cuando está app/google-services.json
+// (se descarga de la consola de Firebase). Sin ese archivo el juego compila y funciona
+// igual, solo que no manda estadísticas ni informes de cierres.
+val firebaseConfigured = file("google-services.json").exists()
+if (firebaseConfigured) {
+    apply(plugin = "com.google.gms.google-services")
+    apply(plugin = "com.google.firebase.crashlytics")
+}
+
+// IDs de AdMob. Los APK de prueba (debug) SIEMPRE usan los IDs de prueba de Google,
+// para no tocar nunca los anuncios reales. La versión de Play (release, el AAB) usa
+// los reales de gradle.properties (admob.*) cuando ya están puestos.
+val testAdmob = mapOf(
+    "appId" to "ca-app-pub-3940256099942544~3347511713",
+    "interstitial" to "ca-app-pub-3940256099942544/1033173712",
+    "rewarded" to "ca-app-pub-3940256099942544/5224354917",
+    "banner" to "ca-app-pub-3940256099942544/9214589741",
+)
+fun realAdmob(key: String): String =
+    (project.findProperty("admob.$key") as String?)?.trim()?.takeIf { it.isNotEmpty() } ?: testAdmob.getValue(key)
+fun com.android.build.api.dsl.ApplicationBuildType.admobIds(pick: (String) -> String) {
+    manifestPlaceholders["admobAppId"] = pick("appId")
+    buildConfigField("String", "ADMOB_APP_ID", "\"${pick("appId")}\"")
+    buildConfigField("String", "ADMOB_INTERSTITIAL_ID", "\"${pick("interstitial")}\"")
+    buildConfigField("String", "ADMOB_REWARDED_ID", "\"${pick("rewarded")}\"")
+    buildConfigField("String", "ADMOB_BANNER_ID", "\"${pick("banner")}\"")
+}
+
 android {
     namespace = "com.tuestudio.constelia"
     // Compose 1.13 exige compilar con la API 37.1 (Android Studio la descarga sola).
@@ -27,7 +55,7 @@ android {
         // VERSION_CODE lo fija el flujo "Compilar AAB" (número de ese flujo + 1000) para Google Play.
         versionCode = System.getenv("VERSION_CODE")?.toIntOrNull()
             ?: System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull()?.plus(100) ?: 2
-        versionName = "1.6.0"   // súbelo en cada entrega
+        versionName = "1.7.0"   // súbelo en cada entrega
     }
 
     // Llave de DEPURACIÓN fija (app/debug.keystore). Así todos los APK de prueba,
@@ -57,8 +85,10 @@ android {
     buildTypes {
         debug {
             signingConfig = signingConfigs.getByName("debug")
+            admobIds { testAdmob.getValue(it) }
         }
         release {
+            admobIds { realAdmob(it) }
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
@@ -98,6 +128,10 @@ dependencies {
     implementation(libs.play.review.ktx)
     implementation(libs.play.app.update.ktx)
     implementation(libs.play.games)
+    // Estadísticas de juego y cierres inesperados (ver Telemetry.kt).
+    implementation(platform(libs.firebase.bom))
+    implementation(libs.firebase.analytics)
+    implementation(libs.firebase.crashlytics)
     debugImplementation(libs.androidx.ui.tooling)
 
     testImplementation(libs.junit)

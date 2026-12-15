@@ -5,14 +5,14 @@ name: Compilar APK
 
 on:
   push:
-    branches: [main]
+    branches: [main, "claude/**"]
   workflow_dispatch:
 
 permissions:
   contents: write
 
 concurrency:
-  group: compilar-apk
+  group: compilar-apk-${{ github.ref_name }}
   cancel-in-progress: false
 
 jobs:
@@ -101,9 +101,11 @@ jobs:
           if [ -d capturas ]; then cp -r capturas /tmp/out/; fi
           if [ -d galeria ]; then cp -r galeria /tmp/out/; rm -f /tmp/out/galeria/LISTO; fi
           cd /tmp/out
-          git init -q -b apk
+          # Las ramas de trabajo publican en "apk-pruebas"; solo main toca "apk".
+          DEST=apk; [ "${GITHUB_REF_NAME}" = "main" ] || DEST=apk-pruebas
+          git init -q -b "$DEST"
           git config user.name "github-actions"
           git config user.email "github-actions@users.noreply.github.com"
           git add .
           git commit -qm "constelia-v${VN} (${GITHUB_SHA::7}, build ${GITHUB_RUN_NUMBER})"
-          git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}" apk
+          git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}" "$DEST"
