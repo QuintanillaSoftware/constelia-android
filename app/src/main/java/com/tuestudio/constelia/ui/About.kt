@@ -159,6 +159,7 @@ fun AboutScreen(vm: GameViewModel) {
             Section(tr("TU PRIVACIDAD"))
             Para(tr("Constelia no tiene cuentas ni servidores: tu nombre, tus cielos, rachas y récords se guardan solo en tu teléfono."))
             Para(tr("Los anuncios los sirve Google AdMob, que puede usar el identificador de publicidad del teléfono según tu consentimiento. Puedes cambiarlo en Ajustes → Opciones de privacidad."))
+            Para(tr("Para mejorar el juego usamos Google Firebase: estadísticas de juego anónimas (cielos, tiempos, pistas) e informes de cierres inesperados."))
             TextButton(onClick = { vm.screen = Screen.PRIVACY }, modifier = Modifier.heightIn(min = 48.dp)) { Text(tr("Leer la política de privacidad completa ›"), color = Night.Gold) }
             TextButton(onClick = { open(Studio.PRIVACY_URL) }, modifier = Modifier.heightIn(min = 48.dp)) { Text(tr("Ver la política en la web ›"), color = Night.Gold) }
 

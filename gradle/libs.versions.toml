@@ -15,6 +15,11 @@ playReview = "2.0.2"         # Reseña dentro del juego
 playAppUpdate = "2.1.0"      # Actualizaciones dentro de la app
 playGames = "22.1.0"         # Google Play Juegos v2 (nube y clasificaciones)
 
+# Firebase (verificadas el 15-dic-2026: BoM 35.3.0 del 9-dic-2026)
+firebaseBom = "35.3.0"        # Analytics + Crashlytics
+googleServices = "4.6.0"      # Lee app/google-services.json
+crashlyticsPlugin = "3.0.8"   # Sube el mapa de R8 para leer los cierres
+
 [libraries]
 androidx-compose-bom = { group = "androidx.compose", name = "compose-bom", version.ref = "composeBom" }
 androidx-ui = { group = "androidx.compose.ui", name = "ui" }
@@ -35,6 +40,12 @@ play-app-update-ktx = { group = "com.google.android.play", name = "app-update-kt
 play-games = { group = "com.google.android.gms", name = "play-services-games-v2", version.ref = "playGames" }
 junit = { group = "junit", name = "junit", version.ref = "junit" }
 
+firebase-bom = { group = "com.google.firebase", name = "firebase-bom", version.ref = "firebaseBom" }
+firebase-analytics = { group = "com.google.firebase", name = "firebase-analytics" }
+firebase-crashlytics = { group = "com.google.firebase", name = "firebase-crashlytics" }
+
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }
 kotlin-compose = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }
+google-services = { id = "com.google.gms.google-services", version.ref = "googleServices" }
+firebase-crashlytics = { id = "com.google.firebase.crashlytics", version.ref = "crashlyticsPlugin" }

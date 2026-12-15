@@ -27,6 +27,7 @@ import com.tuestudio.constelia.core.Rules
 import com.tuestudio.constelia.core.Verifier
 import com.tuestudio.constelia.data.AppData
 import com.tuestudio.constelia.data.SaveStore
+import com.tuestudio.constelia.data.Telemetry
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -633,6 +634,7 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
         revealReady = true
         persist()
         startTicker()
+        if (!s.solved) Telemetry.skyStart(Telemetry.modeOf(key, currentCulture != null, currentEvent != null), s.n, s.puzzle.difficulty.name.lowercase())
     }
 
     fun goHome() {
@@ -791,8 +793,9 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
         }
         val freeHint = s.hintsUsed == 0 || !AdPolicy.adsAllowed(data.totalSolved)
         when {
-            freeHint -> giveNewHint()
+            freeHint -> { giveNewHint(); Telemetry.hint("gratis") }
             data.starHints > 0 -> {
+                Telemetry.hint("estrella_fugaz")
                 // Pista ganada atrapando una estrella fugaz: no hace falta vídeo.
                 val used = s.hintsUsed
                 giveNewHint()
@@ -946,6 +949,7 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
         if (data.totalSolved > AdPolicy.FREE_SKIES) data.solvedSinceLastAd++
         val key = sessionKey ?: ""
         val culture = currentCulture
+        Telemetry.skyEnd(Telemetry.modeOf(key, culture != null, currentEvent != null), s.n, s.puzzle.difficulty.name.lowercase(), s.elapsedMs / 1000, s.hintsUsed, data.totalSolved)
         data.history += BoardKey.canonical(s.n, s.puzzle.regions)
         solvedAt = System.currentTimeMillis()
         data.records += com.tuestudio.constelia.data.SolveRecord(

@@ -5,6 +5,8 @@ import android.content.Context
 import android.os.Handler
 import android.os.Looper
 import android.util.Log
+import com.tuestudio.constelia.BuildConfig
+import com.tuestudio.constelia.data.Telemetry
 import com.google.android.libraries.ads.mobile.sdk.MobileAds
 import com.google.android.libraries.ads.mobile.sdk.common.AdLoadCallback
 import com.google.android.libraries.ads.mobile.sdk.common.AdRequest
@@ -36,13 +38,13 @@ class AdService(context: Context) {
 
     companion object {
         private const val TAG = "AdService"
-        // ====== IDs DE PRUEBA DE GOOGLE ======
-        // Antes de publicar, reemplázalos por los tuyos (y también el de
-        // AndroidManifest.xml). Nunca toques tus anuncios reales en pruebas.
-        const val APP_ID = "ca-app-pub-3940256099942544~3347511713"
-        const val INTERSTITIAL_ID = "ca-app-pub-3940256099942544/1033173712"
-        const val REWARDED_ID = "ca-app-pub-3940256099942544/5224354917"
-        const val BANNER_ID = "ca-app-pub-3940256099942544/9214589741"
+        // IDs de AdMob: vienen de app/build.gradle.kts. En los APK de prueba son
+        // siempre los de prueba de Google; en la versión de Play, los reales
+        // (gradle.properties → admob.appId, admob.interstitial, admob.rewarded, admob.banner).
+        val APP_ID: String = BuildConfig.ADMOB_APP_ID
+        val INTERSTITIAL_ID: String = BuildConfig.ADMOB_INTERSTITIAL_ID
+        val REWARDED_ID: String = BuildConfig.ADMOB_REWARDED_ID
+        val BANNER_ID: String = BuildConfig.ADMOB_BANNER_ID
     }
 
     enum class RewardResult { EARNED, CLOSED_EARLY, UNAVAILABLE }
@@ -150,11 +152,16 @@ class AdService(context: Context) {
      * guardó la partida. Si el anuncio no está listo en 3 s, se omite.
      * @param onDone se llama SIEMPRE, una sola vez, con true si hubo impresión.
      */
-    fun showInterstitial(activity: Activity, onDone: (impression: Boolean) -> Unit) {
+    fun showInterstitial(activity: Activity, placement: String, onDone: (impression: Boolean) -> Unit) {
         if (!sdkReady) { onDone(false); return }
         var finished = false
         var impression = false
-        fun finish() { if (!finished) { finished = true; onDone(impression); loadInterstitial() } }
+        fun finish() {
+            if (finished) return
+            finished = true
+            Telemetry.interstitial(placement, impression)
+            onDone(impression); loadInterstitial()
+        }
 
         fun showNow(ad: InterstitialAd) {
             interstitial = null
@@ -211,13 +218,18 @@ class AdService(context: Context) {
      * entrega en el callback de AdMob; si el vídeo no está o falla, se
      * devuelve UNAVAILABLE y el juego decide la recompensa garantizada.
      */
-    fun showRewarded(activity: Activity, onResult: (RewardResult) -> Unit) {
+    fun showRewarded(activity: Activity, placement: String, onResult: (RewardResult) -> Unit) {
         val ad = rewarded
-        if (!sdkReady || ad == null) { loadRewarded(); onResult(RewardResult.UNAVAILABLE); return }
+        if (!sdkReady || ad == null) { loadRewarded(); Telemetry.rewarded(placement, "sin_video"); onResult(RewardResult.UNAVAILABLE); return }
         rewarded = null
         var earned = false
         var finished = false
-        fun finish(r: RewardResult) { if (!finished) { finished = true; onResult(r); loadRewarded() } }
+        fun finish(r: RewardResult) {
+            if (finished) return
+            finished = true
+            Telemetry.rewarded(placement, when (r) { RewardResult.EARNED -> "completo"; RewardResult.CLOSED_EARLY -> "cerrado"; RewardResult.UNAVAILABLE -> "sin_video" })
+            onResult(r); loadRewarded()
+        }
         ad.adEventCallback = object : RewardedAdEventCallback {
             override fun onAdDismissedFullScreenContent() {
                 main.post { finish(if (earned) RewardResult.EARNED else RewardResult.CLOSED_EARLY) }

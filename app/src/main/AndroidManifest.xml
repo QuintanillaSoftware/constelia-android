@@ -25,11 +25,11 @@
             android:name="com.google.android.gms.games.APP_ID"
             android:value="@string/game_services_project_id" />
 
-        <!-- ID de la app de AdMob. Este es el ID DE PRUEBA de Google.
-             Cámbialo por el tuyo (y también en ads/AdService.kt) antes de publicar. -->
+        <!-- ID de la app de AdMob.
+             Lo pone app/build.gradle.kts: prueba en debug, el real de gradle.properties en Play. -->
         <meta-data
             android:name="com.google.android.gms.ads.APPLICATION_ID"
-            android:value="ca-app-pub-3940256099942544~3347511713" />
+            android:value="${admobAppId}" />
 
         <activity
             android:name=".MainActivity"

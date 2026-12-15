@@ -19,7 +19,7 @@ STUDIO = {
     "email": "quintanillasoftware@gmail.com",
     "url": "https://quintanillasoftware.github.io/constelia/privacidad.html",
 }
-UPDATED = "13 de diciembre de 2026"
+UPDATED = "15 de diciembre de 2026"
 
 S = STUDIO
 SECTIONS = [
@@ -30,7 +30,7 @@ SECTIONS = [
     ]),
     ("Resumen", [
         "Constelia no tiene cuentas, ni registro, ni servidores propios. No pedimos tu correo, tu teléfono, tus contactos, tu ubicación precisa, tus fotos ni tu micrófono.",
-        "Tu progreso se guarda solo en tu teléfono. Lo único que sale del dispositivo son los datos que necesita Google para mostrar anuncios (explicados abajo), y lo que tú decidas compartir.",
+        "Tu progreso se guarda solo en tu teléfono. Lo que sale del dispositivo son los datos que necesita Google para mostrar anuncios, estadísticas de juego anónimas e informes de cierres (explicados abajo), y lo que tú decidas compartir.",
     ]),
     ("Datos que se guardan solo en tu teléfono", [
         "El nombre de jugador que escribes (puede ser un apodo), tus cielos resueltos y en curso, tiempos, récords, rachas, culturas y fichas desbloqueadas y tus ajustes.",
@@ -44,6 +44,12 @@ SECTIONS = [
         "Puedes restablecer o eliminar tu identificador de publicidad, o pedir que no se use para anuncios personalizados, en los ajustes de Android (Google → Anuncios).",
         "Sin conexión a internet no se cargan anuncios y el juego funciona igual.",
     ]),
+    ("Estadísticas de juego e informes de cierres (Firebase)", [
+        "Para saber qué cielos cuestan demasiado y arreglar errores, Constelia usa dos herramientas de Google Firebase.",
+        "Google Analytics para Firebase anota eventos de juego anónimos: tipo, tamaño y dificultad del cielo abierto, si se terminó, en cuánto tiempo y con cuántas pistas, y si se vio un anuncio o un vídeo con recompensa; además el idioma del juego y datos técnicos como el modelo del teléfono, la versión de Android, el país y un identificador de instalación de la app. No incluye tu nombre de jugador ni nada que escribas.",
+        "Firebase Crashlytics: si el juego se cierra de golpe, manda un informe técnico (en qué parte del código falló, modelo del teléfono, versión de Android y el tipo de cielo que se jugaba).",
+        "Google trata estos datos por encargo nuestro y según sus condiciones: https://firebase.google.com/support/privacy",
+    ]),
     ("Lo que tú decides compartir", [
         "Si usas «Compartir / Retar», el juego prepara un texto con tu nombre de jugador, tu tiempo y el código del cielo, y tú eliges con qué app enviarlo. No pasa por nuestros servidores.",
         "Si usas «Reportar cielo o anuncio», se abre tu app de correo con un mensaje que incluye el código del cielo, la hora y la pantalla. Solo se envía si tú lo mandas; usamos ese correo únicamente para responderte y resolver el problema.",
@@ -56,14 +62,15 @@ SECTIONS = [
         "Es opcional: si no lo conectas, nada de esto sale del teléfono. Puedes borrar tus datos de Play Juegos desde la app o los ajustes de Google Play Juegos.",
     ]),
     ("Para qué usamos los datos", [
-        "Para que el juego funcione (guardar tu partida y tus récords), para mostrar anuncios que lo financian y para atender tus mensajes de soporte. No vendemos datos personales ni los usamos para otros fines.",
+        "Para que el juego funcione (guardar tu partida y tus récords), para mostrar anuncios que lo financian, para entender cómo se juega y arreglar errores, y para atender tus mensajes de soporte. No vendemos datos personales ni los usamos para otros fines.",
     ]),
     ("Seguridad", [
-        "Tus datos de juego no salen del teléfono, salvo lo que guardes en Google Play Juegos si lo conectas. Las comunicaciones con Google usan cifrado HTTPS. El juego no pide permisos sensibles: solo internet, el estado de la red, el identificador de publicidad (que usa el SDK de anuncios) y, si activas el recordatorio, mostrar notificaciones y volver a programarlo cuando el teléfono se reinicia.",
+        "Tus datos de juego no salen del teléfono, salvo las estadísticas anónimas y los informes de cierres de Firebase y lo que guardes en Google Play Juegos si lo conectas. Las comunicaciones con Google usan cifrado HTTPS. El juego no pide permisos sensibles: solo internet, el estado de la red, el identificador de publicidad (que usa el SDK de anuncios) y, si activas el recordatorio, mostrar notificaciones y volver a programarlo cuando el teléfono se reinicia.",
     ]),
     ("Cuánto tiempo se guardan y cómo borrarlos", [
         "Los datos del juego se guardan en tu teléfono mientras tengas la app instalada. Para borrarlos todos: Ajustes de Android → Aplicaciones → Constelia → Almacenamiento → Borrar datos, o desinstala el juego.",
         "También puedes borrarlo todo desde el juego: Ajustes → Borrar mi progreso.",
+        "Firebase guarda las estadísticas de juego hasta 14 meses y los informes de cierres hasta 90 días.",
         "Los datos que recibe Google por los anuncios se conservan según la política de Google. Los correos de soporte se conservan solo el tiempo necesario para atender tu caso; puedes pedir que los borremos escribiendo a " + S['email'] + ".",
     ]),
     ("Niñas, niños y adolescentes", [
@@ -97,7 +104,7 @@ for t, ps in SECTIONS:
     body.append(f"<h2>{html.escape(t)}</h2>")
     for p in ps:
         e = html.escape(p)
-        for u in ("https://policies.google.com/privacy", "https://policies.google.com/technologies/partner-sites"):
+        for u in ("https://policies.google.com/privacy", "https://policies.google.com/technologies/partner-sites", "https://firebase.google.com/support/privacy"):
             e = e.replace(u, f'<a href="{u}">{u}</a>')
         e = e.replace(S['email'], f'<a href="mailto:{S["email"]}">{S["email"]}</a>')
         body.append(f"<p>{e}</p>")
