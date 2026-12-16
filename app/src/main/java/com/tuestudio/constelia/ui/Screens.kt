@@ -489,47 +489,33 @@ fun HomeScreen(vm: GameViewModel, ads: AdService) {
 
     if (clearSkyOpen) {
         val left = d.clearSkyUntil - System.currentTimeMillis()
-        AlertDialog(
-            onDismissRequest = { clearSkyOpen = false },
-            containerColor = Night.Surface,
-            title = { Text(tr("CIELO DESPEJADO"), fontFamily = Serif, letterSpacing = 3.sp, color = Night.Gold) },
-            text = {
-                Text(
-                    (if (left > 0) tr("Sin anuncios entre cielos durante {0} min más.\n\n", left / 60000 + 1) else "") +
-                        tr("Gana tiempo sin anuncios: resuelve el cielo del día sin pistas o mira un vídeo opcional (15 min cada uno). Como máximo se guardan 15 minutos."),
-                    color = Night.Text, fontSize = 16.sp,
-                )
-            },
-            confirmButton = {
-                Button(onClick = {
-                    clearSkyOpen = false
-                    if (activity == null) return@Button
-                    ads.showRewarded(activity, "cielo_despejado") { r ->
-                        when (r) {
-                            AdService.RewardResult.EARNED -> { vm.grantClearSky(AdPolicy.CLEAR_SKY_VIDEO_MS); info = tr("¡Listo! 15 minutos de cielo despejado.") }
-                            AdService.RewardResult.CLOSED_EARLY -> info = tr("El vídeo se cerró antes del final. No pasa nada.")
-                            AdService.RewardResult.UNAVAILABLE ->
-                                if (vm.tryFallbackReward("clearsky")) {
-                                    vm.grantClearSky(AdPolicy.CLEAR_SKY_VIDEO_MS)
-                                    info = tr("El anuncio falló; la recompensa va por nuestra cuenta. 15 minutos de cielo despejado.")
-                                } else info = tr("Ahora no hay vídeo disponible. Inténtalo más tarde.")
-                        }
+        CosmicDialog(
+            title = tr("CIELO DESPEJADO"),
+            onDismiss = { clearSkyOpen = false },
+            art = { t, burst -> clearSkyArt(t, burst) },
+            primary = tr("▶ Vídeo: 15 min sin anuncios"),
+            onPrimary = {
+                clearSkyOpen = false
+                if (activity != null) ads.showRewarded(activity, "cielo_despejado") { r ->
+                    when (r) {
+                        AdService.RewardResult.EARNED -> { vm.grantClearSky(AdPolicy.CLEAR_SKY_VIDEO_MS); info = tr("¡Listo! 15 minutos de cielo despejado.") }
+                        AdService.RewardResult.CLOSED_EARLY -> info = tr("El vídeo se cerró antes del final. No pasa nada.")
+                        AdService.RewardResult.UNAVAILABLE ->
+                            if (vm.tryFallbackReward("clearsky")) {
+                                vm.grantClearSky(AdPolicy.CLEAR_SKY_VIDEO_MS)
+                                info = tr("El anuncio falló; la recompensa va por nuestra cuenta. 15 minutos de cielo despejado.")
+                            } else info = tr("Ahora no hay vídeo disponible. Inténtalo más tarde.")
                     }
-                }, colors = ButtonDefaults.buttonColors(containerColor = Night.Gold, contentColor = Night.BgBottom)) {
-                    Text(tr("▶ Vídeo: 15 min sin anuncios"), fontWeight = FontWeight.SemiBold)
                 }
             },
-            dismissButton = { TextButton(onClick = { clearSkyOpen = false }) { Text(tr("Ahora no"), color = Night.Mist) } },
-        )
+            secondary = tr("Ahora no"),
+        ) {
+            if (left > 0) CosmicText(tr("Sin anuncios entre cielos durante {0} min más.", left / 60000 + 1), Night.Gold, 16, bold = true)
+            CosmicText(tr("Gana tiempo sin anuncios: resuelve el cielo del día sin pistas o mira un vídeo opcional (15 min cada uno). Como máximo se guardan 15 minutos."))
+        }
     }
 
-    info?.let { msg ->
-        AlertDialog(
-            onDismissRequest = { info = null },
-            confirmButton = { TextButton(onClick = { info = null }) { Text(tr("OK")) } },
-            text = { Text(msg) },
-        )
-    }
+    info?.let { msg -> CosmicNotice(msg) { info = null } }
 }
 
 /** Acceso de la portada: icono, nombre y (opcional) una nota corta de estado. */
@@ -571,13 +557,7 @@ fun CulturesScreen(vm: GameViewModel, ads: AdService) {
             Spacer(Modifier.height(24.dp))
         }
     }
-    info?.let { msg ->
-        AlertDialog(
-            onDismissRequest = { info = null },
-            confirmButton = { TextButton(onClick = { info = null }) { Text(tr("OK")) } },
-            text = { Text(msg) },
-        )
-    }
+    info?.let { msg -> CosmicNotice(msg) { info = null } }
 }
 
 // =====================================================================
@@ -782,28 +762,32 @@ fun GameScreen(vm: GameViewModel, ads: AdService) {
     }
 
     if (vm.offerRewardedHint) {
-        AlertDialog(
-            onDismissRequest = { vm.offerRewardedHint = false },
-            title = { Text(tr("¿Otra pista?")) },
-            text = { Text(tr("Ya usaste la pista gratis de este cielo. Puedes ver un vídeo opcional para otra. Verificar sigue siendo gratis.")) },
-            confirmButton = {
-                TextButton(onClick = {
-                    vm.offerRewardedHint = false
-                    if (activity == null) return@TextButton
-                    ads.showRewarded(activity, "pista") { r ->
-                        when (r) {
-                            AdService.RewardResult.EARNED -> vm.giveNewHint()
-                            AdService.RewardResult.CLOSED_EARLY -> vm.message = tr("El vídeo se cerró antes del final.")
-                            AdService.RewardResult.UNAVAILABLE ->
-                                if (vm.tryFallbackReward("hint")) {
-                                    vm.giveNewHint(); vm.message = tr("El anuncio falló; la pista va por nuestra cuenta.")
-                                } else vm.message = tr("Ahora no hay vídeo disponible. Prueba Verificar, que es gratis.")
-                        }
+        // v1.8: ventana temática (telescopio animado, cielo vivo, Cinzel y botones dorados).
+        val close = { vm.offerRewardedHint = false }
+        CosmicDialog(
+            title = tr("¿OTRA PISTA?"),
+            onDismiss = close,
+            art = { t, burst -> telescopeArt(t, burst) },
+            primary = tr("▶ Ver vídeo · 1 pista"),
+            onPrimary = {
+                vm.offerRewardedHint = false
+                if (activity != null) ads.showRewarded(activity, "pista") { r ->
+                    when (r) {
+                        AdService.RewardResult.EARNED -> vm.giveNewHint()
+                        AdService.RewardResult.CLOSED_EARLY -> vm.message = tr("El vídeo se cerró antes del final.")
+                        AdService.RewardResult.UNAVAILABLE ->
+                            if (vm.tryFallbackReward("hint")) {
+                                vm.giveNewHint(); vm.message = tr("El anuncio falló; la pista va por nuestra cuenta.")
+                            } else vm.message = tr("Ahora no hay vídeo disponible. Prueba Verificar, que es gratis.")
                     }
-                }) { Text(tr("Ver vídeo"), color = Night.Gold) }
+                }
             },
-            dismissButton = { TextButton(onClick = { vm.offerRewardedHint = false }) { Text(tr("Ahora no")) } },
-        )
+            secondary = tr("Ahora no, sigo yo"),
+        ) {
+            CosmicText(tr("El telescopio del astrónomo puede mostrarte el camino. Ya usaste la pista gratis de este cielo: con un vídeo opcional te doy otra."))
+            CosmicPerks(listOf("👀" to tr("Dónde mirar"), "💡" to tr("Por qué"), "⭐" to tr("La casilla exacta")))
+            CosmicText(tr("✓ Verificar sigue siendo gratis · ☄ Gana pistas atrapando estrellas fugaces y abriendo cofres"), Night.Mist, 14)
+        }
     }
 }
 
@@ -978,9 +962,7 @@ fun ArchiveScreen(vm: GameViewModel, ads: AdService) {
     BackHandler { vm.goHome() }
     @Suppress("UNUSED_VARIABLE") val dv = vm.dataVersion
     var info by remember { mutableStateOf<String?>(null) }
-    info?.let { msg ->
-        AlertDialog(onDismissRequest = { info = null }, confirmButton = { TextButton(onClick = { info = null }) { Text(tr("OK")) } }, text = { Text(msg) })
-    }
+    info?.let { msg -> CosmicNotice(msg) { info = null } }
     Column(Modifier.fillMaxSize().systemBarsPadding()) {
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(8.dp)) {
             TextButton(onClick = { vm.goHome() }) { Text("‹", fontSize = 26.sp, color = Night.Text, modifier = Modifier.semantics { contentDescription = tr("Volver") }) }
@@ -1443,45 +1425,37 @@ private fun ChestsDialog(vm: GameViewModel, ads: AdService, activity: android.ap
     fun opened(k: com.tuestudio.constelia.core.Chests.Kind?, extra: String = "") {
         if (k != null) onInfo(extra + tr("{0} Abriste el {1}: {2}.", k.icon, k.shownTitle, chestContentsPlain(k)))
     }
-    AlertDialog(
-        onDismissRequest = onClose,
-        containerColor = Night.Surface,
-        title = { Text(tr("COFRES ESTELARES"), fontFamily = Serif, letterSpacing = 3.sp, color = Night.Gold) },
-        text = {
-            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text(tr("Cada {0} cielos resueltos ganas un cofre. Cuanto más difícil el cielo, mejor el cofre. Se abren con un vídeo opcional y nunca caducan (guardas hasta {1}).", per, com.tuestudio.constelia.core.Chests.MAX_CHESTS),
-                    color = Night.Text, fontSize = 15.sp)
-                LinearProgressIndicator(progress = { vm.data.chestProgress / per.toFloat() }, color = Night.Gold,
-                    trackColor = Night.Mist.copy(alpha = 0.3f), modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp))
-                Text(tr("Próximo cofre: {0} de {1} cielos", vm.data.chestProgress, per), color = Night.Mist, fontSize = 14.sp)
-                if (list.isEmpty()) Text(tr("Aún no tienes cofres por abrir."), color = Night.Mist, fontSize = 15.sp)
-                for (k in list) Text("${k.icon} ${k.shownTitle}: ${chestContents(k)}", color = Night.Gold, fontSize = 15.sp)
-                Spacer(Modifier.height(4.dp))
-                Text(tr("Qué trae cada cofre"), color = Night.Mist, fontSize = 14.sp)
-                for (k in com.tuestudio.constelia.core.Chests.Kind.entries) {
-                    Text("${k.icon} ${k.shownTitle} (${Difficulty.entries[k.ordinal].shown}): ${chestContents(k)}", color = Night.Text, fontSize = 13.sp)
+    CosmicDialog(
+        title = tr("COFRES ESTELARES"),
+        onDismiss = onClose,
+        art = { t, burst -> chestArt(t, burst) },
+        primary = if (list.isEmpty()) null else if (vm.rewardsFree) tr("✦ Abrir {0}", list.first().icon) else tr("▶ Vídeo: abrir {0}", list.first().icon),
+        onPrimary = {
+            onClose()
+            if (vm.rewardsFree || activity == null) { opened(vm.openChest()) }
+            else ads.showRewarded(activity, "cofre") { r ->
+                when (r) {
+                    AdService.RewardResult.EARNED -> opened(vm.openChest())
+                    AdService.RewardResult.CLOSED_EARLY -> onInfo(tr("El vídeo se cerró antes del final. Tu cofre sigue guardado."))
+                    AdService.RewardResult.UNAVAILABLE ->
+                        if (vm.tryFallbackReward("chest")) opened(vm.openChest(), tr("El anuncio falló; va por nuestra cuenta. "))
+                        else onInfo(tr("Ahora no hay vídeo disponible. Tu cofre sigue guardado."))
                 }
             }
         },
-        confirmButton = {
-            if (list.isNotEmpty()) Button(onClick = {
-                onClose()
-                if (vm.rewardsFree || activity == null) { opened(vm.openChest()); return@Button }
-                ads.showRewarded(activity, "cofre") { r ->
-                    when (r) {
-                        AdService.RewardResult.EARNED -> opened(vm.openChest())
-                        AdService.RewardResult.CLOSED_EARLY -> onInfo(tr("El vídeo se cerró antes del final. Tu cofre sigue guardado."))
-                        AdService.RewardResult.UNAVAILABLE ->
-                            if (vm.tryFallbackReward("chest")) opened(vm.openChest(), tr("El anuncio falló; va por nuestra cuenta. "))
-                            else onInfo(tr("Ahora no hay vídeo disponible. Tu cofre sigue guardado."))
-                    }
-                }
-            }, colors = ButtonDefaults.buttonColors(containerColor = Night.Gold, contentColor = Night.BgBottom)) {
-                Text(if (vm.rewardsFree) tr("✦ Abrir {0}", list.first().icon) else tr("▶ Vídeo: abrir {0}", list.first().icon), fontWeight = FontWeight.SemiBold)
-            }
-        },
-        dismissButton = { TextButton(onClick = onClose) { Text(tr("Ahora no"), color = Night.Mist) } },
-    )
+        secondary = tr("Ahora no"),
+    ) {
+        CosmicText(tr("Cada {0} cielos resueltos ganas un cofre. Cuanto más difícil el cielo, mejor el cofre. Se abren con un vídeo opcional y nunca caducan (guardas hasta {1}).", per, com.tuestudio.constelia.core.Chests.MAX_CHESTS), size = 15)
+        LinearProgressIndicator(progress = { vm.data.chestProgress / per.toFloat() }, color = Night.Gold,
+            trackColor = Night.Mist.copy(alpha = 0.3f), modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp))
+        CosmicText(tr("Próximo cofre: {0} de {1} cielos", vm.data.chestProgress, per), Night.Mist, 14)
+        if (list.isEmpty()) CosmicText(tr("Aún no tienes cofres por abrir."), Night.Mist, 15)
+        for (k in list) CosmicText("${k.icon} ${k.shownTitle}: ${chestContents(k)}", Night.Gold, 15, bold = true)
+        CosmicText(tr("Qué trae cada cofre"), Night.Mist, 14)
+        for (k in com.tuestudio.constelia.core.Chests.Kind.entries) {
+            CosmicText("${k.icon} ${k.shownTitle} (${Difficulty.entries[k.ordinal].shown}): ${chestContents(k)}", Night.Text, 13)
+        }
+    }
 }
 
 /** Igual que [chestContents] pero fuera de Compose (para el aviso al abrir). */
@@ -1540,7 +1514,7 @@ fun FactSheetLink(vm: GameViewModel, ads: AdService, cons: Constellation) {
             color = Night.Gold, fontSize = 17.sp, fontWeight = FontWeight.SemiBold,
         )
     }
-    info?.let { msg -> AlertDialog(onDismissRequest = { info = null }, confirmButton = { TextButton(onClick = { info = null }) { Text(tr("OK")) } }, text = { Text(msg) }) }
+    info?.let { msg -> CosmicNotice(msg) { info = null } }
     if (open) FactSheetDialog(cons, facts) { open = false }
 }
 

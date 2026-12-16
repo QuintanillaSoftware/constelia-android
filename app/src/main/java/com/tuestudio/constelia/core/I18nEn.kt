@@ -1175,6 +1175,16 @@ object I18nEn {
 
     /** v1.8.0: recompensas por nivel, cielo despejado de 15 min y una estrella por vídeo. */
     private fun p8(m: HashMap<String, String>) {
+        m["Sin anuncios entre cielos durante {0} min más."] = "No ads between skies for {0} more min."
+        m["¿OTRA PISTA?"] = "ANOTHER HINT?"
+        m["▶ Ver vídeo · 1 pista"] = "▶ Watch video · 1 hint"
+        m["Ahora no, sigo yo"] = "Not now, I'll keep going"
+        m["El telescopio del astrónomo puede mostrarte el camino. Ya usaste la pista gratis de este cielo: con un vídeo opcional te doy otra."] = "The astronomer's telescope can show you the way. You already used this sky's free hint: watch an optional video and I'll give you another."
+        m["Dónde mirar"] = "Where to look"
+        m["Por qué"] = "Why"
+        m["La casilla exacta"] = "The exact square"
+        m["✓ Verificar sigue siendo gratis · ☄ Gana pistas atrapando estrellas fugaces y abriendo cofres"] = "✓ Check is still free · ☄ Earn hints by catching shooting stars and opening chests"
+        m["¡Entendido!"] = "Got it!"
         m["👀 Algo no encaja en lo que parpadea: {0}."] = "👀 Something doesn't fit in what's blinking: {0}."
         m["👀 Algo no encaja en lo que parpadea."] = "👀 Something doesn't fit in what's blinking."
         m["👀 Mira lo que parpadea: {0}."] = "👀 Look at what's blinking: {0}."

@@ -1105,6 +1105,16 @@ object I18nPt {
 
     /** v1.8.0: recompensas por nivel, cielo despejado de 15 min y una estrella por vídeo. */
     private fun p8(m: HashMap<String, String>) {
+        m["Sin anuncios entre cielos durante {0} min más."] = "Sem anúncios entre céus por mais {0} min."
+        m["¿OTRA PISTA?"] = "OUTRA DICA?"
+        m["▶ Ver vídeo · 1 pista"] = "▶ Ver vídeo · 1 dica"
+        m["Ahora no, sigo yo"] = "Agora não, eu continuo"
+        m["El telescopio del astrónomo puede mostrarte el camino. Ya usaste la pista gratis de este cielo: con un vídeo opcional te doy otra."] = "O telescópio do astrônomo pode mostrar o caminho. Você já usou a dica grátis deste céu: com um vídeo opcional eu te dou outra."
+        m["Dónde mirar"] = "Onde olhar"
+        m["Por qué"] = "Por quê"
+        m["La casilla exacta"] = "A casa exata"
+        m["✓ Verificar sigue siendo gratis · ☄ Gana pistas atrapando estrellas fugaces y abriendo cofres"] = "✓ Verificar continua grátis · ☄ Ganhe dicas pegando estrelas cadentes e abrindo baús"
+        m["¡Entendido!"] = "Entendi!"
         m["👀 Algo no encaja en lo que parpadea: {0}."] = "👀 Algo não encaixa no que está piscando: {0}."
         m["👀 Algo no encaja en lo que parpadea."] = "👀 Algo não encaixa no que está piscando."
         m["👀 Mira lo que parpadea: {0}."] = "👀 Olhe o que está piscando: {0}."
