@@ -125,6 +125,21 @@ object AstroEvents {
         return (ofYear(y) + ofYear(y + 1)).firstOrNull { it.startKey > dateKey }
     }
 
+    /** Un aviso de evento: el día en que suena y si es la víspera ("mañana") o el mismo día ("hoy"). */
+    class Alert(val dayKey: Int, val event: Event, val eve: Boolean)
+
+    /**
+     * v1.8.2: próximos avisos de eventos a partir de [fromKey] (incluido): la víspera
+     * de cada evento y su primer día. Solo los que caen en [fromKey] o después.
+     */
+    fun alertsFrom(fromKey: Int): List<Alert> {
+        val y = fromKey / 10000
+        return (ofYear(y) + ofYear(y + 1)).flatMap { e -> listOf(Alert(dayBefore(e.startKey), e, true), Alert(e.startKey, e, false)) }
+            .filter { it.dayKey >= fromKey }
+            .sortedWith(compareBy<Alert> { it.dayKey }.thenBy { if (it.eve) 1 else 0 })
+            .distinctBy { it.dayKey }
+    }
+
     fun byId(id: String): Event? {
         val year = id.takeLast(4).toIntOrNull() ?: return null
         return ofYear(year).firstOrNull { it.id == id }

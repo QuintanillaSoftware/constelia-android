@@ -294,3 +294,23 @@ fun CosmicNotice(text: String, onClose: () -> Unit) {
         primary = tr("¡Entendido!"), onPrimary = onClose, secondary = null,
     ) { CosmicText(text, size = 17) }
 }
+
+/** Lluvia de estrellas: meteoros que caen en diagonal sobre una luna creciente. */
+fun DrawScope.meteorArt(t: Float, burst: Float) {
+    val w = size.width; val h = size.height
+    val moon = Offset(w * 0.5f, h * 0.5f)
+    val r = 26.dp.toPx()
+    drawCircle(Brush.radialGradient(listOf(Color(0x55FFF1C9), Color.Transparent), moon, r * 2.4f), r * 2.4f, moon)
+    drawCircle(Color(0xFFFFF1C9), r, moon)
+    drawCircle(Color(0xFF141A45), r * 0.92f, moon + Offset(r * 0.45f, -r * 0.2f))
+    for (k in 0 until 6) {
+        val speed = 0.55f + (k % 3) * 0.2f
+        val p = ((t * speed + k * 0.37f) % 1.4f) / 1.4f
+        val start = Offset(w * (0.15f + 0.14f * k), -10f)
+        val head = start + Offset(-h * 0.9f * p, h * 1.1f * p)
+        val tail = head + Offset(34.dp.toPx(), -42.dp.toPx())
+        val a = (1f - p) * (0.6f + 0.4f * (1f - burst))
+        drawLine(Brush.linearGradient(listOf(Color.White.copy(alpha = a), Color.Transparent), head, tail), head, tail, 2.dp.toPx(), StrokeCap.Round)
+        drawCircle(Color.White.copy(alpha = a), 2.2f.dp.toPx(), head)
+    }
+}

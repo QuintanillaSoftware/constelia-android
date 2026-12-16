@@ -158,6 +158,17 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
         return k
     }
 
+    /** v1.8.2: ¿toca preguntar (una sola vez) si quiere avisos del cielo? Tras el 2.º cielo. */
+    val shouldAskNotify: Boolean
+        get() = !data.notifyAsked && data.totalSolved >= 2 && !data.settings.reminder && !data.settings.eventAlerts
+
+    /** v1.8.2: respuesta a la pregunta de avisos (sí = Cielo del día a las 20:00 y eventos). */
+    fun answerNotify(yes: Boolean) {
+        data.notifyAsked = true
+        if (yes) updateSettings { it.reminder = true; it.eventAlerts = true; it.reminderHour = 20 }
+        else { dataVersion++; persist() }
+    }
+
     /** v1.8: "Quedarme en {dificultad}": no subir esta vez. */
     fun stayAtLevel() {
         lastPromotion = null
@@ -250,6 +261,11 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
         else if (!data.tutorialDone) startTutorial()
         // v1.4: quien ya jugaba recibe al instante los logros que ya se ganó.
         checkAchievements()
+        // v1.8.2: los avisos se vuelven a programar al abrir (por si el sistema los borró).
+        runCatching {
+            com.tuestudio.constelia.notify.Reminders.schedule(getApplication<Application>(), data.settings.reminder, data.settings.reminderHour)
+            com.tuestudio.constelia.notify.EventAlerts.schedule(getApplication<Application>(), data.settings.eventAlerts, data.settings.reminderHour)
+        }
     }
 
     // ---------------- Video de introducción ----------------
@@ -1266,10 +1282,11 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
     // ---------------- Ajustes ----------------
 
     fun updateSettings(block: (com.tuestudio.constelia.data.Settings) -> Unit) {
-        val wasReminder = data.settings.reminder to data.settings.reminderHour
+        val wasReminder = Triple(data.settings.reminder, data.settings.reminderHour, data.settings.eventAlerts)
         block(data.settings)
-        if (wasReminder != (data.settings.reminder to data.settings.reminderHour)) {
+        if (wasReminder != Triple(data.settings.reminder, data.settings.reminderHour, data.settings.eventAlerts)) {
             com.tuestudio.constelia.notify.Reminders.schedule(getApplication<Application>(), data.settings.reminder, data.settings.reminderHour)
+            com.tuestudio.constelia.notify.EventAlerts.schedule(getApplication<Application>(), data.settings.eventAlerts, data.settings.reminderHour)
         }
         SoundPlayer.enabled = data.settings.sound
         dataVersion++

@@ -1,5 +1,10 @@
 # Constelia: Puzle de Estrellas · v1.0.0
 
+**Novedades de la v1.8.2 (toques fiables y avisos del cielo):**
+
+- **Toques en Redes y bordes de la pantalla.** El "rebote" de Android al llegar al final de una lista (overscroll) deformaba la pantalla y dejaba los toques fuera de lugar hasta volver a desplazar. Se desactiva en toda la app (`LocalOverscrollFactory provides null`) y los enlaces de Redes usan un toque propio (`Modifier.reliableTap`) que no se pierde aunque haya animaciones o desplazamientos.
+- **Avisos (Progreso › AVISOS).** Cielo diario a la hora elegida (mañana, tarde o noche: 7, 8, 12, 18, 19, 20, 21 o 22 h) y avisos de eventos especiales (lluvias de estrellas, eclipses, solsticios): la víspera y el mismo día, según el calendario ya programado (`core/AstroEvents.kt`, `notify/Reminders.kt`: `EventAlerts`). Tras 2 cielos resueltos se pregunta una sola vez, con una ventana temática, si quiere recibirlos.
+
 **Novedades de la v1.8.1 (botones que responden al primer toque):**
 
 - **Arreglado: los botones a veces no respondían hasta desplazar la pantalla.** Las animaciones de entrada (la pantalla que llega desde la profundidad y las tarjetas que suben en cascada) y el "hundirse" al tocar movían el contenido con capas gráficas (`graphicsLayer`), que también cambian dónde Android busca el toque. Si esa transformación no se actualizaba, el toque caía fuera del botón hasta que un desplazamiento volvía a acomodar todo. Ahora esos movimientos se hacen solo al dibujar (`drawWithContent` con `translate`/`scale`): se ven igual, el cielo vivo y las animaciones siguen, y la zona táctil de cada botón está siempre en su lugar real (`ui/Cosmos.kt`: `cosmicEnter`, `cosmicCard`, `cosmicButton`; `ui/Screens.kt`: entrada de pantallas).

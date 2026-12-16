@@ -1175,6 +1175,22 @@ object I18nEn {
 
     /** v1.8.0: recompensas por nivel, cielo despejado de 15 min y una estrella por vídeo. */
     private fun p8(m: HashMap<String, String>) {
+        m["AVISOS"] = "NOTIFICATIONS"
+        m["Avisarme de lluvias de estrellas, eclipses y solsticios (la víspera y el día)"] = "Notify me of meteor showers, eclipses and solstices (the day before and the day)"
+        m["Hora de los avisos (de día o de noche)"] = "Notification time (day or night)"
+        m["Próximo evento: {0} {1} ({2})"] = "Next event: {0} {1} ({2})"
+        m["¿TE AVISO DEL CIELO?"] = "SHALL I LET YOU KNOW?"
+        m["✦ Sí, avísame"] = "✦ Yes, notify me"
+        m["Puedo avisarte una vez al día cuando el Cielo del día esté listo (si aún no lo jugaste), y la víspera y el día de cada lluvia de estrellas, eclipse o solsticio."] = "I can let you know once a day when the Daily Sky is ready (if you haven't played it yet), and the day before and the day of every meteor shower, eclipse or solstice."
+        m["Cielo del día a las 20:00"] = "Daily Sky at 8 PM"
+        m["Lluvias de estrellas"] = "Meteor showers"
+        m["Eclipses y solsticios"] = "Eclipses and solstices"
+        m["Cambia la hora o apágalos cuando quieras en Ajustes ⚙."] = "Change the time or turn them off anytime in Settings ⚙."
+        m["Eventos del cielo"] = "Sky events"
+        m["Lluvias de estrellas, eclipses, solsticios y equinoccios: la víspera y el mismo día."] = "Meteor showers, eclipses, solstices and equinoxes: the day before and the day itself."
+        m["{0} Mañana: {1}"] = "{0} Tomorrow: {1}"
+        m["Mañana hay un cielo especial en Constelia. {0}"] = "Tomorrow there's a special sky in Constelia. {0}"
+        m["Ya está listo el cielo especial del evento. {0}"] = "The event's special sky is ready. {0}"
         m["Sin anuncios entre cielos durante {0} min más."] = "No ads between skies for {0} more min."
         m["¿OTRA PISTA?"] = "ANOTHER HINT?"
         m["▶ Ver vídeo · 1 pista"] = "▶ Watch video · 1 hint"

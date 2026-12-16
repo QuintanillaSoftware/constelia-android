@@ -25,6 +25,8 @@ data class Settings(
     var reminder: Boolean = false,
     /** v1.4: hora local del recordatorio (0..23). */
     var reminderHour: Int = 19,
+    /** v1.8.2: avisos de eventos del cielo (lluvias de estrellas, eclipses, solsticios): la víspera y el día. */
+    var eventAlerts: Boolean = false,
 )
 
 /** Un cielo resuelto, para la pantalla de mejores tiempos. */
@@ -76,6 +78,8 @@ class AppData {
     var maxSizeWon = 0
     /** v1.8: ordinal de la mayor dificultad ganada (abre la siguiente; -1 = ninguna). */
     var maxDiffWon = -1
+    /** v1.8.2: ya se le preguntó (una sola vez) si quiere avisos del cielo. */
+    var notifyAsked = false
     /** v1.8: cofres estelares guardados (nombres de Chests.Kind), cielos hacia el próximo y su mejor dificultad. */
     val chests = ArrayList<String>()
     var chestProgress = 0
@@ -189,6 +193,7 @@ class SaveStore(context: Context) {
             put("motion", d.settings.motion)
             put("reminder", d.settings.reminder)
             put("reminderHour", d.settings.reminderHour)
+            put("eventAlerts", d.settings.eventAlerts)
         })
         put("totalSolved", d.totalSolved)
         put("solvedSinceLastAd", d.solvedSinceLastAd)
@@ -211,6 +216,7 @@ class SaveStore(context: Context) {
         put("mapStars", d.mapStars)
         put("maxSizeWon", d.maxSizeWon)
         put("maxDiffWon", d.maxDiffWon)
+        put("notifyAsked", d.notifyAsked)
         put("chests", JSONArray(d.chests.toList()))
         put("chestProgress", d.chestProgress)
         put("chestBestDiff", d.chestBestDiff)
@@ -252,6 +258,7 @@ class SaveStore(context: Context) {
             d.settings.motion = s.optBoolean("motion", true)
             d.settings.reminder = s.optBoolean("reminder", false)
             d.settings.reminderHour = s.optInt("reminderHour", 19).coerceIn(0, 23)
+            d.settings.eventAlerts = s.optBoolean("eventAlerts", false)
         }
         d.totalSolved = o.optInt("totalSolved")
         d.solvedSinceLastAd = o.optInt("solvedSinceLastAd")
@@ -301,6 +308,7 @@ class SaveStore(context: Context) {
         d.chestProgress = o.optInt("chestProgress").coerceIn(0, com.tuestudio.constelia.core.Chests.SKIES_PER_CHEST - 1)
         d.chestBestDiff = o.optInt("chestBestDiff", -1)
         d.fastStreak = o.optInt("fastStreak")
+        d.notifyAsked = o.optBoolean("notifyAsked", false)
         d.fastStreakDiff = o.optInt("fastStreakDiff", -1)
         o.optJSONObject("rewardFallbackDay")?.let { b -> b.keys().forEach { k -> d.rewardFallbackDay[k] = b.getInt(k) } }
         o.optJSONArray("history")?.let { a -> for (i in 0 until a.length()) d.history += a.getString(i) }

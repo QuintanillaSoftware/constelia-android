@@ -128,7 +128,14 @@ fun AppRoot(vm: GameViewModel, ads: AdService) {
     TiltSensor(cosmos, active = vm.foreground && !cosmos.reduce)
     val nav = remember { NavMemory(vm.screen) }
 
-    androidx.compose.runtime.CompositionLocalProvider(LocalCosmos provides cosmos, LocalSkyTime provides skyTime) {
+    // v1.8.2: sin el "estirón" de Android al llegar al borde de una lista. Ese efecto,
+    // mientras se relaja, hace que la lista se quede con el siguiente toque para
+    // "agarrar" el estirón, y el botón que estaba debajo (las redes, al final de la
+    // portada; los de arriba al volver a ella) no se enteraba del toque.
+    androidx.compose.runtime.CompositionLocalProvider(
+        LocalCosmos provides cosmos, LocalSkyTime provides skyTime,
+        androidx.compose.foundation.LocalOverscrollFactory provides null,
+    ) {
     Box(Modifier.fillMaxSize().background(Night.BgBottom).cosmicTouches(cosmos)) {
         // Cielo vivo detrás de todas las pantallas (más tranquilo en el tablero
         // y cuando la constelación propia está en primer plano).
@@ -493,6 +500,32 @@ fun HomeScreen(vm: GameViewModel, ads: AdService) {
     }
 
     if (chestsOpen) ChestsDialog(vm, ads, activity, onInfo = { info = it }) { chestsOpen = false }
+
+    // v1.8.2: una sola vez, tras el 2.º cielo: ¿quiere avisos del Cielo del día y de los eventos?
+    if (vm.shouldAskNotify && !chestsOpen && !clearSkyOpen && !chooseFree && !challengeOpen && info == null) {
+        val ctx = androidx.compose.ui.platform.LocalContext.current
+        val perm = androidx.activity.compose.rememberLauncherForActivityResult(
+            androidx.activity.result.contract.ActivityResultContracts.RequestPermission(),
+        ) { ok -> vm.answerNotify(ok) }
+        val next = com.tuestudio.constelia.core.AstroEvents.next(vm.todayKey())
+        CosmicDialog(
+            title = tr("¿TE AVISO DEL CIELO?"),
+            onDismiss = { vm.answerNotify(false) },
+            art = { t, burst -> meteorArt(t, burst) },
+            primary = tr("✦ Sí, avísame"),
+            onPrimary = {
+                if (android.os.Build.VERSION.SDK_INT >= 33 && !com.tuestudio.constelia.notify.Reminders.canNotify(ctx))
+                    perm.launch(android.Manifest.permission.POST_NOTIFICATIONS)
+                else vm.answerNotify(true)
+            },
+            secondary = tr("Ahora no"),
+        ) {
+            CosmicText(tr("Puedo avisarte una vez al día cuando el Cielo del día esté listo (si aún no lo jugaste), y la víspera y el día de cada lluvia de estrellas, eclipse o solsticio."))
+            CosmicPerks(listOf("🌙" to tr("Cielo del día a las 20:00"), "☄" to tr("Lluvias de estrellas"), "🌑" to tr("Eclipses y solsticios")))
+            next?.let { CosmicText(tr("Próximo evento: {0} {1} ({2})", it.icon, it.shownTitle, vm.formatDate(it.startKey)), Night.Gold, 15, bold = true) }
+            CosmicText(tr("Cambia la hora o apágalos cuando quieras en Ajustes ⚙."), Night.Mist, 14)
+        }
+    }
 
     if (clearSkyOpen) {
         val left = d.clearSkyUntil - System.currentTimeMillis()

@@ -1105,6 +1105,22 @@ object I18nPt {
 
     /** v1.8.0: recompensas por nivel, cielo despejado de 15 min y una estrella por vídeo. */
     private fun p8(m: HashMap<String, String>) {
+        m["AVISOS"] = "AVISOS"
+        m["Avisarme de lluvias de estrellas, eclipses y solsticios (la víspera y el día)"] = "Avisar-me de chuvas de meteoros, eclipses e solstícios (na véspera e no dia)"
+        m["Hora de los avisos (de día o de noche)"] = "Hora dos avisos (de dia ou de noite)"
+        m["Próximo evento: {0} {1} ({2})"] = "Próximo evento: {0} {1} ({2})"
+        m["¿TE AVISO DEL CIELO?"] = "QUER QUE EU AVISE?"
+        m["✦ Sí, avísame"] = "✦ Sim, me avise"
+        m["Puedo avisarte una vez al día cuando el Cielo del día esté listo (si aún no lo jugaste), y la víspera y el día de cada lluvia de estrellas, eclipse o solsticio."] = "Posso te avisar uma vez por dia quando o Céu do dia estiver pronto (se você ainda não jogou), e na véspera e no dia de cada chuva de meteoros, eclipse ou solstício."
+        m["Cielo del día a las 20:00"] = "Céu do dia às 20:00"
+        m["Lluvias de estrellas"] = "Chuvas de meteoros"
+        m["Eclipses y solsticios"] = "Eclipses e solstícios"
+        m["Cambia la hora o apágalos cuando quieras en Ajustes ⚙."] = "Mude a hora ou desligue quando quiser em Ajustes ⚙."
+        m["Eventos del cielo"] = "Eventos do céu"
+        m["Lluvias de estrellas, eclipses, solsticios y equinoccios: la víspera y el mismo día."] = "Chuvas de meteoros, eclipses, solstícios e equinócios: na véspera e no próprio dia."
+        m["{0} Mañana: {1}"] = "{0} Amanhã: {1}"
+        m["Mañana hay un cielo especial en Constelia. {0}"] = "Amanhã tem um céu especial no Constelia. {0}"
+        m["Ya está listo el cielo especial del evento. {0}"] = "O céu especial do evento está pronto. {0}"
         m["Sin anuncios entre cielos durante {0} min más."] = "Sem anúncios entre céus por mais {0} min."
         m["¿OTRA PISTA?"] = "OUTRA DICA?"
         m["▶ Ver vídeo · 1 pista"] = "▶ Ver vídeo · 1 dica"

@@ -526,21 +526,29 @@ fun ReminderSettings(vm: GameViewModel) {
     val context = LocalContext.current
     val st = vm.data.settings
     var denied by remember { mutableStateOf(false) }
+    // v1.8.2: qué aviso pidió el permiso (0 = Cielo del día, 1 = eventos del cielo).
+    var asking by remember { mutableStateOf(0) }
     val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
-        if (ok) vm.updateSettings { it.reminder = true } else denied = true
+        if (ok) vm.updateSettings { if (asking == 1) it.eventAlerts = true else it.reminder = true } else denied = true
     }
+    fun needsPermission() = Build.VERSION.SDK_INT >= 33 && !com.tuestudio.constelia.notify.Reminders.canNotify(context)
     Spacer(Modifier.height(16.dp))
-    Text(tr("RECORDATORIO"), fontFamily = Cinzel, letterSpacing = 3.sp, color = Night.Gold, modifier = Modifier.semantics { heading() })
+    Text(tr("AVISOS"), fontFamily = Cinzel, letterSpacing = 3.sp, color = Night.Gold, modifier = Modifier.semantics { heading() })
     Toggle(tr("Avisarme del Cielo del día (solo si aún no lo jugué)"), st.reminder) { on ->
-        if (on && Build.VERSION.SDK_INT >= 33 &&
-            !com.tuestudio.constelia.notify.Reminders.canNotify(context)
-        ) launcher.launch(Manifest.permission.POST_NOTIFICATIONS)
+        if (on && needsPermission()) { asking = 0; launcher.launch(Manifest.permission.POST_NOTIFICATIONS) }
         else vm.updateSettings { it.reminder = on }
     }
-    if (st.reminder) {
-        Text(tr("Hora del aviso"), color = Night.Mist, fontSize = 15.sp)
+    Toggle(tr("Avisarme de lluvias de estrellas, eclipses y solsticios (la víspera y el día)"), st.eventAlerts) { on ->
+        if (on && needsPermission()) { asking = 1; launcher.launch(Manifest.permission.POST_NOTIFICATIONS) }
+        else vm.updateSettings { it.eventAlerts = on }
+    }
+    if (st.reminder || st.eventAlerts) {
+        Text(tr("Hora de los avisos (de día o de noche)"), color = Night.Mist, fontSize = 15.sp)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            for (h in listOf(8, 12, 18, 19, 20, 21)) Chip("$h:00", st.reminderHour == h) { vm.updateSettings { it.reminderHour = h } }
+            for (h in listOf(7, 8, 12, 18, 19, 20, 21, 22)) Chip("$h:00", st.reminderHour == h) { vm.updateSettings { it.reminderHour = h } }
+        }
+        com.tuestudio.constelia.core.AstroEvents.next(vm.todayKey())?.let { e ->
+            if (st.eventAlerts) Text(tr("Próximo evento: {0} {1} ({2})", e.icon, e.shownTitle, vm.formatDate(e.startKey)), color = Night.Gold, fontSize = 15.sp)
         }
     }
     if (denied) Text(tr("Android no dio permiso para avisos. Puedes activarlo en Ajustes de Android → Aplicaciones → Constelia → Notificaciones."),

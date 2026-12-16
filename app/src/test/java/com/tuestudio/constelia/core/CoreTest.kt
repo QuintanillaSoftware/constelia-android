@@ -492,3 +492,20 @@ class ClearHintsTest {
         }
     }
 }
+
+/** v1.8.2: avisos de eventos del cielo (víspera y día). */
+class EventAlertsTest {
+    @Test fun avisaLaVisperaYElDia() {
+        val a = AstroEvents.alertsFrom(20260801)
+        val pers = a.filter { it.event.id == "perseidas-2026" }
+        assertEquals(listOf(20260811, 20260812), pers.map { it.dayKey })
+        assertTrue(pers[0].eve); assertFalse(pers[1].eve)
+        assertTrue(a.zipWithNext().all { (x, y) -> x.dayKey < y.dayKey })
+    }
+
+    @Test fun cruzaElAnio() {
+        val a = AstroEvents.alertsFrom(20261230)
+        assertTrue(a.first().dayKey >= 20261230)
+        assertTrue(a.any { it.event.id == "cuadrantidas-2027" })
+    }
+}

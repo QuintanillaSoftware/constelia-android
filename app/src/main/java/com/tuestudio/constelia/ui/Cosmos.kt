@@ -453,3 +453,27 @@ fun Modifier.cosmicButton(): Modifier = composed {
             }
         }
 }
+
+/**
+ * v1.8.2: toque que no se pierde dentro de una lista que se desplaza. Escucha en el
+ * pase inicial (antes que la lista) e ignora si otro ya "se quedó" con el toque;
+ * solo lo descarta si el dedo se movió más que el margen de toque (era un
+ * desplazamiento) o si pasó demasiado tiempo (era una pulsación larga).
+ */
+fun Modifier.reliableTap(onTap: () -> Unit): Modifier = pointerInput(Unit) {
+    awaitEachGesture {
+        val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+        val slop = viewConfiguration.touchSlop
+        while (true) {
+            val ev = awaitPointerEvent(PointerEventPass.Initial)
+            val ch = ev.changes.firstOrNull { it.id == down.id } ?: return@awaitEachGesture
+            if ((ch.position - down.position).getDistance() > slop) return@awaitEachGesture
+            if (!ch.pressed) {
+                if (ch.uptimeMillis - down.uptimeMillis < 1500 &&
+                    ch.position.x in 0f..size.width.toFloat() && ch.position.y in 0f..size.height.toFloat()
+                ) onTap()
+                return@awaitEachGesture
+            }
+        }
+    }
+}
