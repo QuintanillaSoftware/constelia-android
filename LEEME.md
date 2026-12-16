@@ -19,6 +19,7 @@
   | 🌙 Luna | Medio | ☄1 pista · ✦2 estrellas |
   | ☀ Sol | Difícil | ☄2 pistas · ✦3 estrellas |
   | ☄ Cometa | Experto | ☄2 pistas · ✦5 estrellas · 15 min sin anuncios |
+- **Pistas que se ven y se entienden.** Lo que señala la pista ya no es un dorado tenue: las casillas parpadean alternando claro y oscuro con un borde grueso amarillo/negro, y la casilla exacta tiene un anillo que crece y se encoge (1,4 veces por segundo, seguro para fotosensibles; con movimiento reducido el anillo no cambia de tamaño). Los textos dejan los nombres de técnicas: nivel 1 "👀 Mira lo que parpadea: la fila 3 y la columna 5", nivel 2 "¿Por qué?" explicado fácil, nivel 3 "⭐ Pon una estrella en la casilla que late (fila 3, columna 5)" o "✖ Márcala con X". Además, las zonas ahora se nombran por el color con que se ven (antes "la zona dorada" podía estar pintada de azul).
 - **La dificultad sube sola.** Dos cielos libres seguidos de la misma dificultad, sin pistas y por debajo del tiempo de referencia (2,4 s por casilla, +60 % por nivel: 6×6 Fácil = 1:26, 7×7 Medio = 3:08) hacen que el botón diga **Subir a Medio ⚡**; también aparece **Quedarme en Fácil**. Las pistas guardadas ☄ ahora llegan hasta 5.
 
 **Novedades de la v1.7.0 (AdMob listo para Play y Firebase):**

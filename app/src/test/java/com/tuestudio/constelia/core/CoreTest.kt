@@ -468,3 +468,27 @@ class ChestsAndAutoLevelTest {
         assertEquals(null, AutoLevel.promoteTo(5, Difficulty.EXPERTO))
     }
 }
+
+/** v1.8.0: pistas claras, con dónde mirar y qué hacer, y zonas nombradas por su color real. */
+class ClearHintsTest {
+    @Test fun cadaPistaDiceDondeYQueHacer() {
+        for (seed in 1..20) {
+            val p = Generator.generate(7, Difficulty.DIFICIL, seed)
+            val s = GameSession(p)
+            val h = HintEngine.hint(s)!!
+            assertTrue(h.where.isNotBlank())
+            assertTrue(h.action.contains("casilla que late"))
+            assertTrue(h.focus.isNotEmpty())
+        }
+    }
+
+    @Test fun laZonaSeLlamaComoSuColorEnPantalla() {
+        val p = Generator.generate(6, Difficulty.FACIL, 77)
+        val solver = LogicSolver(p.n, p.regions)
+        val styles = RegionPalette.assign(p.n, p.regions, RegionNames.HUES)
+        for (g in 0 until p.n) {
+            val u = LogicSolver.Unit(LogicSolver.Kind.REGION, g, IntArray(0))
+            assertEquals("la zona " + RegionNames.name(styles[g]), solver.unitName(u))
+        }
+    }
+}

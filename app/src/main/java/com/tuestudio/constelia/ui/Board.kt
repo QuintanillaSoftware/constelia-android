@@ -1,5 +1,6 @@
 package com.tuestudio.constelia.ui
 
+import androidx.compose.animation.core.animateFloat
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -265,5 +266,64 @@ private inline fun forGrid(tl: Offset, sz: Size, step: Float, f: (Offset) -> Uni
         var x = step / 2
         while (x < sz.width) { f(Offset(tl.x + x, tl.y + y)); x += step }
         y += step
+    }
+}
+
+/**
+ * v1.8.0: lo que señala una pista, imposible de no ver. Las casillas de la zona
+ * parpadean alternando claro y oscuro (cambia el contraste, no solo el color),
+ * con un borde grueso amarillo/negro; la casilla exacta tiene un anillo que
+ * crece y se encoge. Parpadeo de ~1,4 veces por segundo (por debajo de 3 Hz,
+ * seguro para personas fotosensibles). Con "movimiento reducido" el anillo no
+ * cambia de tamaño, pero el contraste sigue alternando.
+ */
+@Composable
+fun HintPulseLayer(focus: List<Int>, cell: Int, n: Int, insetFrac: Float, motion: Boolean, modifier: Modifier = Modifier) {
+    if (focus.isEmpty() && cell < 0) return
+    val t = androidx.compose.animation.core.rememberInfiniteTransition(label = "pista")
+    val phase by t.animateFloat(
+        0f, 1f,
+        androidx.compose.animation.core.infiniteRepeatable(
+            androidx.compose.animation.core.tween(700, easing = androidx.compose.animation.core.FastOutSlowInEasing),
+            androidx.compose.animation.core.RepeatMode.Reverse,
+        ), label = "fase",
+    )
+    val bright = Color(0xFFFFE600)
+    val focusSet = focus.toHashSet()
+    Canvas(modifier) {
+        val inset = size.width * insetFrac
+        translate(inset, inset) {
+            val cs = (size.width - 2 * inset) / n
+            // Relleno que alterna entre claro y oscuro: el cambio de contraste se ve con cualquier color de zona.
+            val fill = lerp(Color.Black.copy(alpha = 0.55f), Color.White.copy(alpha = 0.6f), phase)
+            for (i in focusSet) {
+                val r = i / n; val c = i % n
+                drawRect(fill, Offset(c * cs, r * cs), Size(cs, cs))
+            }
+            // Borde grueso alrededor de toda la zona señalada (amarillo ↔ negro).
+            val edge = lerp(Color.Black, bright, phase)
+            val w = 4.dp.toPx()
+            for (i in focusSet) {
+                val r = i / n; val c = i % n
+                val x0 = c * cs; val y0 = r * cs; val x1 = x0 + cs; val y1 = y0 + cs
+                if (r == 0 || (i - n) !in focusSet) drawLine(edge, Offset(x0, y0), Offset(x1, y0), w, StrokeCap.Round)
+                if (r == n - 1 || (i + n) !in focusSet) drawLine(edge, Offset(x0, y1), Offset(x1, y1), w, StrokeCap.Round)
+                if (c == 0 || (i - 1) !in focusSet) drawLine(edge, Offset(x0, y0), Offset(x0, y1), w, StrokeCap.Round)
+                if (c == n - 1 || (i + 1) !in focusSet) drawLine(edge, Offset(x1, y0), Offset(x1, y1), w, StrokeCap.Round)
+            }
+            // La casilla exacta: anillo doble que late (crece y se encoge) y cambia de color.
+            if (cell >= 0) {
+                val r = cell / n; val c = cell % n
+                val center = Offset(c * cs + cs / 2, r * cs + cs / 2)
+                val scale = if (motion) 0.85f + 0.5f * phase else 1.1f
+                val half = cs / 2 * scale
+                val ring = lerp(Color(0xFFFF2D95), bright, phase)
+                drawRoundRect(Color.Black, center - Offset(half, half), Size(2 * half, 2 * half),
+                    CornerRadius(8.dp.toPx()), style = Stroke(8.dp.toPx()))
+                drawRoundRect(ring, center - Offset(half, half), Size(2 * half, 2 * half),
+                    CornerRadius(8.dp.toPx()), style = Stroke(5.dp.toPx()))
+                drawCircle(ring.copy(alpha = 0.35f + 0.4f * phase), cs * 0.16f, center)
+            }
+        }
     }
 }

@@ -649,7 +649,7 @@ fun GameScreen(vm: GameViewModel, ads: AdService) {
                 selectedCell = vm.selectedCell,
                 highlight = vm.data.settings.highlight,
                 hintFocus = if (hint != null) hint.hint.focus else emptyList(),
-                hintCell = if (vm.autoCell >= 0) vm.autoCell else if (hint != null && hint.level >= 3) hint.hint.cell else -1,
+                hintCell = if (vm.autoCell >= 0) vm.autoCell else if (hint != null && (hint.level >= 3 || hint.hint.isError)) hint.hint.cell else -1,
                 errorCell = vm.errorCell,
                 onTap = { i, long -> vm.onCellTap(i, long) },
                 onDragStart = { vm.onDragStart(it) },
@@ -661,6 +661,13 @@ fun GameScreen(vm: GameViewModel, ads: AdService) {
                         if (it) haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress)
                     }
                 },
+            )
+            // v1.8: lo que señala la pista parpadea con contraste fuerte y la casilla exacta late.
+            HintPulseLayer(
+                focus = if (hint != null) hint.hint.focus else emptyList(),
+                cell = if (vm.autoCell >= 0) vm.autoCell else if (hint != null && (hint.level >= 3 || hint.hint.isError)) hint.hint.cell else -1,
+                n = s.n, insetFrac = boardInsetFrac(theme), motion = vm.data.settings.motion,
+                modifier = Modifier.matchParentSize(),
             )
             // Cielo reactivo: titileos, nubes y estrella fugaz por encima del tablero.
             BoardFxLayer(vm.fx, s.n, boardInsetFrac(theme), Modifier.matchParentSize())
@@ -683,16 +690,22 @@ fun GameScreen(vm: GameViewModel, ads: AdService) {
         if (hint != null) {
             Surface(color = Night.Surface, shape = RoundedCornerShape(12.dp), modifier = Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(12.dp)) {
+                    // v1.8: en palabras sencillas: dónde mirar → por qué → qué hacer.
+                    val h = hint.hint
+                    val where = h.where.ifBlank { null }
+                    if (hint.level >= 3 || h.isError) Text(h.action, color = Night.Gold, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
                     Text(
-                        when (hint.level) {
-                            1 -> if (hint.hint.isError) tr("Revisa la zona resaltada.") else tr("Mira la zona resaltada.")
-                            2 -> tr("Técnica: {0}", hint.hint.techniqueName)
-                            else -> hint.hint.explanation
+                        when {
+                            hint.level == 1 && h.isError -> if (where != null) tr("👀 Algo no encaja en lo que parpadea: {0}.", where) else tr("👀 Algo no encaja en lo que parpadea.")
+                            hint.level == 1 -> if (where != null) tr("👀 Mira lo que parpadea: {0}.", where) else tr("👀 Mira lo que parpadea.")
+                            else -> h.explanation
                         },
                         color = Night.Text, fontSize = 17.sp,
                     )
                     Row {
-                        if (hint.level < 3) TextButton(onClick = { vm.requestHint() }) { Text(tr("Más detalle"), color = Night.Gold) }
+                        if (hint.level < 3) TextButton(onClick = { vm.requestHint() }) {
+                            Text(if (hint.level == 1) tr("¿Por qué?") else tr("Muéstrame la casilla"), color = Night.Gold)
+                        }
                         TextButton(onClick = { vm.dismissHint() }) { Text(tr("Cerrar"), color = Night.Mist) }
                     }
                 }
