@@ -230,7 +230,7 @@ fun AchievementsScreen(vm: GameViewModel) {
             // ---- Rango ----
             SectionTitle(tr("RANGO DE ASTRÓNOMO"))
             val lit = vm.mapLit
-            Text(tr("Sube de rango encendiendo estrellas en tu Mapa estelar: una por cada cielo resuelto (llevas {0}).", lit),
+            Text(tr("Sube de rango encendiendo estrellas en tu Mapa estelar: de 1 a 5 por cielo, más cuanto más difícil y grande (llevas {0}).", lit),
                 color = Night.Mist, fontSize = 15.sp)
             Spacer(Modifier.height(6.dp))
             val cur = Ranks.index(lit)

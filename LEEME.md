@@ -1,5 +1,17 @@
 # Constelia: Puzle de Estrellas · v1.0.0
 
+**Novedades de la v1.8.0 (recompensas por nivel, cielo despejado de 15 min y una estrella por vídeo):**
+
+- **Recompensas por dificultad y tamaño** (`core/SkyRewards.kt`). Cada cielo resuelto enciende en el Mapa estelar (y sube el rango): Fácil ✦1, Medio ✦2, Difícil ✦3, Experto ✦4, y +1 en cuadrículas de 8×8 o más. Difícil y Experto resueltos sin pistas dan además **☄ 1 pista guardada** (máximo 3). Se ve antes de jugar (tarjeta y selector de Cielo libre, con la tabla completa) y en la revelación ("Ganaste ✦3 estrellas en tu mapa").
+
+  | Tamaño | Fácil | Medio | Difícil | Experto |
+  |---|---|---|---|---|
+  | 5×5 a 7×7 | ✦1 | ✦2 | ✦3 ☄ | ✦4 ☄ |
+  | 8×8 a 10×10 | ✦2 | ✦3 | ✦4 ☄ | ✦5 ☄ |
+- **Niveles del Cielo libre que se desbloquean.** Antes estaban abiertos todos los tamaños y dificultades desde el inicio. Ahora empiezan abiertos 5×5, 6×6 y Fácil; ganar un cielo de un tamaño abre el siguiente, y ganar una dificultad abre la siguiente (los bloqueados muestran 🔒 y qué hay que ganar). Quien ya jugaba conserva lo que ya ganó (se calcula de sus récords) y su mapa (1 estrella por cielo ya resuelto).
+- **Cielo despejado de 15 minutos como máximo.** El vídeo da 15 min (antes 1 h) y el cielo del día sin pistas 15 min (antes 30), y nunca se acumulan más de 15 min por delante. Un tiempo guardado de versiones anteriores se recorta al abrir.
+- **Una estrella por vídeo, como las pistas de Añil.** El rescate ya no resuelve el cielo entero: cada vídeo arregla una estrella (si hay una mal puesta la quita y enciende la buena de su fila; si no, enciende una que falta). Si aún no sale, el aviso ofrece **▶ Otra estrella (vídeo)** o **Sigo yo**, hasta completar el cielo. En los primeros 5 cielos sigue siendo gratis.
+
 **Novedades de la v1.7.0 (AdMob listo para Play y Firebase):**
 
 - **IDs de AdMob en un solo lugar.** Los APK de prueba usan siempre los IDs de prueba de Google (nunca se tocan los anuncios reales). El AAB de Play toma los reales de `gradle.properties`: `admob.appId`, `admob.interstitial`, `admob.rewarded` y `admob.banner`. Si aún no están, sigue con los de prueba.

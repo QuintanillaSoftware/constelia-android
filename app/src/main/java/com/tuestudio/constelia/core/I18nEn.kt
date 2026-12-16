@@ -12,6 +12,7 @@ object I18nEn {
         p5(m)
         p6(m)
         p7(m)
+        p8(m)
         m
     }
 
@@ -1170,5 +1171,39 @@ object I18nEn {
         m["Tus datos de juego no salen del teléfono, salvo lo que guardes en Google Play Juegos si lo conectas. Las comunicaciones con Google usan cifrado HTTPS. El juego no pide permisos sensibles: solo internet, el estado de la red, el identificador de publicidad (que usa el SDK de anuncios) y, si activas el recordatorio, mostrar notificaciones y volver a programarlo cuando el teléfono se reinicia."] = "Your game data doesn't leave the phone, except what you save to Google Play Games if you connect it. Communications with Google use HTTPS encryption. The game doesn't ask for sensitive permissions: only internet, network state, the advertising ID (used by the ad SDK) and, if you turn on the reminder, showing notifications and rescheduling it when the phone restarts."
         m["También puedes borrarlo todo desde el juego: Ajustes → Borrar mi progreso."] = "You can also delete everything from the game: Settings → Delete my progress."
         m["L M M J V S D"] = "M T W T F S S"
+    }
+
+    /** v1.8.0: recompensas por nivel, cielo despejado de 15 min y una estrella por vídeo. */
+    private fun p8(m: HashMap<String, String>) {
+        m["✦ Mira cómo se acomoda una estrella…"] = "✦ Watch a star settle into place…"
+        m["✦ Corregí una estrella mal puesta y encendí la buena."] = "✦ I fixed a misplaced star and lit the right one."
+        m["✦ Encendí una estrella más."] = "✦ I lit one more star."
+        m["Sube de rango encendiendo estrellas en tu Mapa estelar: de 1 a 5 por cielo, más cuanto más difícil y grande (llevas {0})."] = "Rank up by lighting stars on your Star map: 1 to 5 per sky, more the harder and bigger it is (you have {0})."
+        m["Gana un cielo de {0}×{1} para abrir {2}×{3}."] = "Win a {0}×{1} sky to unlock {2}×{3}."
+        m["Gana un cielo {0} para abrir {1}."] = "Win a {0} sky to unlock {1}."
+        m["Qué ganas"] = "What you earn"
+        m["Gana tiempo sin anuncios: resuelve el cielo del día sin pistas o mira un vídeo opcional (15 min cada uno). Como máximo se guardan 15 minutos."] = "Earn ad-free time: solve the daily sky without hints or watch an optional video (15 min each). At most 15 minutes are kept."
+        m["¡Listo! 15 minutos de cielo despejado."] = "Done! 15 minutes of clear sky."
+        m["El anuncio falló; la recompensa va por nuestra cuenta. 15 minutos de cielo despejado."] = "The ad failed; the reward is on us. 15 minutes of clear sky."
+        m["▶ Vídeo: 15 min sin anuncios"] = "▶ Video: 15 min without ads"
+        m["¿Aún se resiste?"] = "Still stuck?"
+        m["¿Aún no sale? Te arreglo otra estrella."] = "Still not working? I'll fix another star."
+        m["¿Aún no sale? Mira otro vídeo y te arreglo otra estrella."] = "Still not working? Watch another video and I'll fix another star."
+        m["Te arreglo una estrella: si hay una mal puesta la corrijo; si no, enciendo una de las que faltan."] = "I'll fix one star: if one is misplaced I'll correct it; if not, I'll light one of the missing ones."
+        m["Mira un vídeo y te arreglo una estrella: si hay una mal puesta la corrijo; si no, enciendo una de las que faltan. Una estrella por vídeo."] = "Watch a video and I'll fix one star: if one is misplaced I'll correct it; if not, I'll light one of the missing ones. One star per video."
+        m["✦ Otra estrella"] = "✦ Another star"
+        m["✦ Arréglame una estrella"] = "✦ Fix one star for me"
+        m["▶ Otra estrella (vídeo)"] = "▶ Another star (video)"
+        m["▶ Vídeo: 1 estrella"] = "▶ Video: 1 star"
+        m["Sigo yo"] = "I'll keep going"
+        m["Ganas ✦1 estrella en tu mapa"] = "Earn ✦1 star on your map"
+        m["Ganas ✦{0} estrellas en tu mapa"] = "Earn ✦{0} stars on your map"
+        m[" · ☄ +1 pista si lo resuelves sin pistas"] = " · ☄ +1 hint if you solve it without hints"
+        m["✦ estrellas en tu mapa (suben tu rango) · ☄ pista guardada si no usas pistas"] = "✦ stars on your map (raise your rank) · ☄ saved hint if you use no hints"
+        m["Ganaste ✦1 estrella en tu mapa"] = "You earned ✦1 star on your map"
+        m["Ganaste ✦{0} estrellas en tu mapa"] = "You earned ✦{0} stars on your map"
+        m["☄ +1 pista guardada por resolverlo sin pistas"] = "☄ +1 saved hint for solving it without hints"
+        m["🔓 Nuevo en Cielo libre: {0}×{1}"] = "🔓 New in Free Sky: {0}×{1}"
+        m["🔓 Nuevo en Cielo libre: {0}"] = "🔓 New in Free Sky: {0}"
     }
 }

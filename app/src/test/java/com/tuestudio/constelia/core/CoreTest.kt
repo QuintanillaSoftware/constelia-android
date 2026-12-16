@@ -358,3 +358,80 @@ class RewardsTest {
         assertTrue(Rewards.streakAtRisk(5, 20261208, 20261210, 20261209, 20261208, 20261201, week))
     }
 }
+
+/** v1.8.0: una estrella por vídeo, cielo despejado de 15 min y recompensas por nivel. */
+class OneStarRescueTest {
+    @Test fun corrigeUnaMalPuestaYEnciendeLaBuena() {
+        for (seed in 1..30) {
+            val p = Generator.generate(6, Difficulty.MEDIO, seed)
+            val s = GameSession(p)
+            for (r in 0 until p.n - 1) s.cells[p.idx(r, p.solution[r])] = Cell.STAR
+            val r = seed % (p.n - 1)
+            s.cells[p.idx(r, p.solution[r])] = Cell.X
+            val bad = p.idx(r, (p.solution[r] + 1) % p.n)
+            s.cells[bad] = Cell.STAR
+            val steps = Rescue.oneStarSteps(p, s.cells)
+            assertEquals(2, steps.size)
+            assertEquals(Rescue.Step(bad, Cell.EMPTY), steps[0])
+            assertEquals(Rescue.Step(p.idx(r, p.solution[r]), Cell.STAR), steps[1])
+        }
+    }
+
+    @Test fun unaEstrellaPorVezHastaCompletar() {
+        for (seed in 1..20) {
+            val p = Generator.generate(7, Difficulty.DIFICIL, seed)
+            val s = GameSession(p)
+            // Dos estrellas mal puestas y nada más.
+            s.cells[p.idx(0, (p.solution[0] + 3) % p.n)] = Cell.STAR
+            s.cells[p.idx(2, (p.solution[2] + 2) % p.n)] = Cell.STAR
+            var videos = 0
+            while (!s.checkSolved()) {
+                val steps = Rescue.oneStarSteps(p, s.cells)
+                assertTrue(steps.isNotEmpty())
+                assertEquals(1, steps.count { it.value == Cell.STAR }) // una estrella por vídeo
+                for (st in steps) s.cells[st.cell] = st.value
+                videos++
+                assertTrue(videos <= p.n)
+            }
+            assertEquals(p.n, videos)
+            assertTrue(Rescue.oneStarSteps(p, s.cells).isEmpty())
+        }
+    }
+
+    @Test fun cieloDespejadoNuncaPasaDe15Minutos() {
+        val min15 = 15 * 60 * 1000L
+        val now = 1_000_000_000L
+        assertEquals(now + min15, AdPolicy.clearSkyUntil(0L, now, AdPolicy.CLEAR_SKY_VIDEO_MS))
+        assertEquals(now + min15, AdPolicy.clearSkyUntil(now + 10 * 60_000L, now, AdPolicy.CLEAR_SKY_VIDEO_MS))
+        assertEquals(now + min15, AdPolicy.clearSkyUntil(now + 60 * 60_000L, now, AdPolicy.CLEAR_SKY_DAILY_NO_HINTS_MS))
+        assertEquals(now + min15, AdPolicy.capClearSky(now + 60 * 60_000L, now))
+        assertEquals(now + 5 * 60_000L, AdPolicy.capClearSky(now + 5 * 60_000L, now))
+        assertTrue(AdPolicy.CLEAR_SKY_VIDEO_MS <= min15 && AdPolicy.CLEAR_SKY_DAILY_NO_HINTS_MS <= min15)
+    }
+
+    @Test fun recompensasPorDificultadYTamano() {
+        assertEquals(1, SkyRewards.mapStars(5, Difficulty.FACIL))
+        assertEquals(2, SkyRewards.mapStars(7, Difficulty.MEDIO))
+        assertEquals(4, SkyRewards.mapStars(8, Difficulty.DIFICIL))
+        assertEquals(5, SkyRewards.mapStars(10, Difficulty.EXPERTO))
+        assertEquals(0, SkyRewards.hintsEarned(Difficulty.MEDIO, 0))
+        assertEquals(1, SkyRewards.hintsEarned(Difficulty.DIFICIL, 0))
+        assertEquals(0, SkyRewards.hintsEarned(Difficulty.EXPERTO, 2))
+    }
+
+    @Test fun desbloqueosDelCieloLibre() {
+        // Al inicio: 5×5 y 6×6, solo Fácil.
+        assertTrue(SkyRewards.sizeUnlocked(6, 0)); assertFalse(SkyRewards.sizeUnlocked(7, 0))
+        assertTrue(SkyRewards.diffUnlocked(Difficulty.FACIL, -1)); assertFalse(SkyRewards.diffUnlocked(Difficulty.MEDIO, -1))
+        // Ganar un 6×6 Fácil abre 7×7 y Medio.
+        val e = SkyRewards.earned(6, Difficulty.FACIL, 1, 0, -1)
+        assertEquals(7, e.newSize); assertEquals(Difficulty.MEDIO, e.newDiff)
+        // Ganar algo ya ganado no abre nada nuevo.
+        val again = SkyRewards.earned(5, Difficulty.FACIL, 0, 6, 0)
+        assertEquals(null, again.newSize); assertEquals(null, again.newDiff)
+        // 10×10 Experto: no hay nada después.
+        val top = SkyRewards.earned(10, Difficulty.EXPERTO, 0, 9, 2)
+        assertEquals(null, top.newSize); assertEquals(null, top.newDiff)
+        assertTrue(SkyRewards.sizeUnlocked(10, 9) && SkyRewards.diffUnlocked(Difficulty.EXPERTO, 2))
+    }
+}

@@ -237,8 +237,10 @@ fun HomeScreen(vm: GameViewModel, ads: AdService) {
     val newbie = d.totalSolved < 3
     // El Cielo libre recuerda el último tamaño y dificultad que se jugó.
     val lastFree = d.sessions["free"]
-    var size by remember { mutableIntStateOf(lastFree?.n?.takeIf { it in 5..10 } ?: if (newbie) 5 else 7) }
-    var diff by remember { mutableStateOf(lastFree?.puzzle?.difficulty ?: if (newbie) Difficulty.FACIL else Difficulty.MEDIO) }
+    // v1.8: solo tamaños y dificultades ya desbloqueados.
+    var size by remember { mutableIntStateOf((lastFree?.n?.takeIf { it in 5..10 } ?: if (newbie) 5 else 7).let { n -> (n downTo 5).first { vm.sizeUnlocked(it) } }) }
+    var diff by remember { mutableStateOf((lastFree?.puzzle?.difficulty ?: if (newbie) Difficulty.FACIL else Difficulty.MEDIO).let { x -> Difficulty.entries.take(x.ordinal + 1).last { vm.diffUnlocked(it) } }) }
+    var lockNote by remember { mutableStateOf<String?>(null) }
     var info by remember { mutableStateOf<String?>(null) }
     var chooseFree by remember { mutableStateOf(false) }
     var challengeOpen by remember { mutableStateOf(false) }
@@ -339,6 +341,7 @@ fun HomeScreen(vm: GameViewModel, ads: AdService) {
                     Text(tr("Cambiar ›"), color = Night.Gold, fontWeight = FontWeight.Medium)
                 }
             }
+            Text(rewardLine(size, diff), color = Night.Mist, fontSize = 15.sp, modifier = Modifier.fillMaxWidth().padding(bottom = 6.dp))
             GoldButton(tr("Nuevo cielo")) { vm.openFree(size, diff) }
         }
 
@@ -411,12 +414,27 @@ fun HomeScreen(vm: GameViewModel, ads: AdService) {
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text(tr("Tamaño"), color = Night.Mist)
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        for (s in 5..10) Chip("$s×$s", size == s) { size = s }
+                        for (s in 5..10) {
+                            if (vm.sizeUnlocked(s)) Chip("$s×$s", size == s) { size = s; lockNote = null }
+                            else Chip("🔒 $s×$s", false) {
+                                lockNote = tr("Gana un cielo de {0}×{1} para abrir {2}×{3}.", s - 1, s - 1, s, s)
+                            }
+                        }
                     }
                     Text(tr("Dificultad"), color = Night.Mist)
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        for (x in Difficulty.entries) Chip(x.shown, diff == x) { diff = x }
+                        for (x in Difficulty.entries) {
+                            if (vm.diffUnlocked(x)) Chip(x.shown, diff == x) { diff = x; lockNote = null }
+                            else Chip("🔒 ${x.shown}", false) {
+                                lockNote = tr("Gana un cielo {0} para abrir {1}.", com.tuestudio.constelia.core.SkyRewards.diffNeeded(x)?.shown ?: "", x.shown)
+                            }
+                        }
                     }
+                    lockNote?.let { Text(it, color = Night.Alert, fontSize = 15.sp) }
+                    Spacer(Modifier.height(4.dp))
+                    Text(tr("Qué ganas"), color = Night.Mist)
+                    Text(rewardLine(size, diff), color = Night.Gold, fontSize = 16.sp)
+                    RewardTable(size, diff)
                 }
             },
             confirmButton = {
@@ -425,7 +443,7 @@ fun HomeScreen(vm: GameViewModel, ads: AdService) {
                     Text(tr("Jugar {0}×{1}", size, size), fontWeight = FontWeight.SemiBold)
                 }
             },
-            dismissButton = { TextButton(onClick = { chooseFree = false }) { Text(tr("Listo"), color = Night.Mist) } },
+            dismissButton = { TextButton(onClick = { chooseFree = false; lockNote = null }) { Text(tr("Listo"), color = Night.Mist) } },
         )
     }
 
@@ -468,7 +486,7 @@ fun HomeScreen(vm: GameViewModel, ads: AdService) {
             text = {
                 Text(
                     (if (left > 0) tr("Sin anuncios entre cielos durante {0} min más.\n\n", left / 60000 + 1) else "") +
-                        tr("Gana tiempo sin anuncios: resuelve el cielo del día sin pistas (30 min) o mira un vídeo opcional (1 h)."),
+                        tr("Gana tiempo sin anuncios: resuelve el cielo del día sin pistas o mira un vídeo opcional (15 min cada uno). Como máximo se guardan 15 minutos."),
                     color = Night.Text, fontSize = 16.sp,
                 )
             },
@@ -478,17 +496,17 @@ fun HomeScreen(vm: GameViewModel, ads: AdService) {
                     if (activity == null) return@Button
                     ads.showRewarded(activity, "cielo_despejado") { r ->
                         when (r) {
-                            AdService.RewardResult.EARNED -> { vm.grantClearSky(AdPolicy.CLEAR_SKY_VIDEO_MS); info = tr("¡Listo! 1 hora de cielo despejado.") }
+                            AdService.RewardResult.EARNED -> { vm.grantClearSky(AdPolicy.CLEAR_SKY_VIDEO_MS); info = tr("¡Listo! 15 minutos de cielo despejado.") }
                             AdService.RewardResult.CLOSED_EARLY -> info = tr("El vídeo se cerró antes del final. No pasa nada.")
                             AdService.RewardResult.UNAVAILABLE ->
                                 if (vm.tryFallbackReward("clearsky")) {
                                     vm.grantClearSky(AdPolicy.CLEAR_SKY_VIDEO_MS)
-                                    info = tr("El anuncio falló; la recompensa va por nuestra cuenta. 1 hora de cielo despejado.")
+                                    info = tr("El anuncio falló; la recompensa va por nuestra cuenta. 15 minutos de cielo despejado.")
                                 } else info = tr("Ahora no hay vídeo disponible. Inténtalo más tarde.")
                         }
                     }
                 }, colors = ButtonDefaults.buttonColors(containerColor = Night.Gold, contentColor = Night.BgBottom)) {
-                    Text(tr("▶ Vídeo: 1 h sin anuncios"), fontWeight = FontWeight.SemiBold)
+                    Text(tr("▶ Vídeo: 15 min sin anuncios"), fontWeight = FontWeight.SemiBold)
                 }
             },
             dismissButton = { TextButton(onClick = { clearSkyOpen = false }) { Text(tr("Ahora no"), color = Night.Mist) } },
@@ -888,6 +906,7 @@ fun RevealScreen(vm: GameViewModel, ads: AdService) {
                 if (vm.lastSolveWasRecord) Text(tr("¡NUEVO RÉCORD en {0}×{1}! ⏱✨", n, n), color = Night.Gold, fontSize = 20.sp)
                 else vm.data.bestTimes[n]?.let { Text(tr("Tu récord en {0}×{1}: {2}. ¿Puedes bajarlo?", n, n, vm.formatTime(it)), color = Night.Mist, fontSize = 16.sp) }
                 if (vm.lastSolveWasDaily) Text(tr("Racha diaria: {0} ✦", vm.data.streak), color = Night.Gold)
+                vm.lastEarned?.let { EarnedNote(it) }
                 vm.lastLitStar?.let { ls -> LitStarNote(ls) { vm.openMap() } }
                 NewAchievementsNote(vm, vm.lastNewAchievements)
                 Text(tr("Código del cielo: {0}", code), color = Night.Mist, fontSize = 16.sp)
@@ -1268,17 +1287,27 @@ private fun AncestralCard(vm: GameViewModel, ads: AdService, showTitle: Boolean 
 
 /**
  * Aviso discreto (no es una ventana emergente) cuando el jugador lleva rato
- * atascado con la última estrella. Se ofrece una sola vez por cielo; el vídeo
- * es opcional y, si falla, la ayuda va por nuestra cuenta.
+ * atascado con la última estrella. v1.8.0: como las pistas de Añil, cada vídeo
+ * arregla UNA estrella (corrige una mal puesta o enciende una que falta); si
+ * aún no sale, se ofrece otra con otro vídeo. Si el vídeo falla, la ayuda va
+ * por nuestra cuenta (una vez al día).
  */
 @Composable
 private fun RescueCard(vm: GameViewModel, ads: AdService, activity: android.app.Activity?) {
+    val again = vm.rescueStars > 0
     Surface(color = Night.Surface, shape = RoundedCornerShape(12.dp), border = BorderStroke(1.dp, Night.Gold.copy(alpha = 0.6f)), modifier = Modifier.fillMaxWidth().cosmicEnter().cosmicCard(12.dp)) {
         Column(Modifier.padding(12.dp)) {
-            Text(tr("¿Se te resiste la última estrella?"), color = Night.Gold, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
             Text(
-                if (vm.rescueIsFree) tr("Podemos terminar el cielo por ti: verás cómo se mueven las estrellas hasta encender la última.")
-                else tr("Mira un vídeo y al volver terminamos el cielo por ti: verás cómo se mueven las estrellas hasta encender la última. El próximo cielo empezará con un anuncio."),
+                if (again) vm.message ?: tr("¿Aún se resiste?") else tr("¿Se te resiste la última estrella?"),
+                color = Night.Gold, fontSize = 18.sp, fontWeight = FontWeight.SemiBold,
+            )
+            Text(
+                when {
+                    again && vm.rescueIsFree -> tr("¿Aún no sale? Te arreglo otra estrella.")
+                    again -> tr("¿Aún no sale? Mira otro vídeo y te arreglo otra estrella.")
+                    vm.rescueIsFree -> tr("Te arreglo una estrella: si hay una mal puesta la corrijo; si no, enciendo una de las que faltan.")
+                    else -> tr("Mira un vídeo y te arreglo una estrella: si hay una mal puesta la corrijo; si no, enciendo una de las que faltan. Una estrella por vídeo.")
+                },
                 color = Night.Text, fontSize = 16.sp,
             )
             Spacer(Modifier.height(8.dp))
@@ -1297,11 +1326,64 @@ private fun RescueCard(vm: GameViewModel, ads: AdService, activity: android.app.
                 }
             }, modifier = Modifier.fillMaxWidth().heightIn(min = 50.dp),
                 colors = ButtonDefaults.buttonColors(containerColor = Night.Gold, contentColor = Night.BgBottom)) {
-                Text(if (vm.rescueIsFree) tr("✦ Termínalo por mí") else tr("▶ Ver vídeo y terminar"), fontSize = 17.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+                Text(
+                    when {
+                        vm.rescueIsFree -> if (again) tr("✦ Otra estrella") else tr("✦ Arréglame una estrella")
+                        again -> tr("▶ Otra estrella (vídeo)")
+                        else -> tr("▶ Vídeo: 1 estrella")
+                    },
+                    fontSize = 17.sp, fontWeight = FontWeight.SemiBold, maxLines = 1,
+                )
             }
-            TextButton(onClick = { vm.declineRescue() }, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text(tr("No, gracias"), color = Night.Mist, fontSize = 16.sp, maxLines = 1) }
+            TextButton(onClick = { vm.declineRescue(); if (again) vm.message = null }, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+                Text(if (again) tr("Sigo yo") else tr("No, gracias"), color = Night.Mist, fontSize = 16.sp, maxLines = 1)
+            }
         }
     }
+}
+
+/** v1.8: una línea con lo que se gana en este tamaño y dificultad. */
+@Composable
+private fun rewardLine(n: Int, d: Difficulty): String {
+    val stars = com.tuestudio.constelia.core.SkyRewards.mapStars(n, d)
+    val base = if (stars == 1) tr("Ganas ✦1 estrella en tu mapa") else tr("Ganas ✦{0} estrellas en tu mapa", stars)
+    return if (com.tuestudio.constelia.core.SkyRewards.givesHint(d)) base + tr(" · ☄ +1 pista si lo resuelves sin pistas") else base
+}
+
+/** v1.8: tabla completa de recompensas (dificultad × tamaño); la casilla elegida va en dorado. */
+@Composable
+private fun RewardTable(n: Int, d: Difficulty) {
+    val rows = listOf(5..7, 8..10)
+    Column(Modifier.fillMaxWidth().padding(top = 4.dp)) {
+        Row(Modifier.fillMaxWidth()) {
+            Text("", Modifier.weight(1.3f))
+            for (x in Difficulty.entries) Text(x.shown, Modifier.weight(1f), color = Night.Mist, fontSize = 13.sp, textAlign = TextAlign.Center, maxLines = 1)
+        }
+        for (r in rows) {
+            Row(Modifier.fillMaxWidth()) {
+                Text("${r.first}–${r.last}", Modifier.weight(1.3f), color = Night.Mist, fontSize = 14.sp)
+                for (x in Difficulty.entries) {
+                    val here = n in r && x == d
+                    val txt = "✦" + com.tuestudio.constelia.core.SkyRewards.mapStars(r.first, x) +
+                        if (com.tuestudio.constelia.core.SkyRewards.givesHint(x)) " ☄" else ""
+                    Text(txt, Modifier.weight(1f), color = if (here) Night.Gold else Night.Text, fontSize = 14.sp,
+                        fontWeight = if (here) FontWeight.Bold else FontWeight.Normal, textAlign = TextAlign.Center, maxLines = 1)
+                }
+            }
+        }
+        Text(tr("✦ estrellas en tu mapa (suben tu rango) · ☄ pista guardada si no usas pistas"), color = Night.Mist, fontSize = 13.sp)
+    }
+}
+
+/** v1.8: lo que dejó el cielo en la revelación. */
+@Composable
+private fun EarnedNote(e: com.tuestudio.constelia.core.SkyRewards.Earned) {
+    Spacer(Modifier.height(6.dp))
+    Text(if (e.stars == 1) tr("Ganaste ✦1 estrella en tu mapa") else tr("Ganaste ✦{0} estrellas en tu mapa", e.stars),
+        color = Night.Gold, fontSize = 17.sp, textAlign = TextAlign.Center, fontWeight = FontWeight.SemiBold)
+    if (e.hints > 0) Text(tr("☄ +1 pista guardada por resolverlo sin pistas"), color = Night.Text, fontSize = 16.sp, textAlign = TextAlign.Center)
+    e.newSize?.let { Text(tr("🔓 Nuevo en Cielo libre: {0}×{1}", it, it), color = Night.Gold, fontSize = 16.sp, textAlign = TextAlign.Center) }
+    e.newDiff?.let { Text(tr("🔓 Nuevo en Cielo libre: {0}", it.shown), color = Night.Gold, fontSize = 16.sp, textAlign = TextAlign.Center) }
 }
 
 /**

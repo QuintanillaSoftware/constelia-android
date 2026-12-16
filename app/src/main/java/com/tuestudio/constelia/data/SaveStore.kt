@@ -70,6 +70,12 @@ class AppData {
     var playerName = ""
     /** v1.0: pistas ganadas atrapando estrellas fugaces en el tablero (máximo 3). */
     var starHints = 0
+    /** v1.8: estrellas encendidas en el mapa (los cielos difíciles y grandes encienden más de una). */
+    var mapStars = 0
+    /** v1.8: mayor tamaño ganado (abre el siguiente en el Cielo libre; 0 = ninguno). */
+    var maxSizeWon = 0
+    /** v1.8: ordinal de la mayor dificultad ganada (abre la siguiente; -1 = ninguna). */
+    var maxDiffWon = -1
     /** v1.0: estrellas del mapa que el jugador ya vio encenderse (las nuevas se animan al abrirlo). */
     var mapSeen = 0
     val records = ArrayList<SolveRecord>()
@@ -195,6 +201,9 @@ class SaveStore(context: Context) {
         put("unlockedCards", JSONArray(d.unlockedCards.toList()))
         put("playerName", d.playerName)
         put("starHints", d.starHints)
+        put("mapStars", d.mapStars)
+        put("maxSizeWon", d.maxSizeWon)
+        put("maxDiffWon", d.maxDiffWon)
         put("mapSeen", d.mapSeen)
         put("achievements", JSONObject().apply { d.achievements.forEach { (k, v) -> put(k, v) } })
         put("achievementsSeen", d.achievementsSeen)
@@ -269,6 +278,13 @@ class SaveStore(context: Context) {
         o.optJSONArray("dailySolved")?.let { a -> for (i in 0 until a.length()) d.dailySolved += a.getInt(i) }
         o.optJSONArray("unlockedCultures")?.let { a -> for (i in 0 until a.length()) d.unlockedCultures += a.getString(i) }
         o.optJSONObject("bestTimes")?.let { b -> b.keys().forEach { k -> d.bestTimes[k.toInt()] = b.getLong(k) } }
+        // v1.8: quien venía de una versión anterior conserva su mapa (1 estrella por cielo)
+        // y tiene abiertos los tamaños y dificultades que ya ganó.
+        d.mapStars = if (o.has("mapStars")) o.optInt("mapStars") else d.totalSolved
+        d.maxSizeWon = if (o.has("maxSizeWon")) o.optInt("maxSizeWon")
+            else (d.bestTimes.keys + d.records.map { it.n }).maxOrNull() ?: 0
+        d.maxDiffWon = if (o.has("maxDiffWon")) o.optInt("maxDiffWon", -1)
+            else d.records.mapNotNull { r -> Difficulty.entries.firstOrNull { it.label == r.difficulty }?.ordinal }.maxOrNull() ?: -1
         o.optJSONObject("rewardFallbackDay")?.let { b -> b.keys().forEach { k -> d.rewardFallbackDay[k] = b.getInt(k) } }
         o.optJSONArray("history")?.let { a -> for (i in 0 until a.length()) d.history += a.getString(i) }
         d.activeKey = o.optString("activeKey").ifEmpty { null }

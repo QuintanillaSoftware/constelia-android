@@ -82,9 +82,12 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
     /**
      * Rescate de la última estrella (core/Rescue.kt, v1.2.0): con una sola
      * estrella por poner y 5 toques equivocados o 2 minutos atascado, se ofrece
-     * terminar el cielo a cambio de un vídeo.
+     * arreglar una estrella por vídeo (v1.8).
      */
     var offerRescue by mutableStateOf(false)
+        private set
+    /** v1.8.0: estrellas que el rescate ya arregló en este cielo (una por vídeo). */
+    var rescueStars by mutableIntStateOf(0)
         private set
     /** Toques equivocados desde que se llegó a la última estrella. */
     private var wrongMoves = 0
@@ -124,8 +127,16 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
     private val closedRegions = HashSet<Int>()
     private var shootingThisSky = 0
 
-    /** Estrellas encendidas en el mapa de viaje: una por cada cielo resuelto. */
-    val mapLit: Int get() = data.totalSolved.coerceAtMost(com.tuestudio.constelia.ui.StarMap.total)
+    /** Estrellas encendidas en el mapa de viaje: de 1 a 5 por cielo según dificultad y tamaño (v1.8). */
+    val mapLit: Int get() = data.mapStars.coerceAtMost(com.tuestudio.constelia.ui.StarMap.total)
+
+    /** v1.8: lo que dejó el último cielo resuelto (estrellas, pista ☄ y desbloqueos). */
+    var lastEarned: com.tuestudio.constelia.core.SkyRewards.Earned? = null
+        private set
+
+    /** v1.8: ¿está abierto este tamaño / dificultad en el Cielo libre? */
+    fun sizeUnlocked(n: Int) = com.tuestudio.constelia.core.SkyRewards.sizeUnlocked(n, data.maxSizeWon)
+    fun diffUnlocked(d: Difficulty) = com.tuestudio.constelia.core.SkyRewards.diffUnlocked(d, data.maxDiffWon)
     /** Estrella que encendió el último cielo resuelto (para la revelación). */
     var lastLitStar: com.tuestudio.constelia.ui.LitStar? = null
         private set
@@ -174,6 +185,8 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
     private var tickJob: Job? = null
 
     init {
+        // v1.8.0: un "Cielo despejado" guardado de versiones viejas (1 h acumulable) se recorta a 15 min.
+        data.clearSkyUntil = AdPolicy.capClearSky(data.clearSkyUntil, System.currentTimeMillis())
         // Recuperar la partida que estaba abierta cuando se cerró la app.
         data.activeKey?.let { key ->
             data.sessions[key]?.let { s ->
@@ -542,6 +555,7 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
         }
         for (k in 1..6) data.dailySolved += todayKey(k)
         data.totalSolved = maxOf(data.totalSolved, 26)
+        data.mapStars = maxOf(data.mapStars, 26); data.maxSizeWon = maxOf(data.maxSizeWon, 8); data.maxDiffWon = maxOf(data.maxDiffWon, 2)
         data.streak = 6; data.bestStreak = 9; data.lastDailySolved = todayKey(1)
         data.shootingCaught = 3
         data.unlockedCultures += "azteca"
@@ -618,7 +632,7 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
         sessionKey = key
         selectedCell = -1
         clearTransient()
-        offerRescue = false; wrongMoves = 0; lastStarSinceMs = -1L; autoSolving = false; autoCell = -1
+        offerRescue = false; rescueStars = 0; wrongMoves = 0; lastStarSinceMs = -1L; autoSolving = false; autoCell = -1
         // Si el cielo anterior se terminó con ayuda, este empieza con un anuncio
         // (cualquier dificultad). "Cielo despejado" sigue librando de anuncios.
         if (data.adBeforeNextSky && !s.solved) {
@@ -629,6 +643,7 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
         closedRegions.clear(); closedRegions.addAll(com.tuestudio.constelia.core.SkyEvents.closedRegions(s))
         shootingThisSky = 0
         lastLitStar = null
+        lastEarned = null
         boardVersion++
         screen = if (s.solved) Screen.REVEAL else Screen.GAME
         revealReady = true
@@ -827,16 +842,21 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
         val stars = s.cells.count { it == Cell.STAR }
         val inPhase = com.tuestudio.constelia.core.Rescue.inLastStarPhase(s.n, stars, s.solved)
         if (inPhase && lastStarSinceMs < 0) lastStarSinceMs = s.elapsedMs
-        if (offerRescue && !inPhase) offerRescue = false
-        if (offerRescue || !inPhase || offerRewardedHint) return
-        if (com.tuestudio.constelia.core.Rescue.shouldOffer(s.n, stars, wrongMoves, s.elapsedMs - lastStarSinceMs, s.solved)) {
+        // Si ya se arregló alguna estrella con el rescate, la ayuda sigue disponible
+        // aunque al quitar una mal puesta queden menos de n-1 estrellas.
+        val helpPhase = inPhase || rescueStars > 0
+        if (offerRescue && !helpPhase) offerRescue = false
+        if (offerRescue || !helpPhase || offerRewardedHint) return
+        val stuck = wrongMoves >= com.tuestudio.constelia.core.Rescue.WRONG_MOVES ||
+            s.elapsedMs - lastStarSinceMs >= com.tuestudio.constelia.core.Rescue.STUCK_MS
+        if (stuck && lastStarSinceMs >= 0) {
             hintState = null
             offerRescue = true
             boardVersion++
         }
     }
 
-    /** "No, gracias": se vuelve a ofrecer tras otros 5 toques equivocados o 2 minutos más. */
+    /** "No, gracias" / "Sigo yo": se vuelve a ofrecer tras otros 5 toques equivocados o 2 minutos más. */
     fun declineRescue() {
         offerRescue = false
         wrongMoves = 0
@@ -844,9 +864,11 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     /**
-     * Final automático: tras el vídeo (o gratis antes del 6.º cielo), el juego
-     * hace los movimientos como debieron ser, uno a uno y a la vista: quita las
-     * estrellas mal puestas, pone las que faltan y el cielo se completa.
+     * Una estrella por vídeo (v1.8.0, como las pistas de Añil): tras el vídeo
+     * (o gratis antes del 6.º cielo) el juego arregla UNA estrella a la vista:
+     * si hay una mal puesta la quita y enciende la correcta de su fila; si no,
+     * enciende una de las que faltan. Si el cielo sigue sin completarse, el
+     * aviso vuelve a ofrecer otra estrella con otro vídeo.
      */
     fun startAutoSolve() {
         val s = session ?: return
@@ -857,14 +879,15 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
         autoSolving = true
         // Si ya hay anuncios, el próximo cielo empezará con uno (cualquier dificultad).
         val adNext = AdPolicy.adsAllowed(data.totalSolved)
-        message = tr("✦ Así se resolvía: mira cómo se acomoda el cielo…")
+        message = tr("✦ Mira cómo se acomoda una estrella…")
         boardVersion++
         viewModelScope.launch {
             // Esperar a volver a la pantalla después del vídeo.
             while (!foreground) delay(150)
             delay(700)
             val before = s.snapshot()
-            val steps = com.tuestudio.constelia.core.Rescue.autoSteps(s.puzzle, s.cells)
+            val steps = com.tuestudio.constelia.core.Rescue.oneStarSteps(s.puzzle, s.cells)
+            val fixedWrong = steps.any { it.value == Cell.EMPTY }
             var placed = s.cells.count { it == Cell.STAR }
             for (st in steps) {
                 autoCell = st.cell; selectedCell = st.cell; boardVersion++
@@ -886,12 +909,17 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
             selectedCell = -1
             s.undoStack.addLast(before)
             s.hintsUsed++
+            rescueStars++
             if (adNext) data.adBeforeNextSky = true
             autoSolving = false
-            message = null
             afterChange()
-            if (!s.solved) { // no debería pasar: la solución es única
-                message = tr("Listo: así quedaba el cielo.")
+            if (!s.solved) {
+                message = if (fixedWrong) tr("✦ Corregí una estrella mal puesta y encendí la buena.")
+                    else tr("✦ Encendí una estrella más.")
+                // ¿Aún no sale? Se ofrece otra estrella con otro vídeo.
+                wrongMoves = 0; lastStarSinceMs = s.elapsedMs
+                offerRescue = true
+                boardVersion++
             }
         }
     }
@@ -931,7 +959,7 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
 
     fun grantClearSky(ms: Long) {
         val now = System.currentTimeMillis()
-        data.clearSkyUntil = maxOf(data.clearSkyUntil, now) + ms
+        data.clearSkyUntil = AdPolicy.clearSkyUntil(data.clearSkyUntil, now, ms)
         dataVersion++
         persist()
     }
@@ -942,8 +970,15 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
         hintState = null
         fx.clear()
         data.totalSolved++
-        // Mapa de viaje: este cielo enciende la siguiente estrella real.
-        lastLitStar = com.tuestudio.constelia.ui.StarMap.star(data.totalSolved)
+        // v1.8: recompensas según dificultad y tamaño (core/SkyRewards.kt).
+        val earned = com.tuestudio.constelia.core.SkyRewards.earned(s.n, s.puzzle.difficulty, s.hintsUsed, data.maxSizeWon, data.maxDiffWon)
+        lastEarned = earned
+        data.maxSizeWon = maxOf(data.maxSizeWon, s.n)
+        data.maxDiffWon = maxOf(data.maxDiffWon, s.puzzle.difficulty.ordinal)
+        if (earned.hints > 0) data.starHints = (data.starHints + earned.hints).coerceAtMost(com.tuestudio.constelia.core.SkyEvents.MAX_STAR_HINTS)
+        // Mapa de viaje: este cielo enciende las siguientes estrellas reales (1 a 5 según el nivel).
+        data.mapStars += earned.stars
+        lastLitStar = com.tuestudio.constelia.ui.StarMap.star(mapLit)
         // Los cielos gratis no cuentan para el intervalo: el primer intersticial
         // posible llega 3 cielos DESPUÉS de los 5 primeros.
         if (data.totalSolved > AdPolicy.FREE_SKIES) data.solvedSinceLastAd++
@@ -984,7 +1019,7 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
                 }
                 data.lastDailySolved = dk
                 data.bestStreak = maxOf(data.bestStreak, data.streak)
-                // Cielo del día sin pistas = 30 min de "Cielo despejado".
+                // Cielo del día sin pistas = 15 min de "Cielo despejado".
                 if (s.hintsUsed == 0) grantClearSky(AdPolicy.CLEAR_SKY_DAILY_NO_HINTS_MS)
             }
         }

@@ -12,6 +12,7 @@ object I18nPt {
         p5(m)
         p6(m)
         p7(m)
+        p8(m)
         m
     }
 
@@ -1100,5 +1101,39 @@ object I18nPt {
         m["Tus datos de juego no salen del teléfono, salvo lo que guardes en Google Play Juegos si lo conectas. Las comunicaciones con Google usan cifrado HTTPS. El juego no pide permisos sensibles: solo internet, el estado de la red, el identificador de publicidad (que usa el SDK de anuncios) y, si activas el recordatorio, mostrar notificaciones y volver a programarlo cuando el teléfono se reinicia."] = "Seus dados de jogo não saem do celular, exceto o que você salvar no Google Play Games se o conectar. As comunicações com o Google usam criptografia HTTPS. O jogo não pede permissões sensíveis: só internet, o estado da rede, o identificador de publicidade (que o SDK de anúncios usa) e, se você ativar o lembrete, mostrar notificações e reprogramá-lo quando o celular reinicia."
         m["También puedes borrarlo todo desde el juego: Ajustes → Borrar mi progreso."] = "Você também pode apagar tudo pelo jogo: Ajustes → Apagar meu progresso."
         m["L M M J V S D"] = "S T Q Q S S D"
+    }
+
+    /** v1.8.0: recompensas por nivel, cielo despejado de 15 min y una estrella por vídeo. */
+    private fun p8(m: HashMap<String, String>) {
+        m["✦ Mira cómo se acomoda una estrella…"] = "✦ Veja uma estrela se encaixar…"
+        m["✦ Corregí una estrella mal puesta y encendí la buena."] = "✦ Corrigi uma estrela fora do lugar e acendi a certa."
+        m["✦ Encendí una estrella más."] = "✦ Acendi mais uma estrela."
+        m["Sube de rango encendiendo estrellas en tu Mapa estelar: de 1 a 5 por cielo, más cuanto más difícil y grande (llevas {0})."] = "Suba de nível acendendo estrelas no seu Mapa estelar: de 1 a 5 por céu, mais quanto mais difícil e maior (você tem {0})."
+        m["Gana un cielo de {0}×{1} para abrir {2}×{3}."] = "Vença um céu {0}×{1} para liberar {2}×{3}."
+        m["Gana un cielo {0} para abrir {1}."] = "Vença um céu {0} para liberar {1}."
+        m["Qué ganas"] = "O que você ganha"
+        m["Gana tiempo sin anuncios: resuelve el cielo del día sin pistas o mira un vídeo opcional (15 min cada uno). Como máximo se guardan 15 minutos."] = "Ganhe tempo sem anúncios: resolva o céu do dia sem dicas ou assista a um vídeo opcional (15 min cada). No máximo 15 minutos ficam guardados."
+        m["¡Listo! 15 minutos de cielo despejado."] = "Pronto! 15 minutos de céu limpo."
+        m["El anuncio falló; la recompensa va por nuestra cuenta. 15 minutos de cielo despejado."] = "O anúncio falhou; a recompensa é por nossa conta. 15 minutos de céu limpo."
+        m["▶ Vídeo: 15 min sin anuncios"] = "▶ Vídeo: 15 min sem anúncios"
+        m["¿Aún se resiste?"] = "Ainda resistindo?"
+        m["¿Aún no sale? Te arreglo otra estrella."] = "Ainda não saiu? Eu arrumo outra estrela."
+        m["¿Aún no sale? Mira otro vídeo y te arreglo otra estrella."] = "Ainda não saiu? Assista a outro vídeo e eu arrumo outra estrela."
+        m["Te arreglo una estrella: si hay una mal puesta la corrijo; si no, enciendo una de las que faltan."] = "Eu arrumo uma estrela: se houver uma fora do lugar, eu corrijo; se não, acendo uma das que faltam."
+        m["Mira un vídeo y te arreglo una estrella: si hay una mal puesta la corrijo; si no, enciendo una de las que faltan. Una estrella por vídeo."] = "Assista a um vídeo e eu arrumo uma estrela: se houver uma fora do lugar, eu corrijo; se não, acendo uma das que faltam. Uma estrela por vídeo."
+        m["✦ Otra estrella"] = "✦ Outra estrela"
+        m["✦ Arréglame una estrella"] = "✦ Arrume uma estrela"
+        m["▶ Otra estrella (vídeo)"] = "▶ Outra estrela (vídeo)"
+        m["▶ Vídeo: 1 estrella"] = "▶ Vídeo: 1 estrela"
+        m["Sigo yo"] = "Eu continuo"
+        m["Ganas ✦1 estrella en tu mapa"] = "Ganhe ✦1 estrela no seu mapa"
+        m["Ganas ✦{0} estrellas en tu mapa"] = "Ganhe ✦{0} estrelas no seu mapa"
+        m[" · ☄ +1 pista si lo resuelves sin pistas"] = " · ☄ +1 dica se resolver sem dicas"
+        m["✦ estrellas en tu mapa (suben tu rango) · ☄ pista guardada si no usas pistas"] = "✦ estrelas no seu mapa (sobem seu nível) · ☄ dica guardada se não usar dicas"
+        m["Ganaste ✦1 estrella en tu mapa"] = "Você ganhou ✦1 estrela no seu mapa"
+        m["Ganaste ✦{0} estrellas en tu mapa"] = "Você ganhou ✦{0} estrelas no seu mapa"
+        m["☄ +1 pista guardada por resolverlo sin pistas"] = "☄ +1 dica guardada por resolver sem dicas"
+        m["🔓 Nuevo en Cielo libre: {0}×{1}"] = "🔓 Novo no Céu livre: {0}×{1}"
+        m["🔓 Nuevo en Cielo libre: {0}"] = "🔓 Novo no Céu livre: {0}"
     }
 }
