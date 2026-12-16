@@ -6,10 +6,10 @@ import com.tuestudio.constelia.core.I18n
 /**
  * Idioma elegido por el jugador (v1.5.0).
  *
- * - "" (por defecto): el del teléfono. Español → español; portugués → portugués;
+ * - "" (por defecto): el del teléfono. Español → español; portugués → portugués; francés → francés;
  *   cualquier otro → inglés. En Android 13+ también se puede cambiar desde
  *   Ajustes de Android → Apps → Constelia → Idioma.
- * - "es", "en" o "pt": lo eligió en Ajustes del juego.
+ * - "es", "en", "pt" o "fr": lo eligió en Ajustes del juego.
  *
  * Se guarda aparte de la partida (preferencias), para que el widget y el
  * recordatorio lo sepan sin cargar todo el progreso.

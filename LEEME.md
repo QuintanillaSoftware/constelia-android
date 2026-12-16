@@ -1,5 +1,9 @@
 # Constelia: Puzle de Estrellas · v1.0.0
 
+**Novedades de la v1.8.3 (francés):**
+
+- **Nuevo idioma: Français.** Se elige en Ajustes › IDIOMA, o sale solo si el teléfono está en francés. Todo el juego está traducido a mano (`core/I18nFr.kt`, 1.244 textos: menús, pistas, constelaciones y sus historias, culturas, logros, eventos, avisos y política de privacidad), con el widget en francés (`values-fr`) y la opción en Ajustes de Android 13+.
+
 **Novedades de la v1.8.2 (toques fiables y avisos del cielo):**
 
 - **Toques en Redes y bordes de la pantalla.** El "rebote" de Android al llegar al final de una lista (overscroll) deformaba la pantalla y dejaba los toques fuera de lugar hasta volver a desplazar. Se desactiva en toda la app (`LocalOverscrollFactory provides null`) y los enlaces de Redes usan un toque propio (`Modifier.reliableTap`) que no se pierde aunque haya animaciones o desplazamientos.

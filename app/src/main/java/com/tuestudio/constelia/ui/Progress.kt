@@ -620,7 +620,7 @@ fun LanguageSettings(vm: GameViewModel) {
     Spacer(Modifier.height(8.dp))
     Text(tr("IDIOMA") + " · LANGUAGE", fontFamily = Cinzel, letterSpacing = 3.sp, color = Night.Gold, modifier = Modifier.semantics { heading() })
     FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        for ((code, label) in listOf("" to tr("Automático (el del teléfono)"), "es" to "Español", "en" to "English", "pt" to "Português")) {
+        for ((code, label) in listOf("" to tr("Automático (el del teléfono)"), "es" to "Español", "en" to "English", "pt" to "Português", "fr" to "Français")) {
             Chip(label, chosen == code) { if (chosen != code) vm.changeLanguage(activity, code) }
         }
     }
