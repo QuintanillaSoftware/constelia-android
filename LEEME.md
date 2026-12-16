@@ -11,6 +11,15 @@
 - **Niveles del Cielo libre que se desbloquean.** Antes estaban abiertos todos los tamaños y dificultades desde el inicio. Ahora empiezan abiertos 5×5, 6×6 y Fácil; ganar un cielo de un tamaño abre el siguiente, y ganar una dificultad abre la siguiente (los bloqueados muestran 🔒 y qué hay que ganar). Quien ya jugaba conserva lo que ya ganó (se calcula de sus récords) y su mapa (1 estrella por cielo ya resuelto).
 - **Cielo despejado de 15 minutos como máximo.** El vídeo da 15 min (antes 1 h) y el cielo del día sin pistas 15 min (antes 30), y nunca se acumulan más de 15 min por delante. Un tiempo guardado de versiones anteriores se recorta al abrir.
 - **Una estrella por vídeo, como las pistas de Añil.** El rescate ya no resuelve el cielo entero: cada vídeo arregla una estrella (si hay una mal puesta la quita y enciende la buena de su fila; si no, enciende una que falta). Si aún no sale, el aviso ofrece **▶ Otra estrella (vídeo)** o **Sigo yo**, hasta completar el cielo. En los primeros 5 cielos sigue siendo gratis.
+- **Cofres estelares** (`core/Chests.kt`). Cada 3 cielos resueltos se gana un cofre; su tipo lo da la dificultad más alta de esos 3 cielos y su contenido se ve antes de abrirlo (sin azar). Se abren desde la portada (🧰 Cofres estelares) con un vídeo opcional, gratis en los primeros 5 cielos. Se guardan hasta 3, nunca caducan, y si el vídeo falla va por nuestra cuenta (una vez al día).
+
+  | Cofre | Se gana con | Trae |
+  |---|---|---|
+  | 🧰 Polvo de estrellas | Fácil | ☄1 pista |
+  | 🌙 Luna | Medio | ☄1 pista · ✦2 estrellas |
+  | ☀ Sol | Difícil | ☄2 pistas · ✦3 estrellas |
+  | ☄ Cometa | Experto | ☄2 pistas · ✦5 estrellas · 15 min sin anuncios |
+- **La dificultad sube sola.** Dos cielos libres seguidos de la misma dificultad, sin pistas y por debajo del tiempo de referencia (2,4 s por casilla, +60 % por nivel: 6×6 Fácil = 1:26, 7×7 Medio = 3:08) hacen que el botón diga **Subir a Medio ⚡**; también aparece **Quedarme en Fácil**. Las pistas guardadas ☄ ahora llegan hasta 5.
 
 **Novedades de la v1.7.0 (AdMob listo para Play y Firebase):**
 

@@ -134,6 +134,38 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
     var lastEarned: com.tuestudio.constelia.core.SkyRewards.Earned? = null
         private set
 
+    /** v1.8: cofre ganado con el último cielo (null si ninguno). */
+    var lastChest: com.tuestudio.constelia.core.Chests.Kind? = null
+        private set
+    /** v1.8: el último cielo libre fue rápido y sin pistas por segunda vez seguida: el siguiente sube a esta dificultad. */
+    var lastPromotion: Difficulty? = null
+        private set
+
+    /** v1.8: cofres guardados, del más valioso al menos. */
+    val chests: List<com.tuestudio.constelia.core.Chests.Kind>
+        get() = data.chests.mapNotNull { k -> com.tuestudio.constelia.core.Chests.Kind.entries.firstOrNull { it.name == k } }
+
+    /** v1.8: abrir el mejor cofre guardado (después del vídeo, o gratis en los primeros 5 cielos). */
+    fun openChest(): com.tuestudio.constelia.core.Chests.Kind? {
+        val list = chests
+        val k = list.firstOrNull() ?: return null
+        data.chests.clear(); data.chests.addAll(list.drop(1).map { it.name })
+        data.starHints = (data.starHints + k.hints).coerceAtMost(com.tuestudio.constelia.core.SkyEvents.MAX_STAR_HINTS)
+        data.mapStars += k.stars
+        if (k.clearSkyMin > 0) grantClearSky(k.clearSkyMin * 60_000L)
+        checkAchievements()
+        dataVersion++; persist()
+        return k
+    }
+
+    /** v1.8: "Quedarme en {dificultad}": no subir esta vez. */
+    fun stayAtLevel() {
+        lastPromotion = null
+        data.fastStreak = 0
+        persist()
+        nextAfterReveal()
+    }
+
     /** v1.8: ¿está abierto este tamaño / dificultad en el Cielo libre? */
     fun sizeUnlocked(n: Int) = com.tuestudio.constelia.core.SkyRewards.sizeUnlocked(n, data.maxSizeWon)
     fun diffUnlocked(d: Difficulty) = com.tuestudio.constelia.core.SkyRewards.diffUnlocked(d, data.maxDiffWon)
@@ -644,6 +676,8 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
         shootingThisSky = 0
         lastLitStar = null
         lastEarned = null
+        lastChest = null
+        lastPromotion = null
         boardVersion++
         screen = if (s.solved) Screen.REVEAL else Screen.GAME
         revealReady = true
@@ -979,6 +1013,22 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
         // Mapa de viaje: este cielo enciende las siguientes estrellas reales (1 a 5 según el nivel).
         data.mapStars += earned.stars
         lastLitStar = com.tuestudio.constelia.ui.StarMap.star(mapLit)
+        // v1.8: cofres estelares (uno cada 3 cielos; su tipo lo da la dificultad más alta).
+        val step = com.tuestudio.constelia.core.Chests.afterSolve(data.chestProgress, data.chestBestDiff, s.puzzle.difficulty)
+        data.chestProgress = step.progress; data.chestBestDiff = step.bestDiff
+        lastChest = step.won
+        step.won?.let { w ->
+            val all = com.tuestudio.constelia.core.Chests.add(chests, w)
+            data.chests.clear(); data.chests.addAll(all.map { it.name })
+        }
+        // v1.8: subir de dificultad solo (cielo libre rápido y sin pistas, dos seguidos).
+        lastPromotion = null
+        if (sessionKey == "free") {
+            val fast = com.tuestudio.constelia.core.AutoLevel.isFast(s.n, s.puzzle.difficulty, s.elapsedMs, s.hintsUsed)
+            data.fastStreak = com.tuestudio.constelia.core.AutoLevel.nextStreak(data.fastStreak, data.fastStreakDiff, s.puzzle.difficulty, fast)
+            data.fastStreakDiff = s.puzzle.difficulty.ordinal
+            lastPromotion = com.tuestudio.constelia.core.AutoLevel.promoteTo(data.fastStreak, s.puzzle.difficulty)
+        }
         // Los cielos gratis no cuentan para el intervalo: el primer intersticial
         // posible llega 3 cielos DESPUÉS de los 5 primeros.
         if (data.totalSolved > AdPolicy.FREE_SKIES) data.solvedSinceLastAd++
@@ -1067,6 +1117,15 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
 
     fun nextAfterReveal() {
         val s = session
+        val up = lastPromotion
+        if (sessionKey == "free" && s != null && up != null) {
+            // Sube de dificultad: queda desbloqueada y la racha rápida empieza de nuevo.
+            data.maxDiffWon = maxOf(data.maxDiffWon, up.ordinal - 1)
+            data.fastStreak = 0
+            lastPromotion = null
+            openFree(s.n, up)
+            return
+        }
         if ((sessionKey == "free" || currentCulture != null) && s != null) openFree(s.n, s.puzzle.difficulty) else goHome()
     }
 

@@ -7,7 +7,7 @@ package com.tuestudio.constelia.core
  * Qué se gana al resolver un cielo (cualquier modo):
  *  - Estrellas en el Mapa estelar (y con ellas, rango): Fácil 1, Medio 2,
  *    Difícil 3, Experto 4; +1 si la cuadrícula es de 8×8 o más.
- *  - Una pista guardada ☄ (máximo 3) al resolver Difícil o Experto sin pistas.
+ *  - Una pista guardada ☄ (máximo 5) al resolver Difícil o Experto sin pistas.
  *  - Desbloqueos del Cielo libre: la dificultad siguiente se abre al ganar un
  *    cielo de la anterior, y el tamaño siguiente al ganar uno del anterior.
  *

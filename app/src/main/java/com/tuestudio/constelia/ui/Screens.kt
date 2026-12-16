@@ -50,6 +50,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
@@ -245,6 +246,7 @@ fun HomeScreen(vm: GameViewModel, ads: AdService) {
     var chooseFree by remember { mutableStateOf(false) }
     var challengeOpen by remember { mutableStateOf(false) }
     var clearSkyOpen by remember { mutableStateOf(false) }
+    var chestsOpen by remember { mutableStateOf(false) }
 
     Column(
         Modifier.fillMaxSize().systemBarsPadding().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 12.dp),
@@ -354,7 +356,13 @@ fun HomeScreen(vm: GameViewModel, ads: AdService) {
         val curMap = remember(lit) { StarMap.current(lit) }
         val mapNote = if (fresh > 0) "✦ ${if (fresh == 1) tr("1 estrella nueva") else tr("{0} nuevas", fresh)}"
             else "${curMap.cons.shownName}: ${curMap.litOf(lit)}/${curMap.size}"
+        val readyChests = vm.chests.size
         val tiles = listOf(
+            // v1.8: cofres estelares (se ganan jugando y se abren con un vídeo opcional).
+            HomeTile("🧰", tr("Cofres estelares"),
+                if (readyChests > 0) "✦ " + (if (readyChests == 1) tr("1 listo para abrir") else tr("{0} listos para abrir", readyChests))
+                else tr("{0} de {1} cielos", d.chestProgress, com.tuestudio.constelia.core.Chests.SKIES_PER_CHEST),
+                highlight = readyChests > 0) { chestsOpen = true },
             HomeTile("🗺", tr("Mapa estelar"), mapNote, highlight = fresh > 0) { vm.openMap() },
             HomeTile("🏛", tr("Cielos ancestrales"), tr("{0} de {1}", d.unlockedCultures.size, Cultures.all.size)) { vm.screen = Screen.CULTURES },
             HomeTile("🤝", tr("Reto a un amigo"), tr("Juega un código")) { challengeOpen = true },
@@ -476,6 +484,8 @@ fun HomeScreen(vm: GameViewModel, ads: AdService) {
             dismissButton = { TextButton(onClick = { challengeOpen = false }) { Text(tr("Cancelar"), color = Night.Mist) } },
         )
     }
+
+    if (chestsOpen) ChestsDialog(vm, ads, activity, onInfo = { info = it }) { chestsOpen = false }
 
     if (clearSkyOpen) {
         val left = d.clearSkyUntil - System.currentTimeMillis()
@@ -907,6 +917,11 @@ fun RevealScreen(vm: GameViewModel, ads: AdService) {
                 else vm.data.bestTimes[n]?.let { Text(tr("Tu récord en {0}×{1}: {2}. ¿Puedes bajarlo?", n, n, vm.formatTime(it)), color = Night.Mist, fontSize = 16.sp) }
                 if (vm.lastSolveWasDaily) Text(tr("Racha diaria: {0} ✦", vm.data.streak), color = Night.Gold)
                 vm.lastEarned?.let { EarnedNote(it) }
+                vm.lastPromotion?.let { up ->
+                    if (vm.sessionKey == "free") Text(tr("⚡ ¡Vas volando! Dos cielos rápidos y sin pistas: el siguiente sube a {0}.", up.shown),
+                        color = Night.Gold, fontSize = 16.sp, textAlign = TextAlign.Center)
+                }
+                ChestNote(vm)
                 vm.lastLitStar?.let { ls -> LitStarNote(ls) { vm.openMap() } }
                 NewAchievementsNote(vm, vm.lastNewAchievements)
                 Text(tr("Código del cielo: {0}", code), color = Night.Mist, fontSize = 16.sp)
@@ -921,7 +936,20 @@ fun RevealScreen(vm: GameViewModel, ads: AdService) {
                     val send = Intent(Intent.ACTION_SEND).apply { type = "text/plain"; putExtra(Intent.EXTRA_TEXT, vm.shareText()) }
                     activity?.startActivity(Intent.createChooser(send, tr("Compartir o retar a un amigo")))
                 }, modifier = Modifier.weight(1f).heightIn(min = 54.dp)) { Text(tr("Compartir / Retar"), color = Night.Text, textAlign = TextAlign.Center) }
-                GoldButton(if (vm.sessionKey == "free") tr("Siguiente cielo") else tr("Inicio"), Modifier.weight(1f)) { vm.nextAfterReveal() }
+                val up = vm.lastPromotion
+                GoldButton(
+                    when {
+                        vm.sessionKey == "free" && up != null -> tr("Subir a {0} ⚡", up.shown)
+                        vm.sessionKey == "free" -> tr("Siguiente cielo")
+                        else -> tr("Inicio")
+                    }, Modifier.weight(1f),
+                ) { vm.nextAfterReveal() }
+            }
+            // v1.8: subir de nivel nunca es obligatorio.
+            if (done && vm.sessionKey == "free" && vm.lastPromotion != null) {
+                TextButton(onClick = { vm.stayAtLevel() }, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+                    Text(tr("Quedarme en {0}", s.puzzle.difficulty.shown), color = Night.Mist, fontSize = 16.sp)
+                }
             }
         }
     }
@@ -1373,6 +1401,83 @@ private fun RewardTable(n: Int, d: Difficulty) {
         }
         Text(tr("✦ estrellas en tu mapa (suben tu rango) · ☄ pista guardada si no usas pistas"), color = Night.Mist, fontSize = 13.sp)
     }
+}
+
+/** v1.8: cofre ganado (o cuánto falta para el próximo) en la revelación. */
+@Composable
+private fun ChestNote(vm: GameViewModel) {
+    val won = vm.lastChest
+    val per = com.tuestudio.constelia.core.Chests.SKIES_PER_CHEST
+    if (won != null) {
+        Text(tr("{0} ¡Ganaste un {1}! Ábrelo cuando quieras desde la portada.", won.icon, won.shownTitle),
+            color = Night.Gold, fontSize = 16.sp, textAlign = TextAlign.Center, fontWeight = FontWeight.SemiBold)
+    } else {
+        Text(tr("🧰 Próximo cofre: {0} de {1} cielos", vm.data.chestProgress, per), color = Night.Mist, fontSize = 15.sp, textAlign = TextAlign.Center)
+    }
+}
+
+/** v1.8: lo que trae un cofre, en una línea (siempre se ve antes de abrirlo). */
+private fun chestContents(k: com.tuestudio.constelia.core.Chests.Kind): String = chestContentsPlain(k)
+
+/**
+ * v1.8: los cofres estelares. Todo a la vista: qué trae cada uno, cómo se
+ * gana el próximo y que abrirlos es opcional (los cofres no caducan).
+ */
+@Composable
+private fun ChestsDialog(vm: GameViewModel, ads: AdService, activity: android.app.Activity?, onInfo: (String) -> Unit, onClose: () -> Unit) {
+    val list = vm.chests
+    val per = com.tuestudio.constelia.core.Chests.SKIES_PER_CHEST
+    fun opened(k: com.tuestudio.constelia.core.Chests.Kind?, extra: String = "") {
+        if (k != null) onInfo(extra + tr("{0} Abriste el {1}: {2}.", k.icon, k.shownTitle, chestContentsPlain(k)))
+    }
+    AlertDialog(
+        onDismissRequest = onClose,
+        containerColor = Night.Surface,
+        title = { Text(tr("COFRES ESTELARES"), fontFamily = Serif, letterSpacing = 3.sp, color = Night.Gold) },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text(tr("Cada {0} cielos resueltos ganas un cofre. Cuanto más difícil el cielo, mejor el cofre. Se abren con un vídeo opcional y nunca caducan (guardas hasta {1}).", per, com.tuestudio.constelia.core.Chests.MAX_CHESTS),
+                    color = Night.Text, fontSize = 15.sp)
+                LinearProgressIndicator(progress = { vm.data.chestProgress / per.toFloat() }, color = Night.Gold,
+                    trackColor = Night.Mist.copy(alpha = 0.3f), modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp))
+                Text(tr("Próximo cofre: {0} de {1} cielos", vm.data.chestProgress, per), color = Night.Mist, fontSize = 14.sp)
+                if (list.isEmpty()) Text(tr("Aún no tienes cofres por abrir."), color = Night.Mist, fontSize = 15.sp)
+                for (k in list) Text("${k.icon} ${k.shownTitle}: ${chestContents(k)}", color = Night.Gold, fontSize = 15.sp)
+                Spacer(Modifier.height(4.dp))
+                Text(tr("Qué trae cada cofre"), color = Night.Mist, fontSize = 14.sp)
+                for (k in com.tuestudio.constelia.core.Chests.Kind.entries) {
+                    Text("${k.icon} ${k.shownTitle} (${Difficulty.entries[k.ordinal].shown}): ${chestContents(k)}", color = Night.Text, fontSize = 13.sp)
+                }
+            }
+        },
+        confirmButton = {
+            if (list.isNotEmpty()) Button(onClick = {
+                onClose()
+                if (vm.rewardsFree || activity == null) { opened(vm.openChest()); return@Button }
+                ads.showRewarded(activity, "cofre") { r ->
+                    when (r) {
+                        AdService.RewardResult.EARNED -> opened(vm.openChest())
+                        AdService.RewardResult.CLOSED_EARLY -> onInfo(tr("El vídeo se cerró antes del final. Tu cofre sigue guardado."))
+                        AdService.RewardResult.UNAVAILABLE ->
+                            if (vm.tryFallbackReward("chest")) opened(vm.openChest(), tr("El anuncio falló; va por nuestra cuenta. "))
+                            else onInfo(tr("Ahora no hay vídeo disponible. Tu cofre sigue guardado."))
+                    }
+                }
+            }, colors = ButtonDefaults.buttonColors(containerColor = Night.Gold, contentColor = Night.BgBottom)) {
+                Text(if (vm.rewardsFree) tr("✦ Abrir {0}", list.first().icon) else tr("▶ Vídeo: abrir {0}", list.first().icon), fontWeight = FontWeight.SemiBold)
+            }
+        },
+        dismissButton = { TextButton(onClick = onClose) { Text(tr("Ahora no"), color = Night.Mist) } },
+    )
+}
+
+/** Igual que [chestContents] pero fuera de Compose (para el aviso al abrir). */
+private fun chestContentsPlain(k: com.tuestudio.constelia.core.Chests.Kind): String {
+    val parts = ArrayList<String>()
+    parts += if (k.hints == 1) tr("☄1 pista") else tr("☄{0} pistas", k.hints)
+    if (k.stars > 0) parts += tr("✦{0} estrellas en tu mapa", k.stars)
+    if (k.clearSkyMin > 0) parts += tr("🌤 {0} min sin anuncios", k.clearSkyMin)
+    return parts.joinToString(" · ")
 }
 
 /** v1.8: lo que dejó el cielo en la revelación. */

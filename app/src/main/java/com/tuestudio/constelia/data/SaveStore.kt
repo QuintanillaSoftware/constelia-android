@@ -68,7 +68,7 @@ class AppData {
     var dayStyleUntil = 0L
     val unlockedCards = LinkedHashSet<String>() // fichas ampliadas desbloqueadas (clave de constelación)
     var playerName = ""
-    /** v1.0: pistas ganadas atrapando estrellas fugaces en el tablero (máximo 3). */
+    /** v1.0: pistas ganadas atrapando estrellas fugaces en el tablero (máximo 5 desde v1.8). */
     var starHints = 0
     /** v1.8: estrellas encendidas en el mapa (los cielos difíciles y grandes encienden más de una). */
     var mapStars = 0
@@ -76,6 +76,13 @@ class AppData {
     var maxSizeWon = 0
     /** v1.8: ordinal de la mayor dificultad ganada (abre la siguiente; -1 = ninguna). */
     var maxDiffWon = -1
+    /** v1.8: cofres estelares guardados (nombres de Chests.Kind), cielos hacia el próximo y su mejor dificultad. */
+    val chests = ArrayList<String>()
+    var chestProgress = 0
+    var chestBestDiff = -1
+    /** v1.8: cielos libres rápidos y sin pistas seguidos (y en qué dificultad), para subir de nivel solo. */
+    var fastStreak = 0
+    var fastStreakDiff = -1
     /** v1.0: estrellas del mapa que el jugador ya vio encenderse (las nuevas se animan al abrirlo). */
     var mapSeen = 0
     val records = ArrayList<SolveRecord>()
@@ -204,6 +211,11 @@ class SaveStore(context: Context) {
         put("mapStars", d.mapStars)
         put("maxSizeWon", d.maxSizeWon)
         put("maxDiffWon", d.maxDiffWon)
+        put("chests", JSONArray(d.chests.toList()))
+        put("chestProgress", d.chestProgress)
+        put("chestBestDiff", d.chestBestDiff)
+        put("fastStreak", d.fastStreak)
+        put("fastStreakDiff", d.fastStreakDiff)
         put("mapSeen", d.mapSeen)
         put("achievements", JSONObject().apply { d.achievements.forEach { (k, v) -> put(k, v) } })
         put("achievementsSeen", d.achievementsSeen)
@@ -258,7 +270,7 @@ class SaveStore(context: Context) {
         d.dayStyleUntil = o.optLong("dayStyleUntil")
         o.optJSONArray("unlockedCards")?.let { a -> for (i in 0 until a.length()) d.unlockedCards += a.getString(i) }
         d.playerName = o.optString("playerName", "")
-        d.starHints = o.optInt("starHints").coerceIn(0, 3)
+        d.starHints = o.optInt("starHints").coerceIn(0, com.tuestudio.constelia.core.SkyEvents.MAX_STAR_HINTS)
         d.mapSeen = o.optInt("mapSeen")
         o.optJSONObject("achievements")?.let { b -> b.keys().forEach { k -> d.achievements[k] = b.optLong(k) } }
         d.achievementsSeen = o.optInt("achievementsSeen")
@@ -285,6 +297,11 @@ class SaveStore(context: Context) {
             else (d.bestTimes.keys + d.records.map { it.n }).maxOrNull() ?: 0
         d.maxDiffWon = if (o.has("maxDiffWon")) o.optInt("maxDiffWon", -1)
             else d.records.mapNotNull { r -> Difficulty.entries.firstOrNull { it.label == r.difficulty }?.ordinal }.maxOrNull() ?: -1
+        o.optJSONArray("chests")?.let { a -> for (i in 0 until a.length()) a.optString(i).takeIf { k -> com.tuestudio.constelia.core.Chests.Kind.entries.any { it.name == k } }?.let { d.chests += it } }
+        d.chestProgress = o.optInt("chestProgress").coerceIn(0, com.tuestudio.constelia.core.Chests.SKIES_PER_CHEST - 1)
+        d.chestBestDiff = o.optInt("chestBestDiff", -1)
+        d.fastStreak = o.optInt("fastStreak")
+        d.fastStreakDiff = o.optInt("fastStreakDiff", -1)
         o.optJSONObject("rewardFallbackDay")?.let { b -> b.keys().forEach { k -> d.rewardFallbackDay[k] = b.getInt(k) } }
         o.optJSONArray("history")?.let { a -> for (i in 0 until a.length()) d.history += a.getString(i) }
         d.activeKey = o.optString("activeKey").ifEmpty { null }

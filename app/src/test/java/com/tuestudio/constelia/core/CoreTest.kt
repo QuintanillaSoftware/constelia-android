@@ -435,3 +435,36 @@ class OneStarRescueTest {
         assertTrue(SkyRewards.sizeUnlocked(10, 9) && SkyRewards.diffUnlocked(Difficulty.EXPERTO, 2))
     }
 }
+
+/** v1.8.0: cofres estelares y dificultad que sube sola. */
+class ChestsAndAutoLevelTest {
+    @Test fun unCofreCadaTresCielosSegunLaMejorDificultad() {
+        var st = Chests.afterSolve(0, -1, Difficulty.FACIL)
+        assertEquals(null, st.won)
+        st = Chests.afterSolve(st.progress, st.bestDiff, Difficulty.DIFICIL)
+        assertEquals(null, st.won)
+        st = Chests.afterSolve(st.progress, st.bestDiff, Difficulty.MEDIO)
+        assertEquals(Chests.Kind.SOL, st.won)
+        assertEquals(0, st.progress); assertEquals(-1, st.bestDiff)
+    }
+
+    @Test fun seGuardanHastaTresLosMasValiosos() {
+        var l = listOf<Chests.Kind>()
+        for (k in listOf(Chests.Kind.POLVO, Chests.Kind.COMETA, Chests.Kind.LUNA, Chests.Kind.POLVO, Chests.Kind.SOL)) l = Chests.add(l, k)
+        assertEquals(listOf(Chests.Kind.COMETA, Chests.Kind.SOL, Chests.Kind.LUNA), l)
+    }
+
+    @Test fun subeDeNivelConDosCielosRapidosSinPistas() {
+        val par = AutoLevel.parMs(6, Difficulty.FACIL)
+        assertTrue(AutoLevel.isFast(6, Difficulty.FACIL, par, 0))
+        assertFalse(AutoLevel.isFast(6, Difficulty.FACIL, par + 1, 0))
+        assertFalse(AutoLevel.isFast(6, Difficulty.FACIL, 1000, 1))
+        var streak = AutoLevel.nextStreak(0, -1, Difficulty.FACIL, true)
+        assertEquals(null, AutoLevel.promoteTo(streak, Difficulty.FACIL))
+        streak = AutoLevel.nextStreak(streak, Difficulty.FACIL.ordinal, Difficulty.FACIL, true)
+        assertEquals(Difficulty.MEDIO, AutoLevel.promoteTo(streak, Difficulty.FACIL))
+        assertEquals(0, AutoLevel.nextStreak(streak, 0, Difficulty.FACIL, false))
+        assertEquals(1, AutoLevel.nextStreak(1, 0, Difficulty.MEDIO, true))
+        assertEquals(null, AutoLevel.promoteTo(5, Difficulty.EXPERTO))
+    }
+}
