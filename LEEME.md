@@ -1,5 +1,9 @@
 # Constelia: Puzle de Estrellas · v1.0.0
 
+**Novedades de la v1.8.1 (botones que responden al primer toque):**
+
+- **Arreglado: los botones a veces no respondían hasta desplazar la pantalla.** Las animaciones de entrada (la pantalla que llega desde la profundidad y las tarjetas que suben en cascada) y el "hundirse" al tocar movían el contenido con capas gráficas (`graphicsLayer`), que también cambian dónde Android busca el toque. Si esa transformación no se actualizaba, el toque caía fuera del botón hasta que un desplazamiento volvía a acomodar todo. Ahora esos movimientos se hacen solo al dibujar (`drawWithContent` con `translate`/`scale`): se ven igual, el cielo vivo y las animaciones siguen, y la zona táctil de cada botón está siempre en su lugar real (`ui/Cosmos.kt`: `cosmicEnter`, `cosmicCard`, `cosmicButton`; `ui/Screens.kt`: entrada de pantallas).
+
 **Novedades de la v1.8.0 (recompensas por nivel, cielo despejado de 15 min y una estrella por vídeo):**
 
 - **Recompensas por dificultad y tamaño** (`core/SkyRewards.kt`). Cada cielo resuelto enciende en el Mapa estelar (y sube el rango): Fácil ✦1, Medio ✦2, Difícil ✦3, Experto ✦4, y +1 en cuadrículas de 8×8 o más. Difícil y Experto resueltos sin pistas dan además **☄ 1 pista guardada** (máximo 3). Se ve antes de jugar (tarjeta y selector de Cielo libre, con la tabla completa) y en la revelación ("Ganaste ✦3 estrellas en tu mapa").

@@ -73,6 +73,9 @@ import com.tuestudio.constelia.core.AncestralSky
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.drawscope.scale
+import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.lerp
@@ -145,15 +148,19 @@ fun AppRoot(vm: GameViewModel, ads: AdService) {
                 if (enter.value < 1f) enter.animateTo(1f, androidx.compose.animation.core.spring(dampingRatio = 0.8f, stiffness = 160f))
             }
             androidx.compose.runtime.CompositionLocalProvider(LocalStagger provides remember { Stagger() }) {
-                Box(Modifier.fillMaxSize().graphicsLayer {
+                // v1.8: la entrada se mueve solo al dibujar; la zona táctil de los botones
+                // queda siempre en su lugar real (antes, al llegar a una pantalla, los
+                // toques fallaban hasta desplazar la pantalla).
+                Box(Modifier.fillMaxSize().graphicsLayer { alpha = enter.value.coerceIn(0f, 1f) }.drawWithContent {
                     val v = enter.value
-                    alpha = v.coerceIn(0f, 1f)
+                    if (v >= 1f) { drawContent(); return@drawWithContent }
+                    val pivot = Offset(size.width / 2, size.height / 2)
                     if (back) {
-                        translationX = -(1f - v) * 60.dp.toPx()
-                        val sc = 1f + 0.05f * (1f - v); scaleX = sc; scaleY = sc
+                        val sc = 1f + 0.05f * (1f - v)
+                        translate(-(1f - v) * 60.dp.toPx(), 0f) { scale(sc, pivot) { this@drawWithContent.drawContent() } }
                     } else {
-                        translationY = (1f - v) * 24.dp.toPx()
-                        val sc = 0.92f + 0.08f * v; scaleX = sc; scaleY = sc
+                        val sc = 0.92f + 0.08f * v
+                        translate(0f, (1f - v) * 24.dp.toPx()) { scale(sc, pivot) { this@drawWithContent.drawContent() } }
                     }
                 }) {
                     when (vm.screen) {
