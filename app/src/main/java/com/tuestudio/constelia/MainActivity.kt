@@ -86,6 +86,7 @@ class MainActivity : ComponentActivity() {
         if (BuildConfig.DEBUG) runCatching { data.getQueryParameter("ficha") }.getOrNull()?.let { vm.debugFacts = it; return }
         if (BuildConfig.DEBUG) runCatching { data.getQueryParameter("demo") }.getOrNull()?.let { vm.debugDemo(it); return }
         if (BuildConfig.DEBUG && runCatching { data.getQueryParameter("rescate") }.getOrNull() != null) { vm.debugRescue(); return }
+        if (BuildConfig.DEBUG) runCatching { data.getQueryParameter("pistaextra") }.getOrNull()?.let { vm.debugHint(it.toIntOrNull() ?: 0); return }
         if (BuildConfig.DEBUG && runCatching { data.getQueryParameter("progreso") }.getOrNull() != null) { vm.debugProgress(); return }
         // v1.5: cambia el idioma (para las capturas en inglés y portugués).
         if (BuildConfig.DEBUG) runCatching { data.getQueryParameter("idioma") }.getOrNull()?.let {

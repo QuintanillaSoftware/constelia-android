@@ -615,6 +615,14 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
         offerRescue = true
     }
 
+    /** Solo pruebas (capturas v1.8): 0 = ventana "¿Otra pista?"; 1..3 = pista en ese nivel, parpadeando. */
+    fun debugHint(level: Int) {
+        val p = Generator.generate(7, Difficulty.MEDIO, 2026)
+        startSession("free", GameSession(p))
+        preSkyAdPending = false
+        if (level <= 0) offerRewardedHint = true else giveNewHint(level.coerceIn(1, 3))
+    }
+
     /** Constelación que revela un cielo (oficial o de su cultura). */
     fun constellationFor(s: GameSession): com.tuestudio.constelia.ui.Constellation =
         currentEvent?.let { com.tuestudio.constelia.ui.Constellations.byKey(it.constellation) }
