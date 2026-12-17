@@ -1,0 +1,48 @@
+{
+  "project_info": {
+    "project_number": "310821304204",
+    "project_id": "quintanilla-software",
+    "storage_bucket": "quintanilla-software.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:310821304204:android:380f80fe3376f1214f08a9",
+        "android_client_info": {
+          "package_name": "com.quintanillasoftware.anil"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBjgaK20kBQZDAAI639ir5IQYnHjJxdTbo"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:310821304204:android:f1e3318ec4e944884f08a9",
+        "android_client_info": {
+          "package_name": "com.quintanillasoftware.constelia"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBjgaK20kBQZDAAI639ir5IQYnHjJxdTbo"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
