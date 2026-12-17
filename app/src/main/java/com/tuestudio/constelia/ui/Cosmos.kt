@@ -33,6 +33,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.scale
+import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.PointerEventPass
@@ -295,15 +297,21 @@ fun Modifier.cosmicEnter(): Modifier = composed {
             p.animateTo(1f, spring(dampingRatio = 0.68f, stiffness = 140f))
         }
     }
-    graphicsLayer {
-        val v = p.value
-        alpha = v.coerceIn(0f, 1f)
-        translationY = (1f - v) * 70.dp.toPx()
-        val s = 0.9f + 0.1f * v
-        scaleX = s; scaleY = s
-        rotationX = (1f - v) * 22f
-        cameraDistance = 14f * density
-    }
+    // v1.8: el movimiento se hace SOLO al dibujar (translate/scale en drawWithContent),
+    // no con graphicsLayer: así la zona táctil de los botones siempre está donde
+    // está la tarjeta de verdad, aunque la animación no haya terminado. Antes,
+    // tras volver a una pantalla, los toques podían caer "fuera" del botón hasta
+    // que se desplazaba la pantalla. El alfa sí va en capa (no cambia los toques).
+    graphicsLayer { alpha = p.value.coerceIn(0f, 1f) }
+        .drawWithContent {
+            val v = p.value
+            if (v >= 1f) { drawContent(); return@drawWithContent }
+            val s = 0.9f + 0.1f * v
+            translate(0f, (1f - v) * 70.dp.toPx()) {
+                // Un leve "aplastado" vertical sustituye al giro 3D de antes.
+                scale(s, s * (1f - (1f - v) * 0.12f), Offset(size.width / 2, size.height / 2)) { this@drawWithContent.drawContent() }
+            }
+        }
 }
 
 /**
@@ -327,9 +335,10 @@ fun Modifier.cosmicCard(corner: Dp = 16.dp, glowColor: Color = Night.Gold, hapti
         } else press.animateTo(0f, spring(dampingRatio = 0.45f, stiffness = Spring.StiffnessMediumLow))
     }
     this
-        .graphicsLayer {
+        // v1.8: hundirse al tocar, solo al dibujar (no mueve la zona táctil).
+        .drawWithContent {
             val s = 1f - 0.035f * press.value * (if (reduce) 0f else 1f)
-            scaleX = s; scaleY = s
+            if (s >= 1f) drawContent() else scale(s, Offset(size.width / 2, size.height / 2)) { this@drawWithContent.drawContent() }
         }
         .pointerInput(Unit) {
             awaitEachGesture {
@@ -409,9 +418,9 @@ fun Modifier.cosmicButton(): Modifier = composed {
         else press.animateTo(0f, spring(dampingRatio = 0.4f, stiffness = Spring.StiffnessMedium))
     }
     this
-        .graphicsLayer {
+        .drawWithContent {
             val s = 1f - 0.05f * press.value * (if (reduce) 0f else 1f)
-            scaleX = s; scaleY = s
+            if (s >= 1f) drawContent() else scale(s, Offset(size.width / 2, size.height / 2)) { this@drawWithContent.drawContent() }
         }
         .pointerInput(Unit) {
             awaitEachGesture {
@@ -443,4 +452,28 @@ fun Modifier.cosmicButton(): Modifier = composed {
                 )
             }
         }
+}
+
+/**
+ * v1.8.2: toque que no se pierde dentro de una lista que se desplaza. Escucha en el
+ * pase inicial (antes que la lista) e ignora si otro ya "se quedó" con el toque;
+ * solo lo descarta si el dedo se movió más que el margen de toque (era un
+ * desplazamiento) o si pasó demasiado tiempo (era una pulsación larga).
+ */
+fun Modifier.reliableTap(onTap: () -> Unit): Modifier = pointerInput(Unit) {
+    awaitEachGesture {
+        val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+        val slop = viewConfiguration.touchSlop
+        while (true) {
+            val ev = awaitPointerEvent(PointerEventPass.Initial)
+            val ch = ev.changes.firstOrNull { it.id == down.id } ?: return@awaitEachGesture
+            if ((ch.position - down.position).getDistance() > slop) return@awaitEachGesture
+            if (!ch.pressed) {
+                if (ch.uptimeMillis - down.uptimeMillis < 1500 &&
+                    ch.position.x in 0f..size.width.toFloat() && ch.position.y in 0f..size.height.toFloat()
+                ) onTap()
+                return@awaitEachGesture
+            }
+        }
+    }
 }

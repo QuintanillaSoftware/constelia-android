@@ -26,9 +26,11 @@ object Verifier {
 }
 
 /**
- * Pistas graduales (ficha v2.2, punto 13). Nunca se muestran solas:
- *  nivel 1: "mira esta zona"; nivel 2: nombre de la técnica;
- *  nivel 3: la celda y la explicación completa.
+ * Pistas graduales (ficha v2.2, punto 13). Nunca se muestran solas.
+ * v1.8.0, en palabras sencillas (sin nombres de técnicas):
+ *  nivel 1: la zona parpadea y se dice dónde mirar ([Hint.where]);
+ *  nivel 2: por qué, explicado fácil ([Hint.explanation]);
+ *  nivel 3: la casilla exacta late y se dice qué hacer ([Hint.action]).
  */
 object HintEngine {
     class Hint(
@@ -37,7 +39,13 @@ object HintEngine {
         val techniqueName: String,
         val explanation: String,
         val isError: Boolean,
+        /** v1.8: dónde mirar, en palabras sencillas. */
+        val where: String = "",
+        /** v1.8: qué hacer exactamente en la casilla señalada. */
+        val action: String = "",
     )
+
+    private fun cellText(n: Int, i: Int) = tr("fila {0}, columna {1}", i / n + 1, i % n + 1)
 
     /**
      * Pista del rescate de la última estrella: si hay una marca equivocada la
@@ -58,6 +66,8 @@ object HintEngine {
             focus, cell, tr("La última estrella"),
             tr("Solo la fila {0} y la columna {1} siguen sin estrella, así que la última tiene que ir donde se cruzan: fila {2}, columna {3}. Además es la única zona de color que falta y no toca a ninguna otra estrella. ¡Ponla y enciende el cielo!", r + 1, c + 1, r + 1, c + 1),
             isError = false,
+            where = tr("la fila {0} y la columna {1}", r + 1, c + 1),
+            action = tr("⭐ Pon una estrella en la casilla que late ({0}).", cellText(n, cell)),
         )
     }
 
@@ -74,6 +84,9 @@ object HintEngine {
                 zone, e, tr("Revisa una marca"),
                 tr("La marca de la fila {0}, columna {1} no encaja con el resto del cielo. Quítala y sigue.", r + 1, c + 1),
                 isError = true,
+                where = tr("la fila {0} y la columna {1}", r + 1, c + 1),
+                action = if (session.cells[e] == Cell.STAR) tr("✋ Quita la estrella de la casilla que late ({0}).", cellText(n, e))
+                    else tr("✋ Quita la X de la casilla que late ({0}): ahí sí va una estrella.", cellText(n, e)),
             )
         }
         val solver = LogicSolver(n, p.regions)
@@ -82,12 +95,16 @@ object HintEngine {
         val step = solver.nextStep(cand, stars)
         if (step != null) {
             val cell = step.placeStars.firstOrNull() ?: step.eliminate.first()
-            return Hint(step.focus, cell, step.techniqueName, step.explanation, isError = false)
+            val action = if (step.placeStars.isNotEmpty()) tr("⭐ Pon una estrella en la casilla que late ({0}).", cellText(n, cell))
+                else if (step.eliminate.size > 1) tr("✖ Marca con X la casilla que late ({0}) y las demás que parpadean.", cellText(n, cell))
+                else tr("✖ Marca con X la casilla que late ({0}): ahí no va estrella.", cellText(n, cell))
+            return Hint(step.focus, cell, step.techniqueName, step.explanation, isError = false, where = step.where, action = action)
         }
         // Respaldo (no debería ocurrir en cielos generados): señalar una estrella que falta.
         val r = (0 until n).firstOrNull { row -> (0 until n).none { session.cells[row * n + it] == Cell.STAR } }
             ?: return null
         val cell = r * n + p.solution[r]
-        return Hint(listOf(cell), cell, tr("Paso a paso"), tr("Prueba con una estrella aquí."), isError = false)
+        return Hint(listOf(cell), cell, tr("Paso a paso"), tr("Prueba con una estrella aquí."), isError = false,
+            where = cellText(n, cell), action = tr("⭐ Pon una estrella en la casilla que late ({0}).", cellText(n, cell)))
     }
 }

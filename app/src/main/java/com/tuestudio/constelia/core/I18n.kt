@@ -1,7 +1,7 @@
 package com.tuestudio.constelia.core
 
 /**
- * Idiomas del juego (v1.5.0): español (el original), inglés y portugués.
+ * Idiomas del juego (v1.5.0): español (el original), inglés y portugués; francés desde la v1.8.3.
  *
  * Los textos se escriben en el código en español, tal cual estaban, y se
  * pasan por [tr]. En español se devuelven sin tocar (así nada cambia para
@@ -19,7 +19,8 @@ object I18n {
     const val ES = "es"
     const val EN = "en"
     const val PT = "pt"
-    val supported = listOf(ES, EN, PT)
+    const val FR = "fr"
+    val supported = listOf(ES, EN, PT, FR)
 
     /** Quien lo observa (Compose) se redibuja cuando cambia; lo conecta la UI. */
     @Volatile var onChange: (() -> Unit)? = null
@@ -35,12 +36,14 @@ object I18n {
     fun fromLocale(language: String?): String = when (language?.lowercase()) {
         "es" -> ES
         "pt" -> PT
+        "fr" -> FR
         else -> EN
     }
 
     private fun catalog(): Map<String, String>? = when (current) {
         EN -> I18nEn.map
         PT -> I18nPt.map
+        FR -> I18nFr.map
         else -> null
     }
 
@@ -57,6 +60,7 @@ object I18n {
     fun <T> pick(es: T, en: T?, pt: T?): T = when (current) {
         EN -> en ?: es
         PT -> pt ?: en ?: es
+        FR -> en ?: es
         else -> es
     }
 }

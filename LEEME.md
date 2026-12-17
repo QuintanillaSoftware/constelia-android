@@ -1,5 +1,41 @@
 # Constelia: Puzle de Estrellas · v1.0.0
 
+**Novedades de la v1.8.3 (francés):**
+
+- **Nuevo idioma: Français.** Se elige en Ajustes › IDIOMA, o sale solo si el teléfono está en francés. Todo el juego está traducido a mano (`core/I18nFr.kt`, 1.244 textos: menús, pistas, constelaciones y sus historias, culturas, logros, eventos, avisos y política de privacidad), con el widget en francés (`values-fr`) y la opción en Ajustes de Android 13+.
+
+**Novedades de la v1.8.2 (toques fiables y avisos del cielo):**
+
+- **Toques en Redes y bordes de la pantalla.** El "rebote" de Android al llegar al final de una lista (overscroll) deformaba la pantalla y dejaba los toques fuera de lugar hasta volver a desplazar. Se desactiva en toda la app (`LocalOverscrollFactory provides null`) y los enlaces de Redes usan un toque propio (`Modifier.reliableTap`) que no se pierde aunque haya animaciones o desplazamientos.
+- **Avisos (Progreso › AVISOS).** Cielo diario a la hora elegida (mañana, tarde o noche: 7, 8, 12, 18, 19, 20, 21 o 22 h) y avisos de eventos especiales (lluvias de estrellas, eclipses, solsticios): la víspera y el mismo día, según el calendario ya programado (`core/AstroEvents.kt`, `notify/Reminders.kt`: `EventAlerts`). Tras 2 cielos resueltos se pregunta una sola vez, con una ventana temática, si quiere recibirlos.
+
+**Novedades de la v1.8.1 (botones que responden al primer toque):**
+
+- **Arreglado: los botones a veces no respondían hasta desplazar la pantalla.** Las animaciones de entrada (la pantalla que llega desde la profundidad y las tarjetas que suben en cascada) y el "hundirse" al tocar movían el contenido con capas gráficas (`graphicsLayer`), que también cambian dónde Android busca el toque. Si esa transformación no se actualizaba, el toque caía fuera del botón hasta que un desplazamiento volvía a acomodar todo. Ahora esos movimientos se hacen solo al dibujar (`drawWithContent` con `translate`/`scale`): se ven igual, el cielo vivo y las animaciones siguen, y la zona táctil de cada botón está siempre en su lugar real (`ui/Cosmos.kt`: `cosmicEnter`, `cosmicCard`, `cosmicButton`; `ui/Screens.kt`: entrada de pantallas).
+
+**Novedades de la v1.8.0 (recompensas por nivel, cielo despejado de 15 min y una estrella por vídeo):**
+
+- **Recompensas por dificultad y tamaño** (`core/SkyRewards.kt`). Cada cielo resuelto enciende en el Mapa estelar (y sube el rango): Fácil ✦1, Medio ✦2, Difícil ✦3, Experto ✦4, y +1 en cuadrículas de 8×8 o más. Difícil y Experto resueltos sin pistas dan además **☄ 1 pista guardada** (máximo 3). Se ve antes de jugar (tarjeta y selector de Cielo libre, con la tabla completa) y en la revelación ("Ganaste ✦3 estrellas en tu mapa").
+
+  | Tamaño | Fácil | Medio | Difícil | Experto |
+  |---|---|---|---|---|
+  | 5×5 a 7×7 | ✦1 | ✦2 | ✦3 ☄ | ✦4 ☄ |
+  | 8×8 a 10×10 | ✦2 | ✦3 | ✦4 ☄ | ✦5 ☄ |
+- **Niveles del Cielo libre que se desbloquean.** Antes estaban abiertos todos los tamaños y dificultades desde el inicio. Ahora empiezan abiertos 5×5, 6×6 y Fácil; ganar un cielo de un tamaño abre el siguiente, y ganar una dificultad abre la siguiente (los bloqueados muestran 🔒 y qué hay que ganar). Quien ya jugaba conserva lo que ya ganó (se calcula de sus récords) y su mapa (1 estrella por cielo ya resuelto).
+- **Cielo despejado de 15 minutos como máximo.** El vídeo da 15 min (antes 1 h) y el cielo del día sin pistas 15 min (antes 30), y nunca se acumulan más de 15 min por delante. Un tiempo guardado de versiones anteriores se recorta al abrir.
+- **Una estrella por vídeo, como las pistas de Añil.** El rescate ya no resuelve el cielo entero: cada vídeo arregla una estrella (si hay una mal puesta la quita y enciende la buena de su fila; si no, enciende una que falta). Si aún no sale, el aviso ofrece **▶ Otra estrella (vídeo)** o **Sigo yo**, hasta completar el cielo. En los primeros 5 cielos sigue siendo gratis.
+- **Cofres estelares** (`core/Chests.kt`). Cada 3 cielos resueltos se gana un cofre; su tipo lo da la dificultad más alta de esos 3 cielos y su contenido se ve antes de abrirlo (sin azar). Se abren desde la portada (🧰 Cofres estelares) con un vídeo opcional, gratis en los primeros 5 cielos. Se guardan hasta 3, nunca caducan, y si el vídeo falla va por nuestra cuenta (una vez al día).
+
+  | Cofre | Se gana con | Trae |
+  |---|---|---|
+  | 🧰 Polvo de estrellas | Fácil | ☄1 pista |
+  | 🌙 Luna | Medio | ☄1 pista · ✦2 estrellas |
+  | ☀ Sol | Difícil | ☄2 pistas · ✦3 estrellas |
+  | ☄ Cometa | Experto | ☄2 pistas · ✦5 estrellas · 15 min sin anuncios |
+- **Pistas que se ven y se entienden.** Lo que señala la pista ya no es un dorado tenue: las casillas parpadean alternando claro y oscuro con un borde grueso amarillo/negro, y la casilla exacta tiene un anillo que crece y se encoge (1,4 veces por segundo, seguro para fotosensibles; con movimiento reducido el anillo no cambia de tamaño). Los textos dejan los nombres de técnicas: nivel 1 "👀 Mira lo que parpadea: la fila 3 y la columna 5", nivel 2 "¿Por qué?" explicado fácil, nivel 3 "⭐ Pon una estrella en la casilla que late (fila 3, columna 5)" o "✖ Márcala con X". Además, las zonas ahora se nombran por el color con que se ven (antes "la zona dorada" podía estar pintada de azul).
+- **Ventanas temáticas** (`ui/CosmicDialog.kt`). "¿Otra pista?", los Cofres estelares, el Cielo despejado y los avisos de recompensa dejan el cuadro gris del sistema: son un pedazo de cielo con estrellas que titilan y una fugaz, borde dorado, título en Cinzel con brillo, textos en Lexend, botones dorados y un dibujo animado arriba (telescopio que apunta a una constelación, cofre que deja escapar luz, sol que aparta las nubes, estrella en órbita). Al tocar el dibujo estalla en chispas. Con movimiento reducido queda quieto.
+- **La dificultad sube sola.** Dos cielos libres seguidos de la misma dificultad, sin pistas y por debajo del tiempo de referencia (2,4 s por casilla, +60 % por nivel: 6×6 Fácil = 1:26, 7×7 Medio = 3:08) hacen que el botón diga **Subir a Medio ⚡**; también aparece **Quedarme en Fácil**. Las pistas guardadas ☄ ahora llegan hasta 5.
+
 **Novedades de la v1.7.0 (AdMob listo para Play y Firebase):**
 
 - **IDs de AdMob en un solo lugar.** Los APK de prueba usan siempre los IDs de prueba de Google (nunca se tocan los anuncios reales). El AAB de Play toma los reales de `gradle.properties`: `admob.appId`, `admob.interstitial`, `admob.rewarded` y `admob.banner`. Si aún no están, sigue con los de prueba.

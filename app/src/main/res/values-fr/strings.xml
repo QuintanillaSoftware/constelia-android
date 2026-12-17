@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- v1.8.3: textes des ressources en français. -->
+<resources>
+    <string name="app_name">Constelia</string>
+    <string name="widget_label">Ciel du jour</string>
+    <string name="widget_title">✦ CIEL DU JOUR</string>
+    <string name="widget_description">Ciel du jour : date, série et événement astronomique. Touche pour jouer.</string>
+</resources>

@@ -1,0 +1,101 @@
+# Compila la versión para Google Play: AAB + APK de publicación SIN FIRMAR
+# (la llave de subida nunca pasa por GitHub; se firman fuera, ver LEEME).
+# Se lanza a mano (Actions -> "Compilar para Play" -> Run workflow) o al subir
+# un commit cuyo mensaje lleve [play].
+# versionCode = mayor*10000 + menor*100 + parche (1.8.3 -> 10803), siempre creciente.
+# Resultado: rama "play" con el AAB, el APK sin firmar y una captura del emulador.
+name: Compilar para Play
+
+on:
+  push:
+    branches: [main, "claude/**"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: compilar-play
+  cancel-in-progress: false
+
+jobs:
+  play:
+    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[play]')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+      - name: Aceptar licencias del SDK de Android
+        run: |
+          SDKM=$(ls -d "$ANDROID_HOME"/cmdline-tools/*/bin | sort -V | tail -1)/sdkmanager
+          yes | "$SDKM" --licenses > /dev/null || true
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Leer la versión
+        run: |
+          VN=$(grep -oP 'versionName = "\K[^"]+' app/build.gradle.kts)
+          IFS=. read -r MA MI PA <<< "$VN"
+          echo "VN=$VN" >> "$GITHUB_ENV"
+          echo "VERSION_CODE=$(( MA*10000 + MI*100 + PA ))" >> "$GITHUB_ENV"
+      - name: Pruebas de la lógica
+        run: ./gradlew testDebugUnitTest
+      - name: Compilar AAB y APK de publicación (sin firmar)
+        run: ./gradlew bundleRelease assembleRelease
+      - name: Copia firmada con la llave de depuración, solo para probarla
+        run: |
+          ls -la app/build/outputs/bundle/release/ app/build/outputs/apk/release/
+          BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          "$BT/apksigner" sign --ks app/debug.keystore --ks-pass pass:android --key-pass pass:android \
+            --out prueba.apk app/build/outputs/apk/release/app-release-unsigned.apk
+      - name: Activar KVM para el emulador
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Probar la versión de publicación (R8) en un emulador
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          disable-animations: true
+          script: |
+            adb install prueba.apk
+            adb logcat -c
+            adb shell am start -W -n com.quintanillasoftware.constelia/com.tuestudio.constelia.MainActivity
+            sleep 25
+            adb logcat -d -b crash > crash.txt || true
+            grep -i "constelia" crash.txt > crash-app.txt || true
+            cat crash-app.txt
+            adb shell pidof com.quintanillasoftware.constelia || (echo "LA VERSIÓN DE PUBLICACIÓN SE CERRÓ AL ABRIR" && adb logcat -d | grep -iE "AndroidRuntime|R8|ClassNotFound|NoSuchMethod|constelia" | tail -60 && exit 1)
+            test ! -s crash-app.txt || (echo "HUBO UN CIERRE INESPERADO" && exit 1)
+            mkdir -p capturas-release; adb exec-out screencap -p > capturas-release/01-portada.png || true
+      - name: Publicar en la rama "play"
+        run: |
+          mkdir /tmp/out
+          cp app/build/outputs/bundle/release/app-release.aab "/tmp/out/constelia-v${VN}-sin-firmar.aab"
+          cp app/build/outputs/apk/release/app-release-unsigned.apk "/tmp/out/constelia-v${VN}-sin-firmar.apk"
+          cp app/build/outputs/mapping/release/mapping.txt /tmp/out/mapping.txt 2>/dev/null || true
+          if [ -d capturas-release ]; then cp -r capturas-release /tmp/out/; fi
+          echo "versionName ${VN} · versionCode ${VERSION_CODE} · ${GITHUB_SHA::7}" > /tmp/out/VERSION.txt
+          cd /tmp/out
+          git init -q -b play
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          git add .
+          git commit -qm "constelia-v${VN} para Play (versionCode ${VERSION_CODE})"
+          git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}" play
+      - name: Guardar registros del fallo
+        if: failure()
+        run: |
+          mkdir /tmp/log
+          echo "play ${GITHUB_SHA::7} build ${GITHUB_RUN_NUMBER}" > /tmp/log/FALLO.txt
+          cd /tmp/log
+          git init -q -b ci-log-play
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          git add .
+          git commit -qm "fallo play ${GITHUB_SHA::7}"
+          git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}" ci-log-play
