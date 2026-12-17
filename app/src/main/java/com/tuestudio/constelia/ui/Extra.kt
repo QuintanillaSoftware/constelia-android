@@ -54,7 +54,7 @@ import java.util.Locale
 
 private val esLocale = Locale("es")
 fun formatDateTime(ms: Long): String = SimpleDateFormat("d MMM yyyy, h:mm a",
-    when (com.tuestudio.constelia.core.I18n.lang) { "en" -> Locale.ENGLISH; "pt" -> Locale("pt"); else -> esLocale }).format(Date(ms))
+    when (com.tuestudio.constelia.core.I18n.lang) { "en" -> Locale.ENGLISH; "pt" -> Locale("pt"); "fr" -> Locale.FRENCH; else -> esLocale }).format(Date(ms))
 
 // =====================================================================
 // Nombre de jugador (primera vez y desde Ajustes)

@@ -1,12 +1,16 @@
 package com.tuestudio.constelia.core
 
 /**
- * "Rescate de la última estrella" (v1.2.0): cuando al jugador solo le falta una
- * estrella y ya lleva al menos [WRONG_MOVES] toques equivocados o [STUCK_MS]
- * (2 minutos de juego) sin poder ponerla, se le ofrece terminar el cielo a
- * cambio de un vídeo. Al volver del vídeo el juego hace solo los movimientos
- * correctos (quita las estrellas mal puestas y pone las que faltan) y el
- * cielo se completa. El cielo siguiente empieza con un anuncio.
+ * "Rescate de la última estrella" (v1.2.0, rehecho en v1.8.0): cuando al
+ * jugador solo le falta una estrella y ya lleva al menos [WRONG_MOVES] toques
+ * equivocados o [STUCK_MS] (2 minutos de juego) sin poder ponerla, se le
+ * ofrece ayuda a cambio de un vídeo.
+ *
+ * v1.8.0: ya no se resuelve el cielo entero. Como las pistas de Añil, cada
+ * vídeo arregla UNA estrella ([oneStarSteps]): si hay una mal puesta, la quita
+ * y enciende la correcta de su fila; si no hay errores, enciende una de las
+ * que faltan. Si aún no le sale, otro vídeo da otra estrella, y así hasta
+ * completar el cielo.
  *
  * Todo aquí es puro y comprobable en el ordenador.
  */
@@ -58,6 +62,24 @@ object Rescue {
             val i = p.idx(r, p.solution[r])
             if (cells[i] != Cell.STAR) out += Step(i, Cell.STAR)
         }
+        return out
+    }
+
+    /**
+     * Movimientos para arreglar UNA estrella (v1.8.0):
+     *  - Si hay alguna estrella mal puesta, se quita la primera y se enciende la
+     *    estrella correcta de esa misma fila (si aún no está).
+     *  - Si no hay errores, se enciende la estrella de la primera fila que no la tiene.
+     * Devuelve una lista vacía si el cielo ya está completo.
+     */
+    fun oneStarSteps(p: Puzzle, cells: IntArray): List<Step> {
+        val wrong = cells.indices.firstOrNull { cells[it] == Cell.STAR && !p.isSolutionCell(it) }
+        val row = if (wrong != null) p.row(wrong)
+            else (0 until p.n).firstOrNull { cells[p.idx(it, p.solution[it])] != Cell.STAR } ?: return emptyList()
+        val out = ArrayList<Step>()
+        if (wrong != null) out += Step(wrong, Cell.EMPTY)
+        val good = p.idx(row, p.solution[row])
+        if (cells[good] != Cell.STAR) out += Step(good, Cell.STAR)
         return out
     }
 }

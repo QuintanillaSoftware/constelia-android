@@ -46,7 +46,7 @@ object Night {
     )
 
     /** Tono (0..360) de cada color, para que vecinos queden con tonos lejanos. Plata = sin tono. */
-    val regionHues = floatArrayOf(224f, 32f, 142f, 292f, 187f, 83f, 262f, -1f, 36f, 345f)
+    val regionHues = com.tuestudio.constelia.core.RegionNames.HUES
 }
 
 /** Títulos: Cinzel, letras clásicas grabadas como en los mapas antiguos del cielo. */

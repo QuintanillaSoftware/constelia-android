@@ -59,6 +59,7 @@
 
         <!-- v1.4: recordatorio diario (alarma inexacta) y su reprogramación tras reiniciar o actualizar. -->
         <receiver android:name=".notify.ReminderReceiver" android:exported="false" />
+        <receiver android:name=".notify.EventAlertReceiver" android:exported="false" />
         <receiver android:name=".notify.ReminderBootReceiver" android:exported="false">
             <intent-filter>
                 <action android:name="android.intent.action.BOOT_COMPLETED" />

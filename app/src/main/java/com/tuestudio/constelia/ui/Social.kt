@@ -35,6 +35,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -118,16 +119,23 @@ fun SocialConstellation(modifier: Modifier = Modifier, showTitle: Boolean = true
             Social.REDES.forEachIndexed { i, red ->
                 val cx = maxWidth * red.x
                 val cy = (h - 26.dp) * red.y
+                val open: () -> Unit = {
+                    scope.launch { flares[i].snapTo(1f); flares[i].animateTo(0f, tween(if (reduce) 300 else 900)) }
+                    scope.launch {
+                        delay(420)
+                        runCatching { ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(red.url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+                    }
+                }
                 Column(
                     Modifier.offset(x = cx - 40.dp, y = cy - 26.dp).size(80.dp, 76.dp)
-                        .semantics(mergeDescendants = true) { contentDescription = "${red.name}: ${red.user}"; role = Role.Button }
-                        .clickable(remember { MutableInteractionSource() }, indication = null) {
-                            scope.launch { flares[i].snapTo(1f); flares[i].animateTo(0f, tween(if (reduce) 300 else 900)) }
-                            scope.launch {
-                                delay(420)
-                                runCatching { ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(red.url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
-                            }
-                        },
+                        .semantics(mergeDescendants = true) {
+                            contentDescription = "${red.name}: ${red.user}"; role = Role.Button
+                            onClick { open(); true }
+                        }
+                        // v1.8.2: toque "a prueba de listas": se escucha antes que la lista
+                        // (pase inicial) y cuenta aunque ella se quede con el toque; solo se
+                        // descarta si el dedo se movió (entonces era un desplazamiento).
+                        .reliableTap(open),
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
                     Spacer(Modifier.height(52.dp))

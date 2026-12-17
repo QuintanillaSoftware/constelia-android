@@ -20,10 +20,14 @@ fun starLine(es: String): String {
     var s = es
     val greek = if (lang == com.tuestudio.constelia.core.I18n.EN)
         listOf("Alfa " to "Alpha ", "Épsilon " to "Epsilon ", "Ómicron " to "Omicron ", "Ípsilon " to "Upsilon ", "Ji " to "Chi ", "Psi " to "Psi ", "Fi " to "Phi ", "Ro " to "Rho ", "Nu " to "Nu ", "Mi " to "Mu ")
+    else if (lang == com.tuestudio.constelia.core.I18n.FR)
+        listOf("Alfa " to "Alpha ", "Épsilon " to "Epsilon ", "Ómicron " to "Omicron ", "Ípsilon " to "Upsilon ", "Ji " to "Chi ", "Psi " to "Psi ", "Fi " to "Phi ", "Ro " to "Rho ", "Nu " to "Nu ", "Mi " to "Mu ")
     else listOf("Épsilon " to "Épsilon ", "Ómicron " to "Ómicron ", "Ípsilon " to "Úpsilon ", "Ji " to "Qui ", "Fi " to "Fi ", "Ro " to "Rô ", "Mi " to "Mi ")
     for ((a, b) in greek) s = s.replace(a, b)
     val names = if (lang == com.tuestudio.constelia.core.I18n.EN)
         listOf("Espiga" to "Spica", "Canopo" to "Canopus", "la estrella Polar" to "the North Star", "Proción" to "Procyon", "Aldebarán" to "Aldebaran", "Régulo" to "Regulus", "Cástor" to "Castor", "Pólux" to "Pollux", "Arturo" to "Arcturus", "Sirio" to "Sirius", "Antares" to "Antares", "Fomalhaut" to "Fomalhaut")
+    else if (lang == com.tuestudio.constelia.core.I18n.FR)
+        listOf("Espiga" to "l'Épi", "Canopo" to "Canopus", "la estrella Polar" to "l'étoile Polaire", "Proción" to "Procyon", "Aldebarán" to "Aldébaran", "Régulo" to "Régulus", "Cástor" to "Castor", "Pólux" to "Pollux", "Arturo" to "Arcturus", "Sirio" to "Sirius", "Antares" to "Antarès", "Fomalhaut" to "Fomalhaut")
     else listOf("Espiga" to "Espiga", "Canopo" to "Canopus", "la estrella Polar" to "a Estrela Polar", "Proción" to "Prócion", "Aldebarán" to "Aldebarã", "Régulo" to "Régulo", "Pólux" to "Pólux", "Arturo" to "Arcturo", "Sirio" to "Sírius")
     for ((a, b) in names) s = s.replace(a, b)
     val mag = if (lang == com.tuestudio.constelia.core.I18n.EN) "magnitude" else "magnitude"

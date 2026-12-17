@@ -12,7 +12,7 @@ object SkyEvents {
     /** Máximo de estrellas fugaces por cielo. */
     const val MAX_SHOOTING_PER_SKY = 2
     /** Pistas de estrella fugaz que se pueden guardar a la vez. */
-    const val MAX_STAR_HINTS = 3
+    const val MAX_STAR_HINTS = 5 // v1.8: 5 (antes 3) para que quepan las de los cofres
 
     fun closedRegions(n: Int, regions: IntArray, cells: IntArray, conflicts: Set<Int>): Set<Int> {
         val stars = IntArray(n)

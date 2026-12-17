@@ -32,13 +32,14 @@ class I18nTest {
         assertEquals(I18n.ES, I18n.fromLocale("es"))
         assertEquals(I18n.PT, I18n.fromLocale("pt"))
         assertEquals(I18n.EN, I18n.fromLocale("en"))
-        assertEquals(I18n.EN, I18n.fromLocale("fr"))
+        assertEquals(I18n.FR, I18n.fromLocale("fr"))
+        assertEquals(I18n.EN, I18n.fromLocale("de"))
     }
 
     /** Cada traducción usa solo variables que existen en el original, y nunca queda vacía. */
     @Test fun catalogsAreConsistent() {
         val ph = Regex("""\{\d\}""")
-        for (cat in listOf(I18nEn.map, I18nPt.map)) {
+        for (cat in listOf(I18nEn.map, I18nPt.map, I18nFr.map)) {
             assertTrue(cat.size > 1000)
             for ((src, dst) in cat) {
                 assertTrue(src, dst.isNotBlank())
@@ -58,5 +59,15 @@ class I18nTest {
         I18n.lang = I18n.PT
         assertEquals("Cruzeiro do Sul", tr("Cruz del Sur"))
         assertEquals("Conquistas", tr("Logros"))
+        I18n.lang = I18n.FR
+        assertEquals("Réglages", tr("Ajustes"))
+        assertEquals("Salut, Aldo ✦", tr("Hola, {0} ✦", "Aldo"))
+        assertEquals("Grande Ourse", tr("Osa Mayor"))
+    }
+
+    /** v1.8.3: el francés cubre todo lo que cubre el inglés. */
+    @Test fun frenchIsComplete() {
+        val missing = I18nEn.map.keys - I18nFr.map.keys
+        assertTrue(missing.toString(), missing.isEmpty())
     }
 }

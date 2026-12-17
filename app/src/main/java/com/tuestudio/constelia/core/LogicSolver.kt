@@ -30,6 +30,8 @@ class LogicSolver(val n: Int, val regions: IntArray) {
         /** Celdas de la zona en la que hay que mirar (pista nivel 1). */
         val focus: List<Int>,
         val explanation: String,
+        /** v1.8: dónde mirar, en palabras sencillas (pista nivel 1). */
+        val where: String = "",
     )
 
     class Result(val solved: Boolean, val maxTechnique: Int, val steps: Int)
@@ -48,11 +50,16 @@ class LogicSolver(val n: Int, val regions: IntArray) {
         }.toIntArray()
     }
 
+    /** v1.8: color con que se PINTA cada zona en el tablero (antes el nombre no coincidía con el color). */
+    private val regionStyle: IntArray by lazy { RegionPalette.assign(n, regions, RegionNames.HUES) }
+
     fun unitName(u: Unit): String = when (u.kind) {
         Kind.ROW -> tr("la fila {0}", u.index + 1)
         Kind.COL -> tr("la columna {0}", u.index + 1)
-        Kind.REGION -> tr("la zona {0}", RegionNames.name(u.index))
+        Kind.REGION -> tr("la zona {0}", RegionNames.name(regionStyle.getOrElse(u.index) { u.index }))
     }
+
+    private fun cellName(i: Int) = tr("la casilla de la fila {0}, columna {1}", i / n + 1, i % n + 1)
 
     private fun hasStar(u: Unit, stars: BooleanArray) = u.cells.any { stars[it] }
     private fun cands(u: Unit, cand: BooleanArray, stars: BooleanArray) =
@@ -96,7 +103,8 @@ class LogicSolver(val n: Int, val regions: IntArray) {
             if (elim.isNotEmpty()) {
                 return Step(
                     1, tr("Alrededor de una estrella"), emptyList(), elim, seen[i].toList() + i,
-                    tr("Ya hay una estrella en la fila {0}, columna {1}. Su fila, su columna y su zona ya tienen estrella, y ninguna estrella puede tocarla: en esas celdas no puede ir otra estrella (llevan X).", i / n + 1, i % n + 1)
+                    tr("La estrella de la fila {0}, columna {1} ya ocupa su fila, su columna y su zona, y las estrellas no se pueden tocar. Por eso en las casillas que parpadean no puede ir otra estrella: márcalas con X.", i / n + 1, i % n + 1),
+                    tr("alrededor de la estrella de la fila {0}, columna {1}", i / n + 1, i % n + 1),
                 )
             }
         }
@@ -108,7 +116,8 @@ class LogicSolver(val n: Int, val regions: IntArray) {
             if (c.size == 1) {
                 return Step(
                     2, tr("Único lugar"), c, emptyList(), u.cells.toList(),
-                    tr("En {0} solo queda una celda posible: ahí va la estrella.", unitName(u))
+                    tr("En {0} ya solo queda una casilla libre. La estrella de {1} tiene que ir justo ahí.", unitName(u), unitName(u)),
+                    unitName(u),
                 )
             }
         }
@@ -135,7 +144,8 @@ class LogicSolver(val n: Int, val regions: IntArray) {
                 if (c.isNotEmpty() && c.all { it in blocked }) {
                     return Step(
                         5, tr("Celda que bloquea"), emptyList(), listOf(i), u.cells.toList() + i,
-                        tr("Si pusieras una estrella en la fila {0}, columna {1}, {2} se quedaría sin ningún lugar para su estrella. Esa celda lleva X.", i / n + 1, i % n + 1, unitName(u))
+                        tr("Si pusieras una estrella en la fila {0}, columna {1}, {2} se quedaría sin ningún lugar para su estrella. Por eso ahí no va estrella: márcala con X.", i / n + 1, i % n + 1, unitName(u)),
+                        tr("{0} y {1}", cellName(i), unitName(u)),
                     )
                 }
             }
@@ -189,11 +199,11 @@ class LogicSolver(val n: Int, val regions: IntArray) {
                 val tech = if (k == 1) 3 else 4
                 val name = if (k == 1) tr("Encierro") else tr("Grupo de {0}", k)
                 val expl = if (k == 1) {
-                    tr("Todas las celdas posibles de {0} están en {1}. Esa estrella saldrá de ahí, así que el resto de {2} lleva X.", srcNames[0], tgtNames[0], tgtNames[0])
+                    tr("Las casillas libres de {0} están todas dentro de {1}. Así que la estrella de {2} será la misma que la de {3}: en el resto de {4} no va estrella, márcalo con X.", srcNames[0], tgtNames[0], tgtNames[0], srcNames[0], tgtNames[0])
                 } else {
-                    tr("Las celdas posibles de {0} caen todas dentro de {1}. Son {2} estrellas para {3} líneas o zonas, así que las demás celdas de esa zona llevan X.", srcNames.joinToString(", "), tgtNames.joinToString(", "), k, k)
+                    tr("{0} solo pueden poner sus estrellas dentro de {1}. Son {2} y {3}: se reparten esas casillas entre ellas. En las demás casillas de {4} no va estrella, márcalas con X.", srcNames.joinToString(", "), tgtNames.joinToString(", "), k, k, tgtNames.joinToString(", "))
                 }
-                return Step(tech, name, emptyList(), elim.distinct(), focus.distinct(), expl)
+                return Step(tech, name, emptyList(), elim.distinct(), focus.distinct(), expl, (srcNames + tgtNames).distinct().joinToString(", "))
             }
             for (i in start until group.size) {
                 chosen[depth] = i
@@ -205,11 +215,16 @@ class LogicSolver(val n: Int, val regions: IntArray) {
     }
 }
 
-/** Nombres de las regiones según su color (paleta Okabe-Ito, sección 7.2). */
+/**
+ * Nombres de las zonas según el color con que se pintan (v1.8: mismo orden que
+ * Night.regionColors; antes los nombres no coincidían con el color en pantalla).
+ */
 object RegionNames {
+    /** Tono (0..360) de cada color del tablero, para repartirlos (plata = sin tono). */
+    val HUES = floatArrayOf(224f, 32f, 142f, 292f, 187f, 83f, 262f, -1f, 36f, 345f)
     private val names = listOf(
-        "dorada", "celeste", "verde", "naranja", "azul",
-        "bermellón", "rosa", "gris", "violeta", "turquesa",
+        "azul", "naranja", "verde", "magenta", "cian",
+        "lima", "violeta", "plata", "café", "vino",
     )
     fun name(i: Int) = names.getOrNull(i)?.let { tr(it) } ?: "${i + 1}"
 }
