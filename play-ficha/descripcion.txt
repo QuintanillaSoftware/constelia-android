@@ -1,0 +1,24 @@
+Constelia es un puzle de lógica bajo el cielo nocturno. Coloca una estrella por fila, una por columna y una por zona de color, sin que dos estrellas se toquen. Cada cielo resuelto enciende una estrella real en tu mapa estelar.
+
+✦ CÓMO SE JUEGA
+• Toca una casilla para poner una estrella y desliza para marcar con X las que no pueden tenerla.
+• Las estrellas que rompen una regla se ven en rojo, así sabes dónde revisar.
+• Si te atascas, pide una pista: te señala la fila, la columna o la casilla exacta y te explica por qué.
+
+✦ TU MAPA ESTELAR
+• Enciende las 88 constelaciones oficiales en su lugar verdadero del cielo, empezando por la Cruz del Sur.
+• Cada figura se dibuja sola a medida que encuentras sus estrellas.
+• El fondo gira con la hora real: de día se aclara, al atardecer se tiñe de rosa y de noche sale la Luna en su fase real.
+
+✦ CIELOS PARA TODOS
+• Un cielo nuevo cada día y el Cielo libre, con tableros de 5×5 a 10×10 en cuatro dificultades.
+• Cielos ancestrales de 6 culturas antiguas, con sus historias y constelaciones.
+• Reta a un amigo con el mismo cielo y compara tiempos.
+• Logros, estadísticas, rachas y cofres estelares con recompensas que ves antes de abrir.
+
+✦ HECHO CON CUIDADO
+• En español, inglés, portugués y francés.
+• Modo de movimiento reducido y colores pensados para verse bien.
+• Se juega sin conexión y sin crear una cuenta.
+
+Constelia es gratis y contiene anuncios. Hecho por Quintanilla Software en El Salvador.
