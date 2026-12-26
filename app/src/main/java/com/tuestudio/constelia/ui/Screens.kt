@@ -1352,8 +1352,8 @@ private fun AncestralCard(vm: GameViewModel, ads: AdService, showTitle: Boolean 
  * Aviso discreto (no es una ventana emergente) cuando el jugador lleva rato
  * atascado con la última estrella. v1.8.0: como las pistas de Añil, cada vídeo
  * arregla UNA estrella (corrige una mal puesta o enciende una que falta); si
- * aún no sale, se ofrece otra con otro vídeo. Si el vídeo falla, la ayuda va
- * por nuestra cuenta (una vez al día).
+ * aún no sale, se ofrece otra con otro vídeo. Si no hay vídeo o falla, la ayuda
+ * va por nuestra cuenta, todas las veces que haga falta (v1.8.4).
  */
 @Composable
 private fun RescueCard(vm: GameViewModel, ads: AdService, activity: android.app.Activity?) {
@@ -1381,10 +1381,11 @@ private fun RescueCard(vm: GameViewModel, ads: AdService, activity: android.app.
                     when (r) {
                         AdService.RewardResult.EARNED -> vm.startAutoSolve()
                         AdService.RewardResult.CLOSED_EARLY -> vm.message = tr("El vídeo se cerró antes del final; el cielo sigue como estaba.")
-                        AdService.RewardResult.UNAVAILABLE ->
-                            if (vm.tryFallbackReward("rescue")) {
-                                vm.startAutoSolve(); vm.message = tr("El anuncio falló; la ayuda va por nuestra cuenta.")
-                            } else vm.message = tr("Ahora no hay vídeo disponible. Prueba Verificar, que es gratis.")
+                        // v1.8.4: sin vídeo, la estrella se arregla igual, siempre (sin tope diario):
+                        // el jugador nunca se queda atascado porque AdMob no tenga anuncio.
+                        AdService.RewardResult.UNAVAILABLE -> {
+                            vm.startAutoSolve(); vm.message = tr("El anuncio falló; la ayuda va por nuestra cuenta.")
+                        }
                     }
                 }
             }, modifier = Modifier.fillMaxWidth().heightIn(min = 50.dp),

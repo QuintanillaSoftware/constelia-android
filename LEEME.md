@@ -1,5 +1,10 @@
 # Constelia: Puzle de Estrellas · v1.0.0
 
+**Novedades de la v1.8.4 (la última estrella, aunque no haya anuncio):**
+
+- **Rescate de la última estrella.** Si AdMob no tiene vídeo o el vídeo no se puede mostrar, el juego arregla la estrella igual y gratis, todas las veces que haga falta. Antes solo lo hacía una vez al día; desde la segunda, el aviso se cerraba y la estrella no se colocaba. Si el jugador cierra antes del final un vídeo que sí se mostró, todo sigue como antes. Las demás recompensas por vídeo conservan el tope de una vez al día por tipo.
+- **Prueba en el emulador** (`.github/scripts/rescate.sh`): sin internet, pide dos estrellas seguidas y comprueba que el cielo se completa.
+
 **Novedades de la v1.8.3 (francés):**
 
 - **Nuevo idioma: Français.** Se elige en Ajustes › IDIOMA, o sale solo si el teléfono está en francés. Todo el juego está traducido a mano (`core/I18nFr.kt`, 1.244 textos: menús, pistas, constelaciones y sus historias, culturas, logros, eventos, avisos y política de privacidad), con el widget en francés (`values-fr`) y la opción en Ajustes de Android 13+.
@@ -87,7 +92,7 @@
 - Pie de la portada: "Un juego de Quintanilla Software".
 
 **Novedades de la v0.8.0 (4 recompensas nuevas por vídeo opcional):**
-Ninguna quita nada a quien no ve vídeos: todas suman algo extra. En los primeros 5 cielos son gratis, y si el vídeo falla, la recompensa va por nuestra cuenta (una vez al día por tipo).
+Ninguna quita nada a quien no ve vídeos: todas suman algo extra. En los primeros 5 cielos son gratis, y si el vídeo falla, la recompensa va por nuestra cuenta (una vez al día por tipo; el rescate de la última estrella, siempre).
 1. **Salvar la racha.** Si ayer no jugaste el Cielo del día, en la tarjeta del Cielo del día aparece *"Ayer no jugaste: tu racha de N días se va a perder"* con **▶ Salvar mi racha**. Funciona si solo te perdiste un día, y una vez por semana. Después resuelve el cielo de hoy y la racha sigue creciendo. (La racha que se muestra ahora es la real: si ya se rompió, marca 0.)
 2. **Revivir más cielos pasados.** El Archivo sigue teniendo gratis los últimos 30 días. Al final aparece **Revive más cielos: ▶ +30 días**, que desbloquea 30 días más hacia atrás, para siempre, hasta un año.
 3. **Estilo de una cultura por 24 horas.** En Cielos ancestrales, al tocar una cultura desbloqueada se elige entre **Jugar un nivel especial** o **Usar su estilo por 24 h**: tus cielos libres, del día y retos usan su marco, sus colores de borde y la forma de sus estrellas (también en la revelación). La tarjeta muestra cuántas horas quedan y se puede quitar.
@@ -109,7 +114,7 @@ Ninguna quita nada a quien no ve vídeos: todas suman algo extra. En los primero
     | 8×8 | 1:10 | 1:45 | 2:20 | 2:55 |
     | 10×10 | 1:30 | 2:15 | 3:00 | 3:45 |
   - Qué recibes: se resalta la fila y la columna que faltan, se marca la celda exacta y se explica por qué la última estrella va ahí. Si alguna estrella está mal puesta, primero te dice cuál (casi siempre es la razón de que la última "no quepa"). Después queda activo el **modo rescate**: el botón **Pista** da pistas completas gratis hasta terminar ese cielo.
-  - Respeta el contrato de anuncios: se ofrece **una sola vez por cielo**, nunca interrumpe, es voluntario, en los primeros 5 cielos es **gratis** (sin vídeo) y si el vídeo falla la ayuda va por nuestra cuenta (una vez al día). Cuenta como pista en tu resultado.
+  - Respeta el contrato de anuncios: se ofrece **una sola vez por cielo**, nunca interrumpe, es voluntario, en los primeros 5 cielos es **gratis** (sin vídeo) y si el vídeo falla la ayuda va por nuestra cuenta (siempre, desde la v1.8.4). Cuenta como pista en tu resultado.
 
 **Novedades de la v0.7.1 (banda sonora épica y video más ágil):**
 - **Banda sonora épica propia** para el video (~30 s): tambores de guerra tipo taiko, metales graves, cuerdas en ostinato, coro "ah/oh", olas del mar al inicio, campanas de estrellas y un gran crescendo que termina en un acorde triunfal (de Re menor a Re mayor). Tema: los navegantes y guerreros que se guiaban por las estrellas en el mar.
