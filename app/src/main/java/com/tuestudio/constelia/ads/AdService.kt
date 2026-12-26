@@ -216,7 +216,7 @@ class AdService(context: Context) {
     /**
      * Muestra un vídeo con recompensa (siempre opcional). La recompensa se
      * entrega en el callback de AdMob; si el vídeo no está o falla, se
-     * devuelve UNAVAILABLE y el juego decide la recompensa garantizada.
+     * devuelve UNAVAILABLE y el juego da la recompensa igual, gratis (v1.8.4).
      */
     fun showRewarded(activity: Activity, placement: String, onResult: (RewardResult) -> Unit) {
         val ad = rewarded

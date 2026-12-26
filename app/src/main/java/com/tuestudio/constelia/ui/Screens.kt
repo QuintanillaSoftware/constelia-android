@@ -540,11 +540,10 @@ fun HomeScreen(vm: GameViewModel, ads: AdService) {
                     when (r) {
                         AdService.RewardResult.EARNED -> { vm.grantClearSky(AdPolicy.CLEAR_SKY_VIDEO_MS); info = tr("¡Listo! 15 minutos de cielo despejado.") }
                         AdService.RewardResult.CLOSED_EARLY -> info = tr("El vídeo se cerró antes del final. No pasa nada.")
-                        AdService.RewardResult.UNAVAILABLE ->
-                            if (vm.tryFallbackReward("clearsky")) {
-                                vm.grantClearSky(AdPolicy.CLEAR_SKY_VIDEO_MS)
-                                info = tr("El anuncio falló; la recompensa va por nuestra cuenta. 15 minutos de cielo despejado.")
-                            } else info = tr("Ahora no hay vídeo disponible. Inténtalo más tarde.")
+                        AdService.RewardResult.UNAVAILABLE -> {
+                            vm.grantClearSky(AdPolicy.CLEAR_SKY_VIDEO_MS)
+                            info = tr("El anuncio falló; la recompensa va por nuestra cuenta. 15 minutos de cielo despejado.")
+                        }
                     }
                 }
             },
@@ -815,10 +814,9 @@ fun GameScreen(vm: GameViewModel, ads: AdService) {
                     when (r) {
                         AdService.RewardResult.EARNED -> vm.giveNewHint()
                         AdService.RewardResult.CLOSED_EARLY -> vm.message = tr("El vídeo se cerró antes del final.")
-                        AdService.RewardResult.UNAVAILABLE ->
-                            if (vm.tryFallbackReward("hint")) {
-                                vm.giveNewHint(); vm.message = tr("El anuncio falló; la pista va por nuestra cuenta.")
-                            } else vm.message = tr("Ahora no hay vídeo disponible. Prueba Verificar, que es gratis.")
+                        AdService.RewardResult.UNAVAILABLE -> {
+                            vm.giveNewHint(); vm.message = tr("El anuncio falló; la pista va por nuestra cuenta.")
+                        }
                     }
                 }
             },
@@ -1478,9 +1476,7 @@ private fun ChestsDialog(vm: GameViewModel, ads: AdService, activity: android.ap
                 when (r) {
                     AdService.RewardResult.EARNED -> opened(vm.openChest())
                     AdService.RewardResult.CLOSED_EARLY -> onInfo(tr("El vídeo se cerró antes del final. Tu cofre sigue guardado."))
-                    AdService.RewardResult.UNAVAILABLE ->
-                        if (vm.tryFallbackReward("chest")) opened(vm.openChest(), tr("El anuncio falló; va por nuestra cuenta. "))
-                        else onInfo(tr("Ahora no hay vídeo disponible. Tu cofre sigue guardado."))
+                    AdService.RewardResult.UNAVAILABLE -> opened(vm.openChest(), tr("El anuncio falló; va por nuestra cuenta. "))
                 }
             }
         },
@@ -1522,17 +1518,15 @@ private fun EarnedNote(e: com.tuestudio.constelia.core.SkyRewards.Earned) {
 /**
  * Vídeo opcional con recompensa (contrato de anuncios): antes del 6.º cielo es
  * gratis; si el vídeo no está disponible, la recompensa va por nuestra cuenta
- * una vez al día por tipo; si se cierra antes, no se pierde nada.
+ * siempre (v1.8.4); si se cierra antes, no se pierde nada.
  */
 fun showReward(vm: GameViewModel, ads: AdService, activity: android.app.Activity?, type: String, onInfo: (String) -> Unit, grant: () -> Unit) {
     if (vm.rewardsFree || activity == null) { grant(); return }
     ads.showRewarded(activity, "recompensa_$type") { r ->
         when (r) {
-            AdService.RewardResult.EARNED -> grant()
+            // v1.8.4: sin vídeo disponible, la recompensa se da igual, sin tope diario.
+            AdService.RewardResult.EARNED, AdService.RewardResult.UNAVAILABLE -> grant()
             AdService.RewardResult.CLOSED_EARLY -> onInfo(tr("El vídeo se cerró antes del final. Puedes intentarlo de nuevo."))
-            AdService.RewardResult.UNAVAILABLE ->
-                if (vm.tryFallbackReward(type)) grant()
-                else onInfo(tr("Ahora no hay vídeo disponible. Inténtalo más tarde."))
         }
     }
 }

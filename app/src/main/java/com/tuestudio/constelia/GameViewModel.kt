@@ -1002,19 +1002,6 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
 
     fun dismissHint() { hintState = null; boardVersion++ }
 
-    /**
-     * Recompensa garantizada (sección 6.1): si el vídeo no carga o falla, se
-     * concede igual una vez al día por tipo de recompensa.
-     * @return true si se concede por nuestra cuenta.
-     */
-    fun tryFallbackReward(type: String): Boolean {
-        val today = todayKey()
-        if (data.rewardFallbackDay[type] == today) return false
-        data.rewardFallbackDay[type] = today
-        persist()
-        return true
-    }
-
     fun grantClearSky(ms: Long) {
         val now = System.currentTimeMillis()
         data.clearSkyUntil = AdPolicy.clearSkyUntil(data.clearSkyUntil, now, ms)

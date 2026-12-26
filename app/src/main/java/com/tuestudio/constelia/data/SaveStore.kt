@@ -57,7 +57,6 @@ class AppData {
     /** Culturas desbloqueadas en los Cielos ancestrales ("azteca", "egipcia"...). */
     val unlockedCultures = LinkedHashSet<String>()
     val bestTimes = HashMap<Int, Long>() // tamaño -> ms
-    val rewardFallbackDay = HashMap<String, Int>() // tipo de recompensa -> AAAAMMDD
     val history = LinkedHashSet<String>() // claves canónicas de cielos jugados
     var freeHintsTodayKey = 0
     var tutorialDone = false
@@ -240,7 +239,6 @@ class SaveStore(context: Context) {
         put("dailySolved", JSONArray(d.dailySolved.toList()))
         put("unlockedCultures", JSONArray(d.unlockedCultures.toList()))
         put("bestTimes", JSONObject().apply { d.bestTimes.forEach { (k, v) -> put(k.toString(), v) } })
-        put("rewardFallbackDay", JSONObject().apply { d.rewardFallbackDay.forEach { (k, v) -> put(k, v) } })
         put("history", JSONArray(d.history.toList().takeLast(3000)))
         put("activeKey", d.activeKey ?: "")
         put("sessions", JSONObject().apply { d.sessions.forEach { (k, s) -> put(k, sessionToJson(s)) } })
@@ -310,7 +308,6 @@ class SaveStore(context: Context) {
         d.fastStreak = o.optInt("fastStreak")
         d.notifyAsked = o.optBoolean("notifyAsked", false)
         d.fastStreakDiff = o.optInt("fastStreakDiff", -1)
-        o.optJSONObject("rewardFallbackDay")?.let { b -> b.keys().forEach { k -> d.rewardFallbackDay[k] = b.getInt(k) } }
         o.optJSONArray("history")?.let { a -> for (i in 0 until a.length()) d.history += a.getString(i) }
         d.activeKey = o.optString("activeKey").ifEmpty { null }
         o.optJSONObject("sessions")?.let { ss ->
