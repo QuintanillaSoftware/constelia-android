@@ -158,15 +158,16 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
         return k
     }
 
-    /** v1.8.2: ¿toca preguntar (una sola vez) si quiere avisos del cielo? Tras el 2.º cielo. */
+    /** ¿Toca ofrecer (una sola vez) los avisos temáticos? Tras el 2.º cielo, si aún no pueden sonar. */
     val shouldAskNotify: Boolean
-        get() = !data.notifyAsked && data.totalSolved >= 2 && !data.settings.reminder && !data.settings.eventAlerts
+        get() = !data.noticesAsked && data.totalSolved >= 2 &&
+            (!data.settings.notices || !com.tuestudio.constelia.notify.Reminders.canNotify(getApplication<Application>()))
 
-    /** v1.8.2: respuesta a la pregunta de avisos (sí = Cielo del día a las 20:00 y eventos). */
+    /** Respuesta a la oferta de avisos. */
     fun answerNotify(yes: Boolean) {
         data.notifyAsked = true
-        if (yes) updateSettings { it.reminder = true; it.eventAlerts = true; it.reminderHour = 20 }
-        else { dataVersion++; persist() }
+        data.noticesAsked = true
+        updateSettings { it.notices = yes }
     }
 
     /** v1.8: "Quedarme en {dificultad}": no subir esta vez. */
@@ -263,8 +264,7 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
         checkAchievements()
         // v1.8.2: los avisos se vuelven a programar al abrir (por si el sistema los borró).
         runCatching {
-            com.tuestudio.constelia.notify.Reminders.schedule(getApplication<Application>(), data.settings.reminder, data.settings.reminderHour)
-            com.tuestudio.constelia.notify.EventAlerts.schedule(getApplication<Application>(), data.settings.eventAlerts, data.settings.reminderHour)
+            com.tuestudio.constelia.notify.Alerts.schedule(getApplication<Application>(), data.settings)
         }
     }
 
@@ -1224,7 +1224,7 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
 
     /** "Borrar mi progreso": borra todo lo guardado y reinicia la app como nueva. */
     fun wipeAll(activity: android.app.Activity) {
-        com.tuestudio.constelia.notify.Reminders.schedule(activity, false, 0)
+        com.tuestudio.constelia.notify.Alerts.cancelAll(activity)
         com.tuestudio.constelia.i18n.Language.clear(activity)
         store.wipe()
         val restart = activity.packageManager.getLaunchIntentForPackage(activity.packageName)
@@ -1269,12 +1269,10 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
     // ---------------- Ajustes ----------------
 
     fun updateSettings(block: (com.tuestudio.constelia.data.Settings) -> Unit) {
-        val wasReminder = Triple(data.settings.reminder, data.settings.reminderHour, data.settings.eventAlerts)
+        fun alerts() = data.settings.run { listOf(reminder, reminderHour, eventAlerts, notices) }
+        val before = alerts()
         block(data.settings)
-        if (wasReminder != Triple(data.settings.reminder, data.settings.reminderHour, data.settings.eventAlerts)) {
-            com.tuestudio.constelia.notify.Reminders.schedule(getApplication<Application>(), data.settings.reminder, data.settings.reminderHour)
-            com.tuestudio.constelia.notify.EventAlerts.schedule(getApplication<Application>(), data.settings.eventAlerts, data.settings.reminderHour)
-        }
+        if (before != alerts()) com.tuestudio.constelia.notify.Alerts.schedule(getApplication<Application>(), data.settings)
         SoundPlayer.enabled = data.settings.sound
         dataVersion++
         boardVersion++

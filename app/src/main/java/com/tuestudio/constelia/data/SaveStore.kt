@@ -27,6 +27,8 @@ data class Settings(
     var reminderHour: Int = 19,
     /** v1.8.2: avisos de eventos del cielo (lluvias de estrellas, eclipses, solsticios): la víspera y el día. */
     var eventAlerts: Boolean = false,
+    /** v1.9.0: avisos temáticos, hasta 3 al día a horas sorpresa. Reemplazan a los dos anteriores. */
+    var notices: Boolean = true,
 )
 
 /** Un cielo resuelto, para la pantalla de mejores tiempos. */
@@ -79,6 +81,8 @@ class AppData {
     var maxDiffWon = -1
     /** v1.8.2: ya se le preguntó (una sola vez) si quiere avisos del cielo. */
     var notifyAsked = false
+    /** v1.9.0: ya se le ofrecieron (una sola vez) los avisos temáticos. */
+    var noticesAsked = false
     /** v1.8: cofres estelares guardados (nombres de Chests.Kind), cielos hacia el próximo y su mejor dificultad. */
     val chests = ArrayList<String>()
     var chestProgress = 0
@@ -193,6 +197,7 @@ class SaveStore(context: Context) {
             put("reminder", d.settings.reminder)
             put("reminderHour", d.settings.reminderHour)
             put("eventAlerts", d.settings.eventAlerts)
+            put("notices", d.settings.notices)
         })
         put("totalSolved", d.totalSolved)
         put("solvedSinceLastAd", d.solvedSinceLastAd)
@@ -216,6 +221,7 @@ class SaveStore(context: Context) {
         put("maxSizeWon", d.maxSizeWon)
         put("maxDiffWon", d.maxDiffWon)
         put("notifyAsked", d.notifyAsked)
+        put("noticesAsked", d.noticesAsked)
         put("chests", JSONArray(d.chests.toList()))
         put("chestProgress", d.chestProgress)
         put("chestBestDiff", d.chestBestDiff)
@@ -257,6 +263,9 @@ class SaveStore(context: Context) {
             d.settings.reminder = s.optBoolean("reminder", false)
             d.settings.reminderHour = s.optInt("reminderHour", 19).coerceIn(0, 23)
             d.settings.eventAlerts = s.optBoolean("eventAlerts", false)
+            // Quien ya había dicho que no quería avisos no los recibe sin que se le vuelva a preguntar.
+            val declined = o.optBoolean("notifyAsked", false) && !d.settings.reminder && !d.settings.eventAlerts
+            d.settings.notices = s.optBoolean("notices", !declined)
         }
         d.totalSolved = o.optInt("totalSolved")
         d.solvedSinceLastAd = o.optInt("solvedSinceLastAd")
@@ -307,6 +316,7 @@ class SaveStore(context: Context) {
         d.chestBestDiff = o.optInt("chestBestDiff", -1)
         d.fastStreak = o.optInt("fastStreak")
         d.notifyAsked = o.optBoolean("notifyAsked", false)
+        d.noticesAsked = o.optBoolean("noticesAsked", false)
         d.fastStreakDiff = o.optInt("fastStreakDiff", -1)
         o.optJSONArray("history")?.let { a -> for (i in 0 until a.length()) d.history += a.getString(i) }
         d.activeKey = o.optString("activeKey").ifEmpty { null }

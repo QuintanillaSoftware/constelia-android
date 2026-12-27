@@ -501,7 +501,7 @@ fun HomeScreen(vm: GameViewModel, ads: AdService) {
 
     if (chestsOpen) ChestsDialog(vm, ads, activity, onInfo = { info = it }) { chestsOpen = false }
 
-    // v1.8.2: una sola vez, tras el 2.º cielo: ¿quiere avisos del Cielo del día y de los eventos?
+    // v1.9.0: una sola vez, tras el 2.º cielo: ¿quiere los avisos temáticos?
     if (vm.shouldAskNotify && !chestsOpen && !clearSkyOpen && !chooseFree && !challengeOpen && info == null) {
         val ctx = androidx.compose.ui.platform.LocalContext.current
         val perm = androidx.activity.compose.rememberLauncherForActivityResult(
@@ -520,10 +520,10 @@ fun HomeScreen(vm: GameViewModel, ads: AdService) {
             },
             secondary = tr("Ahora no"),
         ) {
-            CosmicText(tr("Puedo avisarte una vez al día cuando el Cielo del día esté listo (si aún no lo jugaste), y la víspera y el día de cada lluvia de estrellas, eclipse o solsticio."))
-            CosmicPerks(listOf("🌙" to tr("Cielo del día a las 20:00"), "☄" to tr("Lluvias de estrellas"), "🌑" to tr("Eclipses y solsticios")))
+            CosmicText(tr("El cielo tiene algo que contarte cada día. Hasta 3 avisos, a horas sorpresa: uno por la mañana, uno por la tarde y uno por la noche."))
+            CosmicPerks(listOf("🌍" to tr("Dónde ya salieron las estrellas"), "📖" to tr("Historias y efemérides"), "☄" to tr("Lluvias de estrellas y eclipses")))
             next?.let { CosmicText(tr("Próximo evento: {0} {1} ({2})", it.icon, it.shownTitle, vm.formatDate(it.startKey)), Night.Gold, 15, bold = true) }
-            CosmicText(tr("Cambia la hora o apágalos cuando quieras en Ajustes ⚙."), Night.Mist, 14)
+            CosmicText(tr("Apágalos cuando quieras en Ajustes ⚙."), Night.Mist, 14)
         }
     }
 

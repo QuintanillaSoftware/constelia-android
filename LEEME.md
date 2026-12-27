@@ -1,5 +1,14 @@
 # Constelia: Puzle de Estrellas · v1.0.0
 
+**Novedades de la v1.9.0 (avisos temáticos):**
+- **Hasta 3 avisos al día, a horas sorpresa:** uno entre las 6 y las 11, otro entre las 12 y las 18 y otro entre las 18 y las 21, en la hora local de cada teléfono y siempre con 4 horas o más entre uno y otro (`notify/Notices.kt`, `NoticeClock`). Cada teléfono sortea sus propias horas.
+- **Qué dicen:** efemérides de la fecha, día de la semana, Luna real, eventos de `AstroEvents` y su víspera, ciudades donde en ese momento ya es de noche (se calcula la altura del Sol), constelaciones de la temporada, mitos, estrellas con nombre, adivinanzas, trucos y el progreso del jugador. En español, inglés, portugués y francés (`notify/NoticeTexts.kt` y `notify/NoticePlaces.kt`). Un texto no se repite mientras queden otros sin usar: la prueba simula un año completo sin repeticiones.
+- **Icono grande dibujado al momento:** la constelación de la que habla el aviso, o la Luna con su fase real.
+- **Encendidos por defecto.** En Android 13 o más hace falta el permiso: se ofrece una sola vez en la portada, tras el 2.º cielo. Quien antes dijo que no quería avisos no los recibe sin volver a aceptar. Se apagan en Ajustes.
+- Reemplazan al recordatorio diario y a los avisos de eventos (que siguen disponibles si se apagan los temáticos), para no pasar de 3 al día.
+- Sin servidor: alarmas inexactas del teléfono. No suenan con el juego en pantalla. Algunos teléfonos con ahorro de batería agresivo pueden retrasarlos o saltarlos; si uno ya no cabe en su franja, se omite.
+- Prueba en emulador: `.github/scripts/avisos.sh` adelanta el reloj dos días y comprueba horas y separación.
+
 **Novedades de la v1.8.4 (recompensas aunque no haya anuncio):**
 
 - **Rescate de la última estrella.** Si AdMob no tiene vídeo o el vídeo no se puede mostrar, el juego arregla la estrella igual y gratis, todas las veces que haga falta. Antes solo lo hacía una vez al día; desde la segunda, el aviso se cerraba y la estrella no se colocaba. Si el jugador cierra antes del final un vídeo que sí se mostró, todo sigue como antes.
