@@ -51,7 +51,8 @@ prev=0
 for k in 1 2 3 4 5 6; do
   next=$(adb logcat -d -s ConsteliaAvisos | grep -o 'proximo=[0-9]*' | tail -1 | cut -d= -f2)
   [ -n "$next" ] || { echo "AVISOS: no hay ninguno programado"; exit 1; }
-  adb shell cmd alarm set-time $(( next + 601000 )) >/dev/null
+  # Casi al final de los 10 minutos de margen de la alarma: si tocaba a las 20:50, todavía no son las 21:00.
+  adb shell cmd alarm set-time $(( next + 585000 )) >/dev/null
   shown=""
   for _ in $(seq 1 30); do
     shown=$(adb logcat -d -s ConsteliaAvisos | grep -o 'mostrado=[0-9]* id=.*' | tail -1)
