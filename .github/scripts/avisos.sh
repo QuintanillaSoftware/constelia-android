@@ -20,6 +20,8 @@ tap() {
 }
 
 adb root >/dev/null; adb wait-for-device; sleep 3
+# Pantalla de un teléfono común (la del emulador es diminuta).
+adb shell wm size 1080x2340; adb shell wm density 420; sleep 2
 # Sin animaciones: con el cielo moviéndose, uiautomator no logra leer la pantalla.
 adb shell settings put global animator_duration_scale 0
 adb logcat -c
@@ -27,11 +29,10 @@ link "progreso=1"; sleep 12; link "progreso=1"; sleep 5
 shot 40-oferta-avisos
 if tap "✦ Sí, avísame"; then sleep 3; shot 41-permiso; tap "Allow"; sleep 2; fi
 if ! adb shell dumpsys package $PKG | grep -q "POST_NOTIFICATIONS: granted=true"; then
-  echo "AVISOS: el permiso no se concedió desde la ventana; se concede a mano"
-  adb shell pm grant $PKG android.permission.POST_NOTIFICATIONS
+  echo "AVISOS: la ventana de la portada no consiguió el permiso"; exit 1
 fi
 link "pantalla=ajustes"; sleep 3
-for _ in 1 2 3 4 5 6 7 8; do dump | grep -q "Avisos del cielo: hasta 3" && break; adb shell input swipe 500 1500 500 900 300; sleep 1; done
+for _ in 1 2 3 4 5 6 7 8; do dump | grep -q "Uno por la mañana, uno por la tarde" && break; adb shell input swipe 500 1700 500 900 300; sleep 1; done
 shot 42-ajustes-avisos
 
 for s in 0 1 2; do

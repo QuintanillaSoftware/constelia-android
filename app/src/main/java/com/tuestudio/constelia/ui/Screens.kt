@@ -507,7 +507,6 @@ fun HomeScreen(vm: GameViewModel, ads: AdService) {
         val perm = androidx.activity.compose.rememberLauncherForActivityResult(
             androidx.activity.result.contract.ActivityResultContracts.RequestPermission(),
         ) { ok -> vm.answerNotify(ok) }
-        val next = com.tuestudio.constelia.core.AstroEvents.next(vm.todayKey())
         CosmicDialog(
             title = tr("¿TE AVISO DEL CIELO?"),
             onDismiss = { vm.answerNotify(false) },
@@ -521,8 +520,7 @@ fun HomeScreen(vm: GameViewModel, ads: AdService) {
             secondary = tr("Ahora no"),
         ) {
             CosmicText(tr("El cielo tiene algo que contarte cada día. Hasta 3 avisos, a horas sorpresa: uno por la mañana, uno por la tarde y uno por la noche."))
-            CosmicPerks(listOf("🌍" to tr("Dónde ya salieron las estrellas"), "📖" to tr("Historias y efemérides"), "☄" to tr("Lluvias de estrellas y eclipses")))
-            next?.let { CosmicText(tr("Próximo evento: {0} {1} ({2})", it.icon, it.shownTitle, vm.formatDate(it.startKey)), Night.Gold, 15, bold = true) }
+            CosmicPerks(listOf("🌍" to tr("Cielos del mundo"), "📖" to tr("Mitos y datos"), "☄" to tr("Lluvias de estrellas")))
             CosmicText(tr("Apágalos cuando quieras en Ajustes ⚙."), Night.Mist, 14)
         }
     }
