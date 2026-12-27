@@ -16,12 +16,14 @@ tap() {
     if [ -n "$b" ]; then set -- $b; adb shell input tap $(( ($1 + $3) / 2 )) $(( ($2 + $4) / 2 )); return 0; fi
     sleep 1
   done
-  echo "AVISOS: no encontré '$1'"; return 1
+  echo "AVISOS: no encontré '$1'"; dump | grep -o 'text="[^"]\+"' | head -20; return 1
 }
 
 adb root >/dev/null; adb wait-for-device; sleep 3
-adb shell am force-stop $PKG
-link "progreso=1"; sleep 2; link "pantalla=inicio"; sleep 4
+# Sin animaciones: con el cielo moviéndose, uiautomator no logra leer la pantalla.
+adb shell settings put global animator_duration_scale 0
+adb logcat -c
+link "progreso=1"; sleep 12; link "progreso=1"; sleep 5
 shot 40-oferta-avisos
 if tap "✦ Sí, avísame"; then sleep 3; shot 41-permiso; tap "Allow"; sleep 2; fi
 if ! adb shell dumpsys package $PKG | grep -q "POST_NOTIFICATIONS: granted=true"; then

@@ -7,7 +7,7 @@
 - **Encendidos por defecto.** En Android 13 o más hace falta el permiso: se ofrece una sola vez en la portada, tras el 2.º cielo. Quien antes dijo que no quería avisos no los recibe sin volver a aceptar. Se apagan en Ajustes.
 - Reemplazan al recordatorio diario y a los avisos de eventos (que siguen disponibles si se apagan los temáticos), para no pasar de 3 al día.
 - Sin servidor: alarmas inexactas del teléfono. No suenan con el juego en pantalla. Algunos teléfonos con ahorro de batería agresivo pueden retrasarlos o saltarlos; si uno ya no cabe en su franja, se omite.
-- Prueba en emulador: `.github/scripts/avisos.sh` adelanta el reloj dos días y comprueba horas y separación.
+- Prueba en emulador (flujo **Probar avisos**): `.github/scripts/avisos.sh` adelanta el reloj dos días y comprueba horas y separación.
 
 **Novedades de la v1.8.4 (recompensas aunque no haya anuncio):**
 

@@ -100,8 +100,6 @@ jobs:
             adb exec-out run-as com.quintanillasoftware.constelia tar cf - -C files galeria > galeria.tar 2>/dev/null || true
             mkdir -p galeria && tar xf galeria.tar 2>/dev/null || true
             find galeria -name "*.png" | wc -l || true
-            # v1.9: avisos temáticos. Va al final porque adelanta el reloj del emulador dos días.
-            bash .github/scripts/avisos.sh
       - uses: actions/upload-artifact@v4
         with:
           name: constelia-v${{ env.VN }}-apk
