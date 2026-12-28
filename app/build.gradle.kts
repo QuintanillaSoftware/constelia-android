@@ -55,7 +55,7 @@ android {
         // VERSION_CODE lo fija el flujo "Compilar AAB" (número de ese flujo + 1000) para Google Play.
         versionCode = System.getenv("VERSION_CODE")?.toIntOrNull()
             ?: System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull()?.plus(100) ?: 2
-        versionName = "1.9.0"   // súbelo en cada entrega
+        versionName = "1.9.1"   // súbelo en cada entrega
     }
 
     // Llave de DEPURACIÓN fija (app/debug.keystore). Así todos los APK de prueba,
@@ -132,6 +132,11 @@ dependencies {
     implementation(platform(libs.firebase.bom))
     implementation(libs.firebase.analytics)
     implementation(libs.firebase.crashlytics)
+    constraints {
+        // Los SDK de Google (play-services) piden fragment 1.1.0, que Play Console marca como
+        // obsoleta. Nosotros no la usamos: solo se sube a la última estable.
+        implementation(libs.androidx.fragment)
+    }
     debugImplementation(libs.androidx.ui.tooling)
 
     testImplementation(libs.junit)

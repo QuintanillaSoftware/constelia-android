@@ -83,6 +83,7 @@ v1|🗓 Agenda del cielo: {c}|{k} {w}|🗓 Sky calendar: {c}|{k} {w}|🗓 Agenda
     /** Adivinanza: {p} apodo de la constelación, {c} nombre. */
     const val RIDDLE = """
 q1|🔮 Adivina: {p}|¿Qué constelación es? Pista: su nombre empieza por {f}. La respuesta está en el cielo: {c}.|🔮 Riddle: {p}|Which constellation is it? Hint: it starts with {f}. The answer is written in the sky: {c}.|🔮 Adivinhe: {p}|Que constelação é? Dica: o nome começa com {f}. A resposta está no céu: {c}.|🔮 Devinette : {p}|Quelle constellation est-ce ? Indice : son nom commence par {f}. La réponse est dans le ciel : {c}.
+q2|🗝 Acertijo del cielo: {p}|Su nombre empieza por {f}. ¿Ya la tienes? Es {c}. Hay más estrellas esperándote.|🗝 Sky riddle: {p}|The name starts with {f}. Got it? It's {c}. More stars are waiting for you.|🗝 Charada do céu: {p}|O nome começa com {f}. Já sabe qual é? Resposta: {c}. Há mais estrelas esperando por você.|🗝 Énigme du ciel : {p}|Son nom commence par {f}. Tu l'as ? Réponse : {c}. D'autres étoiles t'attendent.
 """
 
     /** Consejos para resolver cielos. */

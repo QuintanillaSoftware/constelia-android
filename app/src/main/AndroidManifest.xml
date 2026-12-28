@@ -20,7 +20,7 @@
         android:localeConfig="@xml/locales_config"
         android:theme="@style/Theme.Constelia"
         tools:targetApi="36">
-        <!-- v1.5: Google Play Juegos (apagado mientras games-ids.xml esté vacío). -->
+        <!-- v1.5: Google Play Juegos (IDs en games-ids.xml). -->
         <meta-data
             android:name="com.google.android.gms.games.APP_ID"
             android:value="@string/game_services_project_id" />

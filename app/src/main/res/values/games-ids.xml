@@ -1,12 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  Google Play Juegos (v1.5.0). Mientras estos valores estén vacíos, Play Juegos
-  queda apagado y el juego funciona igual que siempre.
-  Para encenderlo, copia aquí los identificadores de Play Console
-  (Play Juegos → Configuración y Clasificaciones). Ver LEEME.
+  Google Play Juegos. El ID del proyecto (Play Console → Servicios de Juegos →
+  Configuración) enciende el inicio de sesión automático desde la v1.9.1.
+  Las clasificaciones y el guardado en la nube siguen ocultos en Progreso
+  mientras sus identificadores (leaderboard_*) estén vacíos.
 -->
 <resources>
-    <string name="game_services_project_id" translatable="false"></string>
+    <string name="game_services_project_id" translatable="false">310821304204</string>
     <string name="leaderboard_time_5" translatable="false"></string>
     <string name="leaderboard_time_6" translatable="false"></string>
     <string name="leaderboard_time_7" translatable="false"></string>

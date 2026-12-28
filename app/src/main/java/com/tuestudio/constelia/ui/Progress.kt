@@ -643,7 +643,7 @@ fun PlayGamesSection(vm: GameViewModel) {
     val context = LocalContext.current
     val activity = LocalActivity.current ?: return
     val pg = com.tuestudio.constelia.play.PlayGames
-    if (!pg.configured(context)) return
+    if (!pg.featuresReady(context)) return
     SectionTitle(tr("GOOGLE PLAY JUEGOS"))
     Text(
         tr("Opcional: compara tus tiempos en las clasificaciones y guarda una copia de tu progreso en tu cuenta para recuperarla en otro teléfono."),

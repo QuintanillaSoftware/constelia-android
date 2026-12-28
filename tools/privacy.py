@@ -58,8 +58,8 @@ SECTIONS = [
         "Constelia puede mostrar hasta tres notificaciones al día, con temas del cielo, para invitarte a jugar. En Android 13 o más solo lo hace si le das permiso. Se preparan y se programan en tu teléfono, sin servidores, y puedes apagarlas cuando quieras en Ajustes. El widget del Cielo del día y el idioma que elijas también se guardan solo en tu teléfono.",
     ]),
     ("Google Play Juegos (opcional)", [
-        "Si conectas Google Play Juegos, Google recibe tu perfil de jugador de Play Juegos, tus mejores tiempos y tu total de cielos resueltos para las clasificaciones y, solo cuando tocas «Guardar mi progreso en la nube», una copia de tu progreso que queda en tu cuenta. Google trata esos datos según su política: https://policies.google.com/privacy",
-        "Es opcional: si no lo conectas, nada de esto sale del teléfono. Puedes borrar tus datos de Play Juegos desde la app o los ajustes de Google Play Juegos.",
+        "Si tienes un perfil de Google Play Juegos con la conexión automática activada, Google te conecta con él al abrir el juego, sin que toques nada. Google recibe entonces tu perfil de jugador y que juegas a Constelia. Si usas las clasificaciones, recibe también tus mejores tiempos y tu total de cielos resueltos, y solo cuando tocas «Guardar mi progreso en la nube», una copia de tu progreso que queda en tu cuenta. Google trata esos datos según su política: https://policies.google.com/privacy",
+        "Es opcional: puedes apagar la conexión automática o borrar tus datos de Play Juegos en los ajustes de Google Play Juegos. Sin él, el juego funciona igual.",
     ]),
     ("Para qué usamos los datos", [
         "Para que el juego funcione (guardar tu partida y tus récords), para mostrar anuncios que lo financian, para entender cómo se juega y arreglar errores, y para atender tus mensajes de soporte. No vendemos datos personales ni los usamos para otros fines.",
