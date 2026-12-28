@@ -4,6 +4,7 @@
 - **androidx.fragment 1.9.2.** Los SDK de Google traían la 1.1.0, que Play Console marca como obsoleta. Se sube con una restricción en `app/build.gradle.kts`.
 - **Google Play Juegos encendido:** inicio de sesión automático con el ID del proyecto en `games-ids.xml`. Las clasificaciones y el guardado en la nube siguen ocultos hasta crear los 7 marcadores en Play Console. Con el APK de prueba no conecta, porque su firma no está registrada.
 - Política de privacidad actualizada en los 4 idiomas.
+- **Aviso del último minuto.** Un aviso que tocaba al final de su franja (como las 8:50 p. m.) podía no sonar, porque Android entrega la alarma justo cuando la franja acaba. Ahora el margen termina 5 minutos antes (`TAIL_MIN`).
 
 **Novedades de la v1.9.0 (avisos temáticos):**
 - **Hasta 3 avisos al día, a horas sorpresa:** uno entre las 6 y las 11, otro entre las 12 y las 18 y otro entre las 18 y las 21, en la hora local de cada teléfono y siempre con 4 horas o más entre uno y otro (`notify/Notices.kt`, `NoticeClock`). Cada teléfono sortea sus propias horas.

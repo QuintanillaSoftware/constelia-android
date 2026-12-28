@@ -26,6 +26,8 @@ object NoticeClock {
     const val MIN_GAP_MIN = 4 * 60
     /** Android puede retrasar un poco la alarma: ese margen ya va descontado de cada franja. */
     const val WINDOW_MIN = 10
+    /** El margen termina 5 minutos antes que la franja: Android suele entregar la alarma justo al final. */
+    const val TAIL_MIN = 5
     const val SLOTS = 3
     val START = intArrayOf(6 * 60, 12 * 60, 18 * 60)
     val END = intArrayOf(11 * 60, 18 * 60, 21 * 60)
@@ -34,8 +36,8 @@ object NoticeClock {
     fun plan(dayKey: Int, seed: Long): IntArray {
         val r = Random(seed * 1_000_003L + dayKey)
         val gap = MIN_GAP_MIN + WINDOW_MIN
-        val lastNight = END[2] - WINDOW_MIN
-        val m = r.nextInt(START[0], END[0] - WINDOW_MIN + 1)
+        val lastNight = END[2] - WINDOW_MIN - TAIL_MIN
+        val m = r.nextInt(START[0], END[0] - WINDOW_MIN - TAIL_MIN + 1)
         // La tarde no puede pasarse tanto que la noche se quede sin sus 4 horas.
         val a = r.nextInt(maxOf(START[1], m + gap), lastNight - gap + 1)
         val n = r.nextInt(maxOf(START[2], a + gap), lastNight + 1)
@@ -64,7 +66,7 @@ object NoticeClock {
             for (s in 0 until SLOTS) {
                 if (token(key, s) == lastToken) continue
                 val at = maxOf(atMinute(day, plan[s]), shown + MIN_GAP_MIN * 60_000L)
-                if (at > now && at <= atMinute(day, END[s] - WINDOW_MIN)) return at
+                if (at > now && at <= atMinute(day, END[s] - WINDOW_MIN - TAIL_MIN)) return at
             }
         }
         return 0L

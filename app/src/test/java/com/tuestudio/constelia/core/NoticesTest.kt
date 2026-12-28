@@ -29,6 +29,14 @@ class NoticesTest {
         hourText = { t, z -> "%02d:00".format(Calendar.getInstance(z).apply { timeInMillis = t }.get(Calendar.HOUR_OF_DAY)) },
     )
 
+    /** Android puede entregar la alarma justo al final de su margen: aun así debe caer dentro de la franja. */
+    @Test fun lateAlarmStillFitsItsSlot() {
+        for (seed in 0L until 300L) for (day in 20270101..20270131) {
+            val p = NoticeClock.plan(day, seed)
+            for (s in 0..2) assertEquals(s, NoticeClock.slotAt(p[s] + NoticeClock.WINDOW_MIN))
+        }
+    }
+
     /** Las tres franjas y las 4 horas, para muchos teléfonos y días, incluso si la alarma se retrasa. */
     @Test fun planRespectsWindowsAndGaps() {
         val seen = Array(3) { HashSet<Int>() }
