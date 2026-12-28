@@ -77,6 +77,8 @@ jobs:
             test ! -s crash.txt || (echo "HUBO UN CIERRE INESPERADO" && exit 1)
             bash .github/scripts/capturas.sh || true
             bash .github/scripts/toques.sh || true
+            # v1.8.4: la última estrella se coloca aunque no haya anuncio.
+            bash .github/scripts/rescate.sh
             # v1.8: ventana temática de "¿Otra pista?" y la pista que parpadea (zona y casilla exacta).
             adb shell am start -W -a android.intent.action.VIEW -d "constelia://cielo?progreso=1" >/dev/null || true; sleep 3
             adb shell am start -W -a android.intent.action.VIEW -d "constelia://cielo?pistaextra=0" >/dev/null || true; sleep 7

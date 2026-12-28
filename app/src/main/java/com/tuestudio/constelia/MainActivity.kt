@@ -33,6 +33,9 @@ class MainActivity : ComponentActivity() {
         /** Extra del widget y del recordatorio: qué abrir al entrar. */
         const val EXTRA_OPEN = "constelia.open"
         const val OPEN_DAILY = "daily"
+        /** El juego está en pantalla (los avisos temáticos no suenan entonces). */
+        @Volatile var visible = false
+            private set
     }
 
     private val vm: GameViewModel by viewModels()
@@ -88,6 +91,10 @@ class MainActivity : ComponentActivity() {
         if (BuildConfig.DEBUG && runCatching { data.getQueryParameter("rescate") }.getOrNull() != null) { vm.debugRescue(); return }
         if (BuildConfig.DEBUG) runCatching { data.getQueryParameter("pistaextra") }.getOrNull()?.let { vm.debugHint(it.toIntOrNull() ?: 0); return }
         if (BuildConfig.DEBUG && runCatching { data.getQueryParameter("progreso") }.getOrNull() != null) { vm.debugProgress(); return }
+        // v1.9: muestra ya un aviso temático (0 = mañana, 1 = tarde, 2 = noche).
+        if (BuildConfig.DEBUG) runCatching { data.getQueryParameter("aviso") }.getOrNull()?.toIntOrNull()?.let {
+            com.tuestudio.constelia.notify.SkyNotices.show(this, it.coerceIn(0, 2)); return
+        }
         // v1.5: cambia el idioma (para las capturas en inglés y portugués).
         if (BuildConfig.DEBUG) runCatching { data.getQueryParameter("idioma") }.getOrNull()?.let {
             vm.changeLanguage(this, if (it == "auto") "" else it)
@@ -103,6 +110,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
+        visible = true
         vm.onResume()
         com.tuestudio.constelia.play.PlayGames.attach(this) // v1.5: solo si está configurado
     }
@@ -110,6 +118,7 @@ class MainActivity : ComponentActivity() {
     override fun onPause() {
         // Guardado inmediato: la partida sobrevive a llamadas, mensajes o a que
         // Android cierre la app por memoria.
+        visible = false
         vm.onPause()
         super.onPause()
     }

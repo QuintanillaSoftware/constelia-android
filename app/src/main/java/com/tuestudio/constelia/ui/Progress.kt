@@ -526,14 +526,25 @@ fun ReminderSettings(vm: GameViewModel) {
     val context = LocalContext.current
     val st = vm.data.settings
     var denied by remember { mutableStateOf(false) }
-    // v1.8.2: qué aviso pidió el permiso (0 = Cielo del día, 1 = eventos del cielo).
+    // Qué aviso pidió el permiso (0 = Cielo del día, 1 = eventos del cielo, 2 = temáticos).
     var asking by remember { mutableStateOf(0) }
     val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
-        if (ok) vm.updateSettings { if (asking == 1) it.eventAlerts = true else it.reminder = true } else denied = true
+        if (ok) vm.updateSettings { when (asking) { 2 -> it.notices = true; 1 -> it.eventAlerts = true; else -> it.reminder = true } } else denied = true
     }
     fun needsPermission() = Build.VERSION.SDK_INT >= 33 && !com.tuestudio.constelia.notify.Reminders.canNotify(context)
     Spacer(Modifier.height(16.dp))
     Text(tr("AVISOS"), fontFamily = Cinzel, letterSpacing = 3.sp, color = Night.Gold, modifier = Modifier.semantics { heading() })
+    // v1.9.0: temáticos. Encendidos ya cuentan el Cielo del día y los eventos, así que los otros dos se ocultan.
+    val noticesOn = st.notices && !needsPermission()
+    Toggle(tr("Avisos del cielo: hasta 3 al día, a horas sorpresa"), noticesOn) { on ->
+        if (on && needsPermission()) { asking = 2; launcher.launch(Manifest.permission.POST_NOTIFICATIONS) }
+        else vm.updateSettings { it.notices = on }
+    }
+    if (noticesOn) {
+        Text(tr("Uno por la mañana, uno por la tarde y uno por la noche: efemérides, constelaciones, la Luna y ciudades donde ya salieron las estrellas."),
+            color = Night.Mist, fontSize = 15.sp)
+        return
+    }
     Toggle(tr("Avisarme del Cielo del día (solo si aún no lo jugué)"), st.reminder) { on ->
         if (on && needsPermission()) { asking = 0; launcher.launch(Manifest.permission.POST_NOTIFICATIONS) }
         else vm.updateSettings { it.reminder = on }

@@ -49,12 +49,6 @@ object Reminders {
         runCatching { am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, c.timeInMillis, pi) }
     }
 
-    /** Vuelve a programar según lo guardado (al reiniciar o al actualizar la app). */
-    fun reschedule(context: Context) {
-        val s = SaveStore(context).load().settings
-        schedule(context, s.reminder, s.reminderHour)
-    }
-
     fun canNotify(context: Context): Boolean =
         Build.VERSION.SDK_INT < 33 ||
             context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
@@ -78,7 +72,7 @@ object Reminders {
     /** Muestra el aviso si hoy aún no se resolvió el Cielo del día. */
     fun fire(context: Context) {
         val data = SaveStore(context).load()
-        if (!data.settings.reminder) return
+        if (!data.settings.reminder || data.settings.notices) return
         schedule(context, true, data.settings.reminderHour) // el de mañana
         if (todayKey() in data.dailySolved || !canNotify(context)) return
         ensureChannel(context)
@@ -151,11 +145,6 @@ object EventAlerts {
         }
     }
 
-    fun reschedule(context: Context) {
-        val s = SaveStore(context).load().settings
-        schedule(context, s.eventAlerts, s.reminderHour)
-    }
-
     private fun ensureChannel(context: Context) {
         if (Build.VERSION.SDK_INT < 26) return
         val nm = context.getSystemService(NotificationManager::class.java) ?: return
@@ -169,7 +158,7 @@ object EventAlerts {
 
     fun fire(context: Context) {
         val data = SaveStore(context).load()
-        if (!data.settings.eventAlerts) return
+        if (!data.settings.eventAlerts || data.settings.notices) return
         val today = keyOf(Calendar.getInstance())
         val alert = com.tuestudio.constelia.core.AstroEvents.alertsFrom(today).firstOrNull { it.dayKey == today }
         schedule(context, true, data.settings.reminderHour) // el siguiente
@@ -221,13 +210,12 @@ class ReminderReceiver : BroadcastReceiver() {
     }
 }
 
-/** Al reiniciar el teléfono o actualizar la app, se vuelve a programar el recordatorio. */
+/** Al reiniciar el teléfono, cambiar de zona horaria o actualizar la app, se vuelven a programar los avisos. */
 class ReminderBootReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         val pr = goAsync()
         Thread {
-            runCatching { Reminders.reschedule(context) }
-            runCatching { EventAlerts.reschedule(context) }
+            runCatching { Alerts.reschedule(context) }
             runCatching { com.tuestudio.constelia.widget.DailyWidget.refresh(context) }
             pr.finish()
         }.start()

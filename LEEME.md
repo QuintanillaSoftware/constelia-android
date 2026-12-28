@@ -1,5 +1,20 @@
 # Constelia: Puzle de Estrellas · v1.0.0
 
+**Novedades de la v1.9.0 (avisos temáticos):**
+- **Hasta 3 avisos al día, a horas sorpresa:** uno entre las 6 y las 11, otro entre las 12 y las 18 y otro entre las 18 y las 21, en la hora local de cada teléfono y siempre con 4 horas o más entre uno y otro (`notify/Notices.kt`, `NoticeClock`). Cada teléfono sortea sus propias horas.
+- **Qué dicen:** efemérides de la fecha, día de la semana, Luna real, eventos de `AstroEvents` y su víspera, ciudades donde en ese momento ya es de noche (se calcula la altura del Sol), constelaciones de la temporada, mitos, estrellas con nombre, adivinanzas, trucos y el progreso del jugador. En español, inglés, portugués y francés (`notify/NoticeTexts.kt` y `notify/NoticePlaces.kt`). Un texto no se repite mientras queden otros sin usar: la prueba simula un año completo sin repeticiones.
+- **Icono grande dibujado al momento:** la constelación de la que habla el aviso, o la Luna con su fase real.
+- **Encendidos por defecto.** En Android 13 o más hace falta el permiso: se ofrece una sola vez en la portada, tras el 2.º cielo. Quien antes dijo que no quería avisos no los recibe sin volver a aceptar. Se apagan en Ajustes.
+- Reemplazan al recordatorio diario y a los avisos de eventos (que siguen disponibles si se apagan los temáticos), para no pasar de 3 al día.
+- Sin servidor: alarmas inexactas del teléfono. No suenan con el juego en pantalla. Algunos teléfonos con ahorro de batería agresivo pueden retrasarlos o saltarlos; si uno ya no cabe en su franja, se omite.
+- Prueba en emulador (flujo **Probar avisos**): `.github/scripts/avisos.sh` adelanta el reloj dos días y comprueba horas y separación.
+
+**Novedades de la v1.8.4 (recompensas aunque no haya anuncio):**
+
+- **Rescate de la última estrella.** Si AdMob no tiene vídeo o el vídeo no se puede mostrar, el juego arregla la estrella igual y gratis, todas las veces que haga falta. Antes solo lo hacía una vez al día; desde la segunda, el aviso se cerraba y la estrella no se colocaba. Si el jugador cierra antes del final un vídeo que sí se mostró, todo sigue como antes.
+- **Las demás recompensas por vídeo, igual.** Pistas, cofres, cielo despejado, racha, archivo, fichas y cielos ancestrales: sin anuncio se dan gratis, ya sin el tope de una vez al día por tipo.
+- **Prueba en el emulador** (`.github/scripts/rescate.sh`): sin internet, pide dos estrellas seguidas y comprueba que el cielo se completa.
+
 **Novedades de la v1.8.3 (francés):**
 
 - **Nuevo idioma: Français.** Se elige en Ajustes › IDIOMA, o sale solo si el teléfono está en francés. Todo el juego está traducido a mano (`core/I18nFr.kt`, 1.244 textos: menús, pistas, constelaciones y sus historias, culturas, logros, eventos, avisos y política de privacidad), con el widget en francés (`values-fr`) y la opción en Ajustes de Android 13+.
@@ -87,7 +102,7 @@
 - Pie de la portada: "Un juego de Quintanilla Software".
 
 **Novedades de la v0.8.0 (4 recompensas nuevas por vídeo opcional):**
-Ninguna quita nada a quien no ve vídeos: todas suman algo extra. En los primeros 5 cielos son gratis, y si el vídeo falla, la recompensa va por nuestra cuenta (una vez al día por tipo).
+Ninguna quita nada a quien no ve vídeos: todas suman algo extra. En los primeros 5 cielos son gratis, y si el vídeo falla, la recompensa va por nuestra cuenta (siempre, desde la v1.8.4).
 1. **Salvar la racha.** Si ayer no jugaste el Cielo del día, en la tarjeta del Cielo del día aparece *"Ayer no jugaste: tu racha de N días se va a perder"* con **▶ Salvar mi racha**. Funciona si solo te perdiste un día, y una vez por semana. Después resuelve el cielo de hoy y la racha sigue creciendo. (La racha que se muestra ahora es la real: si ya se rompió, marca 0.)
 2. **Revivir más cielos pasados.** El Archivo sigue teniendo gratis los últimos 30 días. Al final aparece **Revive más cielos: ▶ +30 días**, que desbloquea 30 días más hacia atrás, para siempre, hasta un año.
 3. **Estilo de una cultura por 24 horas.** En Cielos ancestrales, al tocar una cultura desbloqueada se elige entre **Jugar un nivel especial** o **Usar su estilo por 24 h**: tus cielos libres, del día y retos usan su marco, sus colores de borde y la forma de sus estrellas (también en la revelación). La tarjeta muestra cuántas horas quedan y se puede quitar.
@@ -109,7 +124,7 @@ Ninguna quita nada a quien no ve vídeos: todas suman algo extra. En los primero
     | 8×8 | 1:10 | 1:45 | 2:20 | 2:55 |
     | 10×10 | 1:30 | 2:15 | 3:00 | 3:45 |
   - Qué recibes: se resalta la fila y la columna que faltan, se marca la celda exacta y se explica por qué la última estrella va ahí. Si alguna estrella está mal puesta, primero te dice cuál (casi siempre es la razón de que la última "no quepa"). Después queda activo el **modo rescate**: el botón **Pista** da pistas completas gratis hasta terminar ese cielo.
-  - Respeta el contrato de anuncios: se ofrece **una sola vez por cielo**, nunca interrumpe, es voluntario, en los primeros 5 cielos es **gratis** (sin vídeo) y si el vídeo falla la ayuda va por nuestra cuenta (una vez al día). Cuenta como pista en tu resultado.
+  - Respeta el contrato de anuncios: se ofrece **una sola vez por cielo**, nunca interrumpe, es voluntario, en los primeros 5 cielos es **gratis** (sin vídeo) y si el vídeo falla la ayuda va por nuestra cuenta (siempre, desde la v1.8.4). Cuenta como pista en tu resultado.
 
 **Novedades de la v0.7.1 (banda sonora épica y video más ágil):**
 - **Banda sonora épica propia** para el video (~30 s): tambores de guerra tipo taiko, metales graves, cuerdas en ostinato, coro "ah/oh", olas del mar al inicio, campanas de estrellas y un gran crescendo que termina en un acorde triunfal (de Re menor a Re mayor). Tema: los navegantes y guerreros que se guiaban por las estrellas en el mar.
@@ -149,7 +164,7 @@ Ninguna quita nada a quien no ve vídeos: todas suman algo extra. En los primero
   - **Hindú:** Saptarishi (los siete sabios), Krittika (las Pléyades) y Mriga (el ciervo). Estrellas de pétalos; emblema de loto.
   - **Polinesia:** Ka Makau Nui o Māui (el anzuelo de Māui), Matariki (las Pléyades) y Nā Hiku (los Siete). Estrellas de brújula; canoa y rosa de estrellas; marco de dientes de tiburón.
   - **Nórdica:** Karlavagnen (el carro) y Friggerock (la rueca de Frigg). Estrellas de seis brazos; barco vikingo.
-- **Colección "Cielos ancestrales"** en la portada: muestra las 6 culturas, cuáles tienes y cuáles faltan. Toca una desbloqueada para volver a jugarla viendo un **vídeo opcional** (en tus primeros 5 cielos no hay anuncios, así que es gratis). Si el vídeo falla, una vez al día va por nuestra cuenta.
+- **Colección "Cielos ancestrales"** en la portada: muestra las 6 culturas, cuáles tienes y cuáles faltan. Toca una desbloqueada para volver a jugarla viendo un **vídeo opcional** (en tus primeros 5 cielos no hay anuncios, así que es gratis). Si el vídeo falla, va por nuestra cuenta.
 - El Cielo del día y los Retos nunca se vuelven bono, para que todos jueguen lo mismo.
 - **Enlaces compartidos** ahora guardan qué constelación es (también las de las culturas). Los enlaces viejos siguen abriendo su constelación. La página web (`web/index.html`) ya conoce las 107 figuras.
 - Los emblemas, marcos y estrellas de cada cultura están dibujados con código (`ui/Cultures.kt`), sin imágenes de terceros.
@@ -294,7 +309,7 @@ Abre `app/src/test/java/com/tuestudio/constelia/core/CoreTest.kt`, haz clic dere
 |---|---|
 | **Anuncios de prueba** | Resuelve 5 cielos (los de 5×5 Fácil son rápidos). Al terminar el 5.º se pide el consentimiento solo si la ley lo exige; desde El Salvador normalmente no aparece. Los anuncios de prueba llevan la etiqueta "Test Ad". El primer intersticial llega 3 cielos después (cielo 8), y luego como máximo 1 cada 3 cielos y cada 3 minutos. |
 | **Sin anuncios en el juego** | Ni la pantalla de juego ni la portada al abrir muestran anuncios; el banner solo aparece en Archivo y Ajustes. |
-| **Vídeo con recompensa** | Pide una 2.ª pista en un mismo cielo (después de 5 cielos), o usa "Cielo despejado" en la portada. Con modo avión, la recompensa se concede igual una vez al día: "El anuncio falló; la recompensa va por nuestra cuenta". |
+| **Vídeo con recompensa** | Pide una 2.ª pista en un mismo cielo (después de 5 cielos), o usa "Cielo despejado" en la portada. Con modo avión, la recompensa se concede igual, siempre: "El anuncio falló; la recompensa va por nuestra cuenta". |
 | **Guardado que sobrevive** | Opciones de desarrollador → activa **"No conservar actividades"**. Juega, sal con el botón Inicio y vuelve: la partida debe seguir igual. También: cierra la app desde Recientes y vuelve a abrirla. |
 | **Sin internet** | Modo avión: el juego entero funciona; simplemente no hay anuncios. |
 

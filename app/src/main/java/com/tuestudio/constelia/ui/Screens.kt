@@ -501,13 +501,12 @@ fun HomeScreen(vm: GameViewModel, ads: AdService) {
 
     if (chestsOpen) ChestsDialog(vm, ads, activity, onInfo = { info = it }) { chestsOpen = false }
 
-    // v1.8.2: una sola vez, tras el 2.º cielo: ¿quiere avisos del Cielo del día y de los eventos?
+    // v1.9.0: una sola vez, tras el 2.º cielo: ¿quiere los avisos temáticos?
     if (vm.shouldAskNotify && !chestsOpen && !clearSkyOpen && !chooseFree && !challengeOpen && info == null) {
         val ctx = androidx.compose.ui.platform.LocalContext.current
         val perm = androidx.activity.compose.rememberLauncherForActivityResult(
             androidx.activity.result.contract.ActivityResultContracts.RequestPermission(),
         ) { ok -> vm.answerNotify(ok) }
-        val next = com.tuestudio.constelia.core.AstroEvents.next(vm.todayKey())
         CosmicDialog(
             title = tr("¿TE AVISO DEL CIELO?"),
             onDismiss = { vm.answerNotify(false) },
@@ -520,10 +519,9 @@ fun HomeScreen(vm: GameViewModel, ads: AdService) {
             },
             secondary = tr("Ahora no"),
         ) {
-            CosmicText(tr("Puedo avisarte una vez al día cuando el Cielo del día esté listo (si aún no lo jugaste), y la víspera y el día de cada lluvia de estrellas, eclipse o solsticio."))
-            CosmicPerks(listOf("🌙" to tr("Cielo del día a las 20:00"), "☄" to tr("Lluvias de estrellas"), "🌑" to tr("Eclipses y solsticios")))
-            next?.let { CosmicText(tr("Próximo evento: {0} {1} ({2})", it.icon, it.shownTitle, vm.formatDate(it.startKey)), Night.Gold, 15, bold = true) }
-            CosmicText(tr("Cambia la hora o apágalos cuando quieras en Ajustes ⚙."), Night.Mist, 14)
+            CosmicText(tr("El cielo tiene algo que contarte cada día. Hasta 3 avisos, a horas sorpresa: uno por la mañana, uno por la tarde y uno por la noche."))
+            CosmicPerks(listOf("🌍" to tr("Cielos del mundo"), "📖" to tr("Mitos y datos"), "☄" to tr("Lluvias de estrellas")))
+            CosmicText(tr("Apágalos cuando quieras en Ajustes ⚙."), Night.Mist, 14)
         }
     }
 
@@ -540,11 +538,10 @@ fun HomeScreen(vm: GameViewModel, ads: AdService) {
                     when (r) {
                         AdService.RewardResult.EARNED -> { vm.grantClearSky(AdPolicy.CLEAR_SKY_VIDEO_MS); info = tr("¡Listo! 15 minutos de cielo despejado.") }
                         AdService.RewardResult.CLOSED_EARLY -> info = tr("El vídeo se cerró antes del final. No pasa nada.")
-                        AdService.RewardResult.UNAVAILABLE ->
-                            if (vm.tryFallbackReward("clearsky")) {
-                                vm.grantClearSky(AdPolicy.CLEAR_SKY_VIDEO_MS)
-                                info = tr("El anuncio falló; la recompensa va por nuestra cuenta. 15 minutos de cielo despejado.")
-                            } else info = tr("Ahora no hay vídeo disponible. Inténtalo más tarde.")
+                        AdService.RewardResult.UNAVAILABLE -> {
+                            vm.grantClearSky(AdPolicy.CLEAR_SKY_VIDEO_MS)
+                            info = tr("El anuncio falló; la recompensa va por nuestra cuenta. 15 minutos de cielo despejado.")
+                        }
                     }
                 }
             },
@@ -815,10 +812,9 @@ fun GameScreen(vm: GameViewModel, ads: AdService) {
                     when (r) {
                         AdService.RewardResult.EARNED -> vm.giveNewHint()
                         AdService.RewardResult.CLOSED_EARLY -> vm.message = tr("El vídeo se cerró antes del final.")
-                        AdService.RewardResult.UNAVAILABLE ->
-                            if (vm.tryFallbackReward("hint")) {
-                                vm.giveNewHint(); vm.message = tr("El anuncio falló; la pista va por nuestra cuenta.")
-                            } else vm.message = tr("Ahora no hay vídeo disponible. Prueba Verificar, que es gratis.")
+                        AdService.RewardResult.UNAVAILABLE -> {
+                            vm.giveNewHint(); vm.message = tr("El anuncio falló; la pista va por nuestra cuenta.")
+                        }
                     }
                 }
             },
@@ -1352,8 +1348,8 @@ private fun AncestralCard(vm: GameViewModel, ads: AdService, showTitle: Boolean 
  * Aviso discreto (no es una ventana emergente) cuando el jugador lleva rato
  * atascado con la última estrella. v1.8.0: como las pistas de Añil, cada vídeo
  * arregla UNA estrella (corrige una mal puesta o enciende una que falta); si
- * aún no sale, se ofrece otra con otro vídeo. Si el vídeo falla, la ayuda va
- * por nuestra cuenta (una vez al día).
+ * aún no sale, se ofrece otra con otro vídeo. Si no hay vídeo o falla, la ayuda
+ * va por nuestra cuenta, todas las veces que haga falta (v1.8.4).
  */
 @Composable
 private fun RescueCard(vm: GameViewModel, ads: AdService, activity: android.app.Activity?) {
@@ -1381,10 +1377,11 @@ private fun RescueCard(vm: GameViewModel, ads: AdService, activity: android.app.
                     when (r) {
                         AdService.RewardResult.EARNED -> vm.startAutoSolve()
                         AdService.RewardResult.CLOSED_EARLY -> vm.message = tr("El vídeo se cerró antes del final; el cielo sigue como estaba.")
-                        AdService.RewardResult.UNAVAILABLE ->
-                            if (vm.tryFallbackReward("rescue")) {
-                                vm.startAutoSolve(); vm.message = tr("El anuncio falló; la ayuda va por nuestra cuenta.")
-                            } else vm.message = tr("Ahora no hay vídeo disponible. Prueba Verificar, que es gratis.")
+                        // v1.8.4: sin vídeo, la estrella se arregla igual, siempre (sin tope diario):
+                        // el jugador nunca se queda atascado porque AdMob no tenga anuncio.
+                        AdService.RewardResult.UNAVAILABLE -> {
+                            vm.startAutoSolve(); vm.message = tr("El anuncio falló; la ayuda va por nuestra cuenta.")
+                        }
                     }
                 }
             }, modifier = Modifier.fillMaxWidth().heightIn(min = 50.dp),
@@ -1477,9 +1474,7 @@ private fun ChestsDialog(vm: GameViewModel, ads: AdService, activity: android.ap
                 when (r) {
                     AdService.RewardResult.EARNED -> opened(vm.openChest())
                     AdService.RewardResult.CLOSED_EARLY -> onInfo(tr("El vídeo se cerró antes del final. Tu cofre sigue guardado."))
-                    AdService.RewardResult.UNAVAILABLE ->
-                        if (vm.tryFallbackReward("chest")) opened(vm.openChest(), tr("El anuncio falló; va por nuestra cuenta. "))
-                        else onInfo(tr("Ahora no hay vídeo disponible. Tu cofre sigue guardado."))
+                    AdService.RewardResult.UNAVAILABLE -> opened(vm.openChest(), tr("El anuncio falló; va por nuestra cuenta. "))
                 }
             }
         },
@@ -1521,17 +1516,15 @@ private fun EarnedNote(e: com.tuestudio.constelia.core.SkyRewards.Earned) {
 /**
  * Vídeo opcional con recompensa (contrato de anuncios): antes del 6.º cielo es
  * gratis; si el vídeo no está disponible, la recompensa va por nuestra cuenta
- * una vez al día por tipo; si se cierra antes, no se pierde nada.
+ * siempre (v1.8.4); si se cierra antes, no se pierde nada.
  */
 fun showReward(vm: GameViewModel, ads: AdService, activity: android.app.Activity?, type: String, onInfo: (String) -> Unit, grant: () -> Unit) {
     if (vm.rewardsFree || activity == null) { grant(); return }
     ads.showRewarded(activity, "recompensa_$type") { r ->
         when (r) {
-            AdService.RewardResult.EARNED -> grant()
+            // v1.8.4: sin vídeo disponible, la recompensa se da igual, sin tope diario.
+            AdService.RewardResult.EARNED, AdService.RewardResult.UNAVAILABLE -> grant()
             AdService.RewardResult.CLOSED_EARLY -> onInfo(tr("El vídeo se cerró antes del final. Puedes intentarlo de nuevo."))
-            AdService.RewardResult.UNAVAILABLE ->
-                if (vm.tryFallbackReward(type)) grant()
-                else onInfo(tr("Ahora no hay vídeo disponible. Inténtalo más tarde."))
         }
     }
 }
