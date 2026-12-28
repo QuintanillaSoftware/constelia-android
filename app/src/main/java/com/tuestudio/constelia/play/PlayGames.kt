@@ -15,9 +15,9 @@ import java.lang.ref.WeakReference
 /**
  * Google Play Juegos (v1.5.0): guardado en la nube y clasificaciones. Es opcional.
  *
- * Solo se enciende cuando el proyecto tiene sus identificadores de Play Console
- * en res/values/games-ids.xml (ver LEEME). Mientras estén vacíos, el juego no
- * inicia Play Juegos, no muestra nada nuevo y funciona exactamente igual.
+ * Los identificadores de Play Console van en res/values/games-ids.xml. Con el ID
+ * del proyecto (v1.9.1) el inicio de sesión es automático; las clasificaciones y
+ * la nube no se muestran hasta que existan sus identificadores.
  *
  * - **Clasificaciones**: mejor tiempo por tamaño de tablero (5×5 a 10×10) y
  *   total de cielos resueltos.
@@ -52,12 +52,22 @@ object PlayGames {
         }
     )
 
-    /** Llamar en onCreate/onResume de la actividad. */
+    /** ¿Ya existen las clasificaciones en Play Console? Sin ellas no se muestra la sección en Progreso. */
+    fun featuresReady(context: Context): Boolean =
+        configured(context) && context.getString(R.string.leaderboard_solved).isNotBlank()
+
+    /** Llamar en Application.onCreate: Google conecta solo a quien ya tiene perfil de Play Juegos. */
+    fun init(context: Context) {
+        if (started || !configured(context)) return
+        runCatching { PlayGamesSdk.initialize(context.applicationContext); started = true }
+    }
+
+    /** Llamar en onResume de la actividad: actualiza si hay sesión. */
     fun attach(activity: Activity) {
         activityRef = WeakReference(activity)
-        if (!configured(activity)) return
+        init(activity)
+        if (!started) return
         runCatching {
-            if (!started) { PlayGamesSdk.initialize(activity.applicationContext); started = true }
             PlayGames.getGamesSignInClient(activity).isAuthenticated.addOnCompleteListener { t ->
                 signedIn = t.isSuccessful && t.result?.isAuthenticated == true
             }

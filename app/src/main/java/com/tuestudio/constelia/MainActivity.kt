@@ -25,6 +25,7 @@ class ConsteliaApp : Application() {
         // Firebase (si el APK trae google-services.json): estadísticas y cierres inesperados.
         com.tuestudio.constelia.data.Telemetry.init(this)
         runCatching { com.tuestudio.constelia.data.Telemetry.setLanguage(resources.configuration.locales[0].language) }
+        com.tuestudio.constelia.play.PlayGames.init(this) // v1.9.1: inicio de sesión automático
     }
 }
 
