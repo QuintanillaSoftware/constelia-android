@@ -68,7 +68,7 @@ adb shell am start -W -n com.quintanillasoftware.constelia/com.tuestudio.constel
 sleep 8
 tap_text "Saltar ›" || true; sleep 2
 tap_text "Nombre de jugador" || true
-adb shell input text "Aldo"; adb shell input keyevent 111
+adb shell input text "Luna"; adb shell input keyevent 111
 tap_text "Empezar" || true; sleep 2
 tap_text "Ya sé jugar" || true; sleep 3
 snap 00-inicio

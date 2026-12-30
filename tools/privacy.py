@@ -14,18 +14,17 @@ import html, os
 
 STUDIO = {
     "name": "Quintanilla Software",
-    "owner": "Aldo Moisés Quintanilla Quintanilla",
     "country": "El Salvador",
     "email": "quintanillasoftware@gmail.com",
     "url": "https://quintanillasoftware.github.io/constelia/privacidad.html",
 }
-UPDATED = "27 de diciembre de 2026"
+UPDATED = "29 de diciembre de 2026"
 
 S = STUDIO
 SECTIONS = [
     ("Quiénes somos", [
-        f"Constelia: Puzle de estrellas (en adelante, «Constelia» o «el juego») es una aplicación de {S['name']}, estudio independiente de "
-        f"{S['owner']}, con sede en {S['country']}. Esta política explica qué datos usa el juego, para qué y qué opciones tienes.",
+        f"Constelia: Puzle de estrellas (en adelante, «Constelia» o «el juego») es una aplicación de {S['name']}, estudio independiente "
+        f"con sede en {S['country']}. Esta política explica qué datos usa el juego, para qué y qué opciones tienes.",
         f"Contacto para cualquier pregunta sobre privacidad: {S['email']}.",
     ]),
     ("Resumen", [

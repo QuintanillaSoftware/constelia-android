@@ -10,16 +10,16 @@ class I18nTest {
 
     @Test fun spanishIsUnchanged() {
         I18n.lang = I18n.ES
-        assertEquals("Hola, Aldo ✦", tr("Hola, {0} ✦", "Aldo"))
+        assertEquals("Hola, Luna ✦", tr("Hola, {0} ✦", "Luna"))
         assertEquals("Ajustes", tr("Ajustes"))
     }
 
     @Test fun englishAndPortuguese() {
         I18n.lang = I18n.EN
-        assertEquals("Hi, Aldo ✦", tr("Hola, {0} ✦", "Aldo"))
+        assertEquals("Hi, Luna ✦", tr("Hola, {0} ✦", "Luna"))
         assertEquals("Settings", tr("Ajustes"))
         I18n.lang = I18n.PT
-        assertEquals("Olá, Aldo ✦", tr("Hola, {0} ✦", "Aldo"))
+        assertEquals("Olá, Luna ✦", tr("Hola, {0} ✦", "Luna"))
         assertEquals("Ajustes", tr("Ajustes"))
     }
 
@@ -61,7 +61,7 @@ class I18nTest {
         assertEquals("Conquistas", tr("Logros"))
         I18n.lang = I18n.FR
         assertEquals("Réglages", tr("Ajustes"))
-        assertEquals("Salut, Aldo ✦", tr("Hola, {0} ✦", "Aldo"))
+        assertEquals("Salut, Luna ✦", tr("Hola, {0} ✦", "Luna"))
         assertEquals("Grande Ourse", tr("Osa Mayor"))
     }
 
