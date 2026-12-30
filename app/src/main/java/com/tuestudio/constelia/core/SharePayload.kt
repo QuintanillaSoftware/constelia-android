@@ -26,7 +26,7 @@ data class SharePayload(
         /** Orden de la lista de 10 constelaciones de las versiones 0.3 a 0.5. */
         val LEGACY = listOf("Ori", "Cru", "UMa", "Cas", "Sco", "Lyr", "Cyg", "Leo", "CMa", "Tau")
 
-        const val WEB_BASE = "https://amoisesquintanilla-create.github.io/constelia-cielo/"
+        const val WEB_BASE = "https://quintanillasoftware.github.io/constelia-cielo/"
 
         fun decode(s: String): SharePayload? = runCatching {
             val p = String(B64.decode(s.trim()), Charsets.UTF_8).split("|")

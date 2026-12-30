@@ -25,7 +25,7 @@ class NoticesTest {
     }.timeInMillis
 
     private fun ctx(now: Long, slot: Int, daily: Boolean = true) = NoticeContext(
-        now = now, zone = sv, slot = slot, playerName = "Aldo", totalSolved = 30, mapLit = 30, dailySolved = daily,
+        now = now, zone = sv, slot = slot, playerName = "Luna", totalSolved = 30, mapLit = 30, dailySolved = daily,
         hourText = { t, z -> "%02d:00".format(Calendar.getInstance(z).apply { timeInMillis = t }.get(Calendar.HOUR_OF_DAY)) },
     )
 

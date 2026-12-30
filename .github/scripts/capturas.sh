@@ -25,7 +25,7 @@ sleep 7; rawshot 00-video-primera-vez
 tap_text "Saltar ›" || true
 shot 01-perfil
 tap_text "Nombre de jugador" || true
-adb shell input text "Aldo"
+adb shell input text "Luna"
 adb shell input keyevent 111 # cerrar teclado
 tap_text "Empezar" || true
 shot 02-tutorial

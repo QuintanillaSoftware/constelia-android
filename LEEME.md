@@ -1,5 +1,9 @@
 # Constelia: Puzle de Estrellas · v1.0.0
 
+**Novedades de la v1.9.2 (solo la empresa):**
+- Acerca de y la política de privacidad (4 idiomas) nombran únicamente a Quintanilla Software, sin personas.
+- El enlace para compartir un cielo usa ahora `quintanillasoftware.github.io/constelia-cielo/`. La página vive en el repositorio del sitio.
+
 **Novedades de la v1.9.1 (avisos de Play Console):**
 - **androidx.fragment 1.9.2.** Los SDK de Google traían la 1.1.0, que Play Console marca como obsoleta. Se sube con una restricción en `app/build.gradle.kts`.
 - **Google Play Juegos encendido:** inicio de sesión automático con el ID del proyecto en `games-ids.xml`. Las clasificaciones y el guardado en la nube siguen ocultos hasta crear los 7 marcadores en Play Console. Con el APK de prueba no conecta, porque su firma no está registrada.
@@ -222,7 +226,7 @@ Ninguna quita nada a quien no ve vídeos: todas suman algo extra. En los primero
 **Novedades de la v0.3.0:**
 - **Final animado:** al resolver, cada estrella se enciende una por una, todas palpitan unos 3 segundos, vuelan a la constelación y se quedan brillando suavemente. Fondo de espacio exterior con nebulosas y estrellas que titilan.
 - **Nombre de jugador:** se pide la primera vez (y se cambia en Ajustes). Se guarda solo en el teléfono.
-- **Compartir con enlace:** el mensaje incluye un enlace. Al tocarlo, se abre Constelia en una pantalla de espacio a pantalla completa con la constelación, quién la compartió, el tiempo, la fecha y la hora; solo tiene "Volver" e "Ir a mi inicio". Si la otra persona no tiene la app, la misma página muestra la constelación en el navegador. No usa servidor: los datos van dentro del enlace y la página es gratuita en GitHub Pages (carpeta `web/`, publicada en el repositorio público `constelia-cielo`).
+- **Compartir con enlace:** el mensaje incluye un enlace. Al tocarlo, se abre Constelia en una pantalla de espacio a pantalla completa con la constelación, quién la compartió, el tiempo, la fecha y la hora; solo tiene "Volver" e "Ir a mi inicio". Si la otra persona no tiene la app, la misma página muestra la constelación en el navegador. No usa servidor: los datos van dentro del enlace y la página es gratuita en GitHub Pages (carpeta `web/`, publicada en el sitio del estudio, carpeta `constelia-cielo/`).
 - **Portada más clara:** cielos resueltos, racha diaria y mejor tiempo arriba. La racha solo sube con el Cielo del día (ahora se explica en la tarjeta).
 - **Mejores tiempos:** nueva pantalla con tiempo, constelación, tamaño, dificultad, modo, fecha y hora; filtro por tamaño.
 - Los tamaños del cielo libre ya no se cortan ("10×10").

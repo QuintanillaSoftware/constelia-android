@@ -57,7 +57,6 @@ object Studio {
     const val TAGLINE = "Ideas que cobran vida."
     const val LINE = "Estudio independiente de videojuegos, tecnología y soluciones informáticas"
     const val COUNTRY = "El Salvador"
-    const val FOUNDER = "Aldo Moisés Quintanilla Quintanilla"
     const val YEAR = "2026"
     /**
      * Datos reales (8-dic-2026). Si cambian, cámbialos aquí y en tools/privacy.py.
@@ -141,9 +140,6 @@ fun AboutScreen(vm: GameViewModel) {
                 Text("${Studio.LINE}.", fontFamily = Inter, fontSize = 15.sp, color = Studio.BlancoNiebla,
                     textAlign = TextAlign.Center, modifier = Modifier.padding(top = 6.dp))
                 Text(Studio.COUNTRY, fontFamily = Inter, fontSize = 15.sp, color = Studio.BlancoNiebla.copy(alpha = 0.75f))
-                Spacer(Modifier.height(12.dp))
-                Text(tr("Diseño y desarrollo"), fontFamily = Inter, fontSize = 13.sp, letterSpacing = 1.sp, color = Studio.BlancoNiebla.copy(alpha = 0.7f))
-                Text(Studio.FOUNDER, fontFamily = Inter, fontWeight = FontWeight.SemiBold, fontSize = 16.sp, color = Studio.BlancoNiebla, textAlign = TextAlign.Center)
                 Spacer(Modifier.height(12.dp))
                 Text(tr("Soporte"), fontFamily = Inter, fontSize = 13.sp, letterSpacing = 1.sp, color = Studio.BlancoNiebla.copy(alpha = 0.7f))
                 if (Studio.EMAIL.isNotBlank()) TextButton(onClick = { open("mailto:${Studio.EMAIL}?subject=Constelia%20${BuildConfig.VERSION_NAME}") }) { Text(Studio.EMAIL, fontFamily = Inter, fontSize = 14.sp, maxLines = 1, color = Studio.LimaVector) }
