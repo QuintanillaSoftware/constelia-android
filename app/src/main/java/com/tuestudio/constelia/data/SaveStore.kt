@@ -54,7 +54,12 @@ class AppData {
     var adBeforeNextSky = false
     var streak = 0
     var bestStreak = 0
-    var lastDailySolved = 0 // AAAAMMDD
+    /** Último día que contó para la racha (AAAAMMDD). Desde la v1.10 vale cualquier cielo; el nombre se conserva por las partidas guardadas. */
+    var lastDailySolved = 0
+    /** v1.10: misiones de la noche: día al que pertenecen, metas con su avance y si ya se recogió el premio. */
+    var missionsDay = 0
+    val missions = ArrayList<com.tuestudio.constelia.core.Missions.Mission>()
+    var missionsClaimed = false
     val dailySolved = HashSet<Int>()
     /** Culturas desbloqueadas en los Cielos ancestrales ("azteca", "egipcia"...). */
     val unlockedCultures = LinkedHashSet<String>()
@@ -212,6 +217,9 @@ class SaveStore(context: Context) {
         put("streak", d.streak)
         put("bestStreak", d.bestStreak)
         put("lastDailySolved", d.lastDailySolved)
+        put("missionsDay", d.missionsDay)
+        put("missions", JSONArray(d.missions.map { it.encode() }))
+        put("missionsClaimed", d.missionsClaimed)
         put("freeHintsTodayKey", d.freeHintsTodayKey)
         put("tutorialDone", d.tutorialDone)
         put("promoSeen", d.promoSeen)
@@ -283,6 +291,9 @@ class SaveStore(context: Context) {
         d.streak = o.optInt("streak")
         d.bestStreak = o.optInt("bestStreak")
         d.lastDailySolved = o.optInt("lastDailySolved")
+        d.missionsDay = o.optInt("missionsDay")
+        o.optJSONArray("missions")?.let { a -> for (i in 0 until a.length()) com.tuestudio.constelia.core.Missions.Mission.decode(a.optString(i))?.let { d.missions += it } }
+        d.missionsClaimed = o.optBoolean("missionsClaimed")
         d.freeHintsTodayKey = o.optInt("freeHintsTodayKey")
         d.tutorialDone = o.optBoolean("tutorialDone", false)
         d.promoSeen = o.optBoolean("promoSeen", false)

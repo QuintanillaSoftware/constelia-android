@@ -71,7 +71,7 @@ shot 06-juego-marcas
 tap_text "Verificar" || true
 shot 07-juego-verificar
 # Niveles especiales (Cielos ancestrales), abiertos con el enlace de prueba.
-for c in azteca egipcia arabe hindu polinesia nordica; do
+for c in maya azteca inca egipcia china arabe hindu polinesia nordica; do
   adb shell am start -W -a android.intent.action.VIEW -d "constelia://cielo?especial=$c" >/dev/null
   sleep 3; shot "10-especial-$c"
   tap_text "Comenzar ✦" || true

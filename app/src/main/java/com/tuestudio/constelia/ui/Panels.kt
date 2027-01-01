@@ -162,7 +162,8 @@ internal fun SkyTabs(labels: List<String>, selected: Int, onSelect: (Int) -> Uni
                     .selectable(selected = on, role = Role.Tab) { onSelect(k) },
                 contentAlignment = Alignment.Center,
             ) {
-                Text(label, color = if (on) Night.BgBottom else Night.Text, fontSize = 15.sp, maxLines = 1,
+                Text(label, color = if (on) Night.BgBottom else Night.Text, maxLines = 1, softWrap = false,
+                    autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(10.sp, 15.sp, 0.5.sp),
                     fontWeight = if (on) FontWeight.SemiBold else FontWeight.Medium)
             }
         }

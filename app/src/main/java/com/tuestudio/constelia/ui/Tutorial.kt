@@ -118,7 +118,7 @@ private fun rulePages() = listOf(
     ),
     RulePage(
         tr("Tus herramientas"),
-        tr("✦ Estrella: pon o quita una estrella.\n✕ Marca X: anota \"aquí seguro NO va estrella\". Ayuda a ver dónde quedan lugares libres.\n✎ Nota: un puntito de \"quizá aquí\". No cuenta para la solución.\n\nPista te enseña el siguiente paso lógico. No hay vidas: equivocarte no cuesta nada, pero el reloj sigue corriendo ⏱."),
+        tr("✦ Estrella: pon o quita una estrella.\n✕ Marca X: anota \"aquí seguro NO va estrella\". Ayuda a ver dónde quedan lugares libres.\n✎ Nota: un puntito de \"quizá aquí\". No cuenta para la solución.\n\nPista llama a Lucero: te muestra dónde mirar, te explica por qué y tú haces el movimiento. No hay vidas: equivocarte no cuesta nada, pero el reloj sigue corriendo ⏱."),
         stars = listOf(1), xs = listOf(0, 2, 3, 4, 5, 6), pencil = listOf(8, 15),
     ),
     RulePage(

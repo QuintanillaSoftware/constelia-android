@@ -24,6 +24,7 @@ import androidx.compose.ui.text.drawText
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlin.math.PI
@@ -161,10 +162,11 @@ internal val DefaultSkyTime: State<Float> = androidx.compose.runtime.mutableStat
  *    pantalla, el cielo da un salto a la velocidad de la luz.
  *
  * @param calm en el tablero va más tranquilo y tenue para no distraer.
+ * @param alive constelaciones completas que pasean por lo alto (v1.10; solo en la portada).
  * @param realTime false = siempre de noche (ajuste "Cielo según la hora real" apagado).
  */
 @Composable
-fun LivingSky(modifier: Modifier = Modifier.fillMaxSize(), calm: Boolean = false, seed: Int = 11, realTime: Boolean = true) {
+fun LivingSky(modifier: Modifier = Modifier.fillMaxSize(), calm: Boolean = false, seed: Int = 11, realTime: Boolean = true, alive: List<Constellation> = emptyList()) {
     val tz = remember { java.util.TimeZone.getDefault() }
     val stars = remember(seed) {
         val rnd = Random(seed)
@@ -373,6 +375,9 @@ fun LivingSky(modifier: Modifier = Modifier.fillMaxSize(), calm: Boolean = false
             }
         }
 
+        // v1.10: las constelaciones que completó el jugador pasean por su cielo.
+        if (!calm) strollingCreature(alive, tRaw, reduce)
+
         // Cometa: cruza despacio cada ~45 s con su cola larga.
         if (!calm && !reduce) {
             val cp = 45f
@@ -565,7 +570,7 @@ fun ShimmerTitle(text: String, fontSizeSp: Int = 34, modifier: Modifier = Modifi
         text, modifier = modifier,
         style = androidx.compose.ui.text.TextStyle(
             fontSize = fontSizeSp.sp, fontFamily = Cinzel,
-            letterSpacing = 6.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
+            letterSpacing = 6.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold, textAlign = TextAlign.Center,
             brush = Brush.linearGradient(
                 listOf(Night.Gold, Color(0xFFFFF6D8), Night.Gold),
                 start = Offset(x * 900f - 160f, 0f), end = Offset(x * 900f + 160f, 60f),

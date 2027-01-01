@@ -91,6 +91,14 @@ class GameSession(
         return commitIfChanged(before)
     }
 
+    /** v1.10: pone el mismo valor en varias casillas (pistas). Cuenta como un solo paso de deshacer. */
+    fun setAll(where: List<Int>, value: Int): Boolean {
+        if (solved) return false
+        val before = snapshot()
+        for (i in where) { cells[i] = value; if (value != Cell.EMPTY) pencil[i] = false }
+        return commitIfChanged(before)
+    }
+
     private fun setStarToggle(i: Int, autoX: Boolean) {
         if (cells[i] == Cell.STAR) cells[i] = Cell.EMPTY
         else { cells[i] = Cell.STAR; pencil[i] = false; if (autoX) autoMark(i) }

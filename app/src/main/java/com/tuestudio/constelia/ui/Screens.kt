@@ -141,9 +141,11 @@ fun AppRoot(vm: GameViewModel, ads: AdService) {
         // Cielo vivo detrás de todas las pantallas (más tranquilo en el tablero
         // y cuando la constelación propia está en primer plano).
         @Suppress("UNUSED_VARIABLE") val dvSky = vm.dataVersion
+        val awake = remember(vm.mapLit) { StarMap.awake(vm.mapLit) }
         LivingSky(
             calm = vm.screen == Screen.GAME || vm.screen == Screen.REVEAL || vm.screen == Screen.SHARED || vm.screen == Screen.PROMO || vm.screen == Screen.MAP,
             realTime = vm.data.settings.realSky,
+            alive = if (vm.screen == Screen.HOME) awake else emptyList(),
         )
         // Cada pantalla entra con su propia animación: al avanzar llega desde la
         // profundidad (y el cielo salta a la velocidad de la luz); al regresar,
@@ -263,6 +265,7 @@ fun HomeScreen(vm: GameViewModel, ads: AdService) {
     var challengeOpen by remember { mutableStateOf(false) }
     var clearSkyOpen by remember { mutableStateOf(false) }
     var chestsOpen by remember { mutableStateOf(false) }
+    var missionsOpen by remember { mutableStateOf(false) }
 
     Column(
         Modifier.fillMaxSize().systemBarsPadding().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 12.dp),
@@ -315,7 +318,7 @@ fun HomeScreen(vm: GameViewModel, ads: AdService) {
                 Text(tr("CIELO DEL DÍA"), fontFamily = Serif, letterSpacing = 3.sp, color = Night.Gold, modifier = Modifier.weight(1f))
                 Box(
                     Modifier.size(36.dp).clip(CircleShape).clickable {
-                        info = tr("La racha diaria sube al resolver el Cielo del día en días seguidos (tu mejor racha: {0}). Los cielos libres suman a tus cielos resueltos y a tus récords.", d.bestStreak)
+                        info = tr("La racha sube cada día que resuelves al menos un cielo, sea el que sea: el del día, uno libre, un reto… Tu mejor racha: {0}.", d.bestStreak)
                     },
                     contentAlignment = Alignment.Center,
                 ) { Text("ⓘ", color = Night.Mist, fontSize = 20.sp, modifier = Modifier.semantics { contentDescription = tr("Qué es la racha diaria") }) }
@@ -332,7 +335,7 @@ fun HomeScreen(vm: GameViewModel, ads: AdService) {
                             color = Night.Text, fontSize = 15.sp)
                         OutlinedButton(onClick = {
                             showReward(vm, ads, activity, "streak", { info = it }) {
-                                vm.saveStreak(); info = tr("¡Racha salvada! Resuelve el cielo de hoy para que siga creciendo.")
+                                vm.saveStreak(); info = tr("¡Racha salvada! Resuelve cualquier cielo hoy para que siga creciendo.")
                             }
                         }, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
                             Text(if (vm.rewardsFree) tr("✦ Salvar mi racha") else tr("▶ Salvar mi racha (vídeo)"), color = Night.Gold, maxLines = 1)
@@ -345,6 +348,9 @@ fun HomeScreen(vm: GameViewModel, ads: AdService) {
                 when { dailyDone -> tr("Ver cielo resuelto ✓"); dailyInProgress -> tr("Continuar"); else -> tr("Jugar") },
             ) { vm.openDaily(today) }
         }
+
+        // ---- v1.10: misiones de la noche (desde el segundo cielo, para no abrumar al empezar) ----
+        if (d.totalSolved >= 1) MissionsCard(vm) { missionsOpen = true }
 
         // ---- v1.4: evento astronómico (solo en su fecha) ----
         EventCard(vm, vm.dataVersion)
@@ -498,10 +504,12 @@ fun HomeScreen(vm: GameViewModel, ads: AdService) {
         )
     }
 
+    if (missionsOpen) MissionPrizeDialog(vm, ads, activity, onInfo = { info = it }) { missionsOpen = false }
+
     if (chestsOpen) ChestsDialog(vm, ads, activity, onInfo = { info = it }) { chestsOpen = false }
 
     // v1.9.0: una sola vez, tras el 2.º cielo: ¿quiere los avisos temáticos?
-    if (vm.shouldAskNotify && !chestsOpen && !clearSkyOpen && !chooseFree && !challengeOpen && info == null) {
+    if (vm.shouldAskNotify && !chestsOpen && !missionsOpen && !clearSkyOpen && !chooseFree && !challengeOpen && info == null) {
         val ctx = androidx.compose.ui.platform.LocalContext.current
         val perm = androidx.activity.compose.rememberLauncherForActivityResult(
             androidx.activity.result.contract.ActivityResultContracts.RequestPermission(),
@@ -666,8 +674,8 @@ fun GameScreen(vm: GameViewModel, ads: AdService) {
                 version = version,
                 selectedCell = vm.selectedCell,
                 highlight = vm.data.settings.highlight,
-                hintFocus = if (hint != null) hint.hint.focus else emptyList(),
-                hintCell = if (vm.autoCell >= 0) vm.autoCell else if (hint != null && (hint.level >= 3 || hint.hint.isError)) hint.hint.cell else -1,
+                hintFocus = emptyList(),
+                hintCell = vm.autoCell,
                 errorCell = vm.errorCell,
                 onTap = { i, long -> vm.onCellTap(i, long) },
                 onDragStart = { vm.onDragStart(it) },
@@ -680,13 +688,9 @@ fun GameScreen(vm: GameViewModel, ads: AdService) {
                     }
                 },
             )
-            // v1.8: lo que señala la pista parpadea con contraste fuerte y la casilla exacta late.
-            HintPulseLayer(
-                focus = if (hint != null) hint.hint.focus else emptyList(),
-                cell = if (vm.autoCell >= 0) vm.autoCell else if (hint != null && (hint.level >= 3 || hint.hint.isError)) hint.hint.cell else -1,
-                n = s.n, insetFrac = boardInsetFrac(theme), motion = vm.data.settings.motion,
-                modifier = Modifier.matchParentSize(),
-            )
+            // v1.10: Lucero cuenta la pista sobre el tablero; el anillo de siempre marca lo que arregla el rescate.
+            if (hint != null) HintGuideLayer(hint, s.puzzle, boardInsetFrac(theme), vm.data.settings.motion, vm.hintMiss, Modifier.matchParentSize())
+            else HintPulseLayer(emptyList(), vm.autoCell, s.n, boardInsetFrac(theme), vm.data.settings.motion, Modifier.matchParentSize())
             // Cielo reactivo: titileos, nubes y estrella fugaz por encima del tablero.
             BoardFxLayer(vm.fx, s.n, boardInsetFrac(theme), Modifier.matchParentSize())
             // v1.4: con TalkBack, casillas que se pueden recorrer y tocar (sin TalkBack no hay nada).
@@ -706,28 +710,7 @@ fun GameScreen(vm: GameViewModel, ads: AdService) {
     }
     val panel: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit = {
         if (hint != null) {
-            Surface(color = Night.Surface, shape = RoundedCornerShape(12.dp), modifier = Modifier.fillMaxWidth()) {
-                Column(Modifier.padding(12.dp)) {
-                    // v1.8: en palabras sencillas: dónde mirar → por qué → qué hacer.
-                    val h = hint.hint
-                    val where = h.where.ifBlank { null }
-                    if (hint.level >= 3 || h.isError) Text(h.action, color = Night.Gold, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
-                    Text(
-                        when {
-                            hint.level == 1 && h.isError -> if (where != null) tr("👀 Algo no encaja en lo que parpadea: {0}.", where) else tr("👀 Algo no encaja en lo que parpadea.")
-                            hint.level == 1 -> if (where != null) tr("👀 Mira lo que parpadea: {0}.", where) else tr("👀 Mira lo que parpadea.")
-                            else -> h.explanation
-                        },
-                        color = Night.Text, fontSize = 17.sp,
-                    )
-                    Row {
-                        if (hint.level < 3) TextButton(onClick = { vm.requestHint() }) {
-                            Text(if (hint.level == 1) tr("¿Por qué?") else tr("Muéstrame la casilla"), color = Night.Gold)
-                        }
-                        TextButton(onClick = { vm.dismissHint() }) { Text(tr("Cerrar"), color = Night.Mist) }
-                    }
-                }
-            }
+            HintBubble(hint, vm.data.settings.motion, { vm.nextHintScene() }, { vm.applyHint() }, { vm.replayHint() }) { vm.dismissHint() }
         } else if (vm.offerRescue) {
             RescueCard(vm, ads, activity)
         } else {
@@ -749,6 +732,8 @@ fun GameScreen(vm: GameViewModel, ads: AdService) {
                 modifier = Modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite },
             )
         }
+        // Con la pista abierta, lo demás se aparta: una sola cosa que mirar.
+        if (hint == null) {
         Spacer(Modifier.height(8.dp))
 
         // Selector de modo explícito (ficha v2.1): evita marcar una cosa por otra.
@@ -782,6 +767,7 @@ fun GameScreen(vm: GameViewModel, ads: AdService) {
             color = Night.Mist, fontSize = 14.sp, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth(),
         )
         }
+        }
     if (wide) {
         Row(Modifier.fillMaxSize().padding(horizontal = 14.dp, vertical = 8.dp)) {
             Column(Modifier.weight(1f).fillMaxHeight()) { top() }
@@ -808,7 +794,7 @@ fun GameScreen(vm: GameViewModel, ads: AdService) {
             primary = tr("¡A atraparlas!"), onPrimary = { vm.closeVerifyIntro() }, secondary = null,
         ) {
             CosmicText(tr("Mientras juegas, cruzan estrellas fugaces por el tablero. Tócalas antes de que se vayan."))
-            CosmicPerks(listOf("🌠" to tr("Atrapa {0}", 5), "✓" to tr("Activa Verificar"), "🔎" to tr("Revisa tu cielo")))
+            CosmicPerks(listOf("🌠" to tr("Atrapa {0}", 5), "✅" to tr("Activa Verificar"), "🔎" to tr("Revisa tu cielo")))
             CosmicText(tr("Verificar empieza dormido: cada 5 estrellas te dan un uso. Lo que juntes se guarda para el próximo cielo."), Night.Mist, 15)
         }
     }
@@ -835,8 +821,8 @@ fun GameScreen(vm: GameViewModel, ads: AdService) {
             },
             secondary = tr("Ahora no, sigo yo"),
         ) {
-            CosmicText(tr("El telescopio del astrónomo puede mostrarte el camino. Ya usaste la pista gratis de este cielo: con un vídeo opcional te doy otra."))
-            CosmicPerks(listOf("👀" to tr("Dónde mirar"), "💡" to tr("Por qué"), "⭐" to tr("La casilla exacta")))
+            CosmicText(tr("Lucero puede volver a mostrarte el camino. Ya usaste la pista gratis de este cielo: con un vídeo opcional te da otra."))
+            CosmicPerks(listOf("👀" to tr("Dónde mirar"), "💡" to tr("Por qué"), "👆" to tr("Tú la tocas")))
             CosmicText(tr("☄ Gana pistas abriendo cofres y resolviendo cielos difíciles sin pistas"), Night.Mist, 14)
         }
     }
@@ -959,16 +945,18 @@ fun RevealScreen(vm: GameViewModel, ads: AdService) {
                             (if (s.hintsUsed == 0) "✨" else "${s.hintsUsed}") to (if (s.hintsUsed == 0) tr("sin pistas") else tr("pistas usadas")),
                         ))
                         val best = vm.data.bestTimes[n]
-                        if (vm.lastSolveWasRecord || best != null || vm.lastSolveWasDaily) PanelDivider()
+                        if (vm.lastSolveWasRecord || best != null || vm.streakGrew) PanelDivider()
                         if (vm.lastSolveWasRecord) IconLine("⏱", tr("¡NUEVO RÉCORD en {0}×{1}! ⏱✨", n, n).replace(" ⏱✨", ""), Night.Gold)
                         else best?.let { IconLine("⏱", tr("Tu récord en {0}×{1}: {2}. ¿Puedes bajarlo?", n, n, vm.formatTime(it)), Night.Mist) }
-                        if (vm.lastSolveWasDaily) IconLine("🔥", tr("Racha diaria: {0} ✦", vm.data.streak))
+                        if (vm.streakGrew) IconLine("🔥", tr("Racha diaria: {0} ✦", vm.data.streak))
                         vm.lastPromotion?.let { up ->
                             if (vm.sessionKey == "free") IconLine("⚡", tr("⚡ ¡Vas volando! Dos cielos rápidos y sin pistas: el siguiente sube a {0}.", up.shown).removePrefix("⚡ "), Night.Gold)
                         }
                     }
                     Panel(tr("TUS RECOMPENSAS")) {
                         vm.lastEarned?.let { EarnedNote(it) }
+                        for (m in vm.lastMissions) IconLine(m.icon, tr("Misión cumplida: {0}", m.text), Night.Gold)
+                        if (vm.lastMissions.isNotEmpty() && vm.missionPrizeReady) IconLine("🎁", tr("¡Las tres misiones! Tu premio te espera en la portada."), Night.Gold)
                         vm.lastUnlockedCulture?.let { IconLine("🔓", tr("🔓 ¡Desbloqueaste el {0}! Ya está en tu colección.", it.shownTitle).removePrefix("🔓 "), it.star) }
                         ChestNote(vm)
                         NewAchievementsNote(vm, vm.lastNewAchievements)
@@ -990,7 +978,7 @@ fun RevealScreen(vm: GameViewModel, ads: AdService) {
                 OutlinedButton(onClick = {
                     val send = Intent(Intent.ACTION_SEND).apply { type = "text/plain"; putExtra(Intent.EXTRA_TEXT, vm.shareText()) }
                     activity?.startActivity(Intent.createChooser(send, tr("Compartir o retar a un amigo")))
-                }, modifier = Modifier.weight(1f).heightIn(min = 54.dp)) { Text(tr("Compartir / Retar"), color = Night.Text, textAlign = TextAlign.Center) }
+                }, modifier = Modifier.weight(1f).heightIn(min = 54.dp), contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 8.dp)) { Text(tr("Compartir / Retar"), color = Night.Text, textAlign = TextAlign.Center) }
                 val up = vm.lastPromotion
                 GoldButton(
                     when {
@@ -1320,7 +1308,7 @@ fun SpecialIntroScreen(vm: GameViewModel) {
     }
 }
 
-/** Tarjeta de la portada: las 6 culturas, cuáles están desbloqueadas y cómo volver a jugarlas. */
+/** Tarjeta de la portada: las 9 culturas, cuáles están desbloqueadas y cómo volver a jugarlas. */
 @Composable
 private fun AncestralCard(vm: GameViewModel, ads: AdService, showTitle: Boolean = true, onInfo: (String) -> Unit) {
     val activity = LocalActivity.current
@@ -1636,7 +1624,7 @@ fun FactSheetDialog(cons: Constellation, facts: ConstellationFacts, onClose: () 
 private fun LitStarNote(ls: LitStar, onMap: () -> Unit) {
     val who = if (ls.name.isNotBlank()) tr("{0}, en {1}", ls.name, ls.map.cons.shownName) else tr("una estrella de {0}", ls.map.cons.shownName)
     val lit = tr("✦ Encendiste {0} ({1} de {2})", who, ls.k + 1, ls.map.size).removePrefix("✦ ")
-    IconLine("🗺", if (ls.completes) lit + "\n" + tr("¡Completaste {0}! Ya brilla entera en tu mapa.", ls.map.cons.shownName) else lit, onClick = onMap)
+    IconLine("🗺", if (ls.completes) lit + "\n" + tr("¡Completaste {0}! Abre tu mapa y mira cómo cobra vida.", ls.map.cons.shownName) else lit, onClick = onMap)
 }
 
 /**

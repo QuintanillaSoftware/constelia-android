@@ -8,7 +8,7 @@ import com.tuestudio.constelia.core.tr
  * - Las 88 constelaciones oficiales de la Unión Astronómica Internacional, con
  *   figuras dibujadas a partir de las posiciones REALES de sus estrellas
  *   (ver [SkyData], generado por tools/gen.py).
- * - Constelaciones de 6 culturas (azteca, egipcia, árabe, hindú, polinesia y
+ * - Constelaciones de 9 culturas (azteca, egipcia, árabe, hindú, polinesia y
  *   nórdica) para los niveles especiales "Cielo ancestral". Cada una usa las
  *   estrellas reales con las que esa cultura las identificó.
  *
@@ -61,7 +61,10 @@ object Constellations {
      * Siempre la misma para el mismo código.
      */
     fun forPuzzle(code: String, n: Int, culture: String? = null): Constellation {
-        val pool = if (culture != null) cultural[culture] ?: all else all
+        // v1.10: de una cultura salen todas sus figuras, también las de dos o tres estrellas
+        // (las que sobran del tablero se apagan al volar).
+        cultural[culture]?.let { return it[hash(code) % it.size] }
+        val pool = all
         val good = pool.filter { it.points.size in n..(n + 9) }
         val list = if (good.isNotEmpty()) good else pool.sortedByDescending { it.points.size }.take(3)
         return list[hash(code) % list.size]

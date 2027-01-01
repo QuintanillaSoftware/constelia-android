@@ -15,7 +15,7 @@ package com.tuestudio.constelia.core
  */
 object AncestralSky {
     /** Orden en que se van presentando las culturas. */
-    val ORDER = listOf("azteca", "egipcia", "arabe", "hindu", "polinesia", "nordica")
+    val ORDER = listOf("maya", "azteca", "inca", "egipcia", "china", "arabe", "hindu", "polinesia", "nordica")
 
     /** Cada cuántos cielos libres aparece un bono. */
     const val EVERY = 4

@@ -97,13 +97,13 @@ fun AboutScreen(vm: GameViewModel) {
             Text("CONSTELIA", fontFamily = Cinzel, fontWeight = FontWeight.Bold, fontSize = 30.sp, lineHeight = 36.sp, color = Night.Gold)
             Text(tr("Versión {0} · compilación {1}", BuildConfig.VERSION_NAME, BuildConfig.VERSION_CODE), color = Night.Mist, fontSize = 14.sp)
             PanelDivider()
-            JustifiedText(tr("Un puzle de lógica: coloca una estrella por fila, columna y zona, sin que se toquen, y enciende las 88 constelaciones del cielo y los cielos de 6 culturas antiguas."))
+            JustifiedText(tr("Un puzle de lógica: coloca una estrella por fila, columna y zona, sin que se toquen, y enciende las 88 constelaciones del cielo y los cielos de 9 culturas antiguas."))
         }
 
         // --- Accesos directos
         TileGrid(listOf(
             HomeTile("🌐", tr("Página web"), tr("Conoce el estudio")) { open(Studio.WEB) },
-            HomeTile("✉", tr("Soporte"), tr("Escríbenos")) { open("mailto:${Studio.EMAIL}?subject=Constelia%20${BuildConfig.VERSION_NAME}") },
+            HomeTile("✉️", tr("Soporte"), tr("Escríbenos")) { open("mailto:${Studio.EMAIL}?subject=Constelia%20${BuildConfig.VERSION_NAME}") },
             HomeTile("🔒", tr("Tu privacidad"), tr("Qué datos se usan")) { vm.screen = Screen.PRIVACY },
             HomeTile("📜", tr("Créditos"), tr("Arte y licencias")) { vm.screen = Screen.CREDITS },
         ))

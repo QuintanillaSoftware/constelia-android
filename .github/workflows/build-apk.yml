@@ -81,14 +81,8 @@ jobs:
             bash .github/scripts/rescate.sh
             # v1.10: 5 estrellas fugaces activan Verificar.
             bash .github/scripts/fugaces.sh || touch fugaces-fallo
-            # v1.8: ventana temática de "¿Otra pista?" y la pista que parpadea (zona y casilla exacta).
-            adb shell am start -W -a android.intent.action.VIEW -d "constelia://cielo?progreso=1" >/dev/null || true; sleep 3
-            adb shell am start -W -a android.intent.action.VIEW -d "constelia://cielo?pistaextra=0" >/dev/null || true; sleep 7
-            adb exec-out screencap -p > capturas/30-otra-pista.png || true
-            adb shell am start -W -a android.intent.action.VIEW -d "constelia://cielo?pistaextra=1" >/dev/null || true; sleep 5
-            adb exec-out screencap -p > capturas/31-pista-zona.png || true
-            adb shell am start -W -a android.intent.action.VIEW -d "constelia://cielo?pistaextra=3" >/dev/null || true; sleep 5
-            adb exec-out screencap -p > capturas/32-pista-casilla.png || true
+            # v1.10: pistas con Lucero, misiones, constelaciones vivas y culturas nuevas.
+            bash .github/scripts/novedades.sh || true
             adb shell am start -W -a android.intent.action.VIEW -d "constelia://cielo?d=MXxBbGRvfDJ8NXwwfDE0ODAwMHwwfDE3NjUwMDAwMDAwMDB8Q05TVC0wNlk2LTBH"
             sleep 6
             adb logcat -d -b crash | grep -i constelia > crash2.txt || true

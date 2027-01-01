@@ -10,6 +10,7 @@ byname, bybayer = {}, {}
 for hid, v in N.items():
     if v.get('name'): byname.setdefault(v['name'], int(hid))
     if v.get('bayer'): bybayer.setdefault((v['bayer'], v['c']), int(hid))
+byname['Tarazed'] = 97278  # el catálogo repite el nombre en Eta Aquilae
 def star(ref):
     if isinstance(ref, tuple):
         if ref[0] == 'radec': return [ref[1], ref[2]]
@@ -94,6 +95,29 @@ CULTURES = [
    ("pol-makau", "Ka Makau Nui o Māui", "El gran anzuelo de Māui · Escorpión", "Con este anzuelo el semidiós Māui sacó islas del fondo del mar.", lines_of('Sco')),
    ("pol-matariki", "Matariki", "Las Pléyades", "Su salida marca el año nuevo maorí; en Hawái se llaman Makaliʻi.", PLEIADES),
    ("pol-nahiku", "Nā Hiku", "Los Siete · la Osa Mayor", "Los navegantes hawaianos la usan para hallar el norte en sus viajes en canoa.", DIPPER),
+ ]),
+ # v1.10.0. Fuentes: Freidel, Schele y Parker, Maya Cosmos (1993); D. Tedlock (1985); B. Tedlock (1999);
+ # revista Glifos del INAH (Orión = Ak Ek', Pléyades = Tzab, fogón = Alnitak, Saiph y Rigel).
+ ("maya", [
+   ("may-aak", "Áak Ekʼ", "La estrella tortuga · Orión", "Los mayas veían una tortuga celeste en Orión; de su caparazón renace el dios del maíz.", lines_of('Ori')),
+   ("may-fogon", "Oxib Xkʼubʼ", "Las tres piedras del fogón · Orión", "Alnitak, Saiph y Rigel son las tres piedras del fogón; la nebulosa de Orión es su humo.", chain(['Alnitak', 'Saiph', 'Rigel', 'Alnitak'])),
+   ("may-tzab", "Tzab", "El cascabel de la serpiente · las Pléyades", "Tzab es el cascabel de la víbora: un racimo de estrellas al final de su cola.", PLEIADES),
+   ("may-sinaan", "Sinaʼan", "El alacrán · Escorpión", "Los mayas también vieron un alacrán en estas estrellas; Antares es la más brillante.", lines_of('Sco')),
+ ]),
+ # Fuentes: Urton, At the Crossroads of the Earth and the Sky (1981); Polo de Ondegardo (s. XVI);
+ # Orlove, Chiang y Cane, Nature 403 (2000), para las Pléyades y la siembra de la papa.
+ ("inca", [
+   ("inc-qollqa", "Qollqa", "El granero · las Pléyades", "En junio, los agricultores andinos miran su brillo para decidir cuándo sembrar la papa.", PLEIADES),
+   ("inc-urkuchillay", "Urkuchillay", "La llama de colores · Lira", "Los pastores la veneraban para que cuidara sus rebaños; lo contó un cronista del siglo XVI.", lines_of('Lyr')),
+   ("inc-nawi", "Llamaq Ñawin", "Los ojos de la llama · Alfa y Beta Centauri", "Son los ojos de la gran llama oscura que los incas veían en la Vía Láctea.", chain(['Rigil Kentaurus', 'Hadar'])),
+   ("inc-chakana", "Huchʼuy Chakana", "La chakana pequeña · la Cruz del Sur", "Chakana quiere decir puente o escalera: une el mundo de abajo con el de arriba.", lines_of('Cru')),
+ ]),
+ # Fuentes: las 28 mansiones y los asterismos clásicos (Xin = σ, α y τ Sco; Zhinü = α, ε y ζ Lyr; Hegu = β, α y γ Aql).
+ ("china", [
+   ("chi-beidou", "Běidǒu", "El cucharón del norte · la Osa Mayor", "Su mango gira con las estaciones: al caer la noche apunta al este en primavera.", DIPPER),
+   ("chi-xin", "Xīn", "El corazón del dragón · Antares", "Es el corazón del Dragón Azul del Este, una de las 28 casas de la Luna.", chain(['Alniyat', 'Antares', 'Paikauhale'])),
+   ("chi-zhinu", "Zhīnǚ", "La tejedora · Vega", "La tejedora del cielo espera al otro lado de la Vía Láctea a su amor, el pastor.", chain([('ε1', 'Lyr'), 'Vega', ('ζ1', 'Lyr')])),
+   ("chi-niulang", "Niúláng", "El pastor · Altair", "Cruza la Vía Láctea una noche al año, sobre un puente de urracas, para ver a la tejedora.", chain(['Tarazed', 'Altair', 'Alshain'])),
  ]),
  ("nordica", [
    ("nor-karlavagn", "Karlavagnen", "El carro · la Osa Mayor", "En Escandinavia se le llamó el carro de Odín y después el carro de Carlos.", DIPPER),
@@ -195,7 +219,7 @@ def facts(key, segs):
             lab = star_label(h)
             if lab: stars.append((MAG[h], lab))
     stars = sorted(set(stars))[:3]
-    st = "|".join(f"{lab} · magnitud {m:.1f}".replace('.', ',') for m, lab in stars)
+    st = "|".join(f"{lab} · magnitud {m:.1f}".replace('.', ',').replace('-0,0', '0,0') for m, lab in stars)
     # centro (vector medio)
     vx = vy = vz = 0
     for ra, de in verts:

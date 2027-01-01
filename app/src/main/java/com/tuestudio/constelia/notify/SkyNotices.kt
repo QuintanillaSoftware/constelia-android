@@ -132,7 +132,7 @@ object SkyNotices {
             NoticeContext(
                 now = now, zone = TimeZone.getDefault(), slot = slot,
                 playerName = data.playerName, totalSolved = data.totalSolved,
-                streak = if (data.lastDailySolved == yesterday || data.lastDailySolved == today) data.streak else 0,
+                streak = if (data.lastDailySolved == yesterday) data.streak else 0, // si hoy ya contó, no hay nada que recordar
                 dailySolved = dailySolved, mapLit = data.mapStars,
                 lastPlayedAt = data.records.maxOfOrNull { it.atMs } ?: 0L,
                 eventsSolved = data.eventsSolved,

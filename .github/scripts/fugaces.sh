@@ -32,7 +32,8 @@ while [ $SECONDS -lt $end ] && [ $got -lt 5 ]; do
     # Punto al 70 % del camino (en milésimas del tablero): se toca hasta que la estrella llega ahí.
     read SX SY < <(echo "$l" | sed 's/.* star //')
     X=$(( BX + BI + (BW - 2*BI) * SX / 1000 )); Y=$(( BY + BI + (BW - 2*BI) * SY / 1000 ))
-    for k in 1 2 3 4 5 6 7 8; do adb shell input tap $X $Y; done
+    # Tarda ~2,5 s en llegar ahí y el teléfono virtual es lento: se toca sin parar durante 4 s.
+    adb shell "end=\$((\$(date +%s)+4)); while [ \$(date +%s) -lt \$end ]; do input tap $X $Y; done"
     got=$(adb logcat -d -s ConsteliaDemo:I | grep -c " caught ")
     echo "atrapadas: $got"
     [ $got -eq 3 ] && adb exec-out screencap -p > capturas/41-fugaces-tres.png

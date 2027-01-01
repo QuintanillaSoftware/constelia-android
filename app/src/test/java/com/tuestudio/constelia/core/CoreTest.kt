@@ -242,9 +242,14 @@ class AncestralSkyTest {
     fun bonusEveryFourthFreeSky() {
         org.junit.Assert.assertNull(AncestralSky.bonusFor(0, emptySet()))
         org.junit.Assert.assertNull(AncestralSky.bonusFor(2, emptySet()))
-        org.junit.Assert.assertEquals("azteca", AncestralSky.bonusFor(3, emptySet()))   // el 4.º cielo
-        org.junit.Assert.assertEquals("egipcia", AncestralSky.bonusFor(7, setOf("azteca")))
+        org.junit.Assert.assertEquals("maya", AncestralSky.bonusFor(3, emptySet()))   // el 4.º cielo
+        org.junit.Assert.assertEquals("azteca", AncestralSky.bonusFor(7, setOf("maya")))
         org.junit.Assert.assertNull(AncestralSky.bonusFor(8, setOf("azteca")))
+        // Quien ya tenía las 6 primeras encuentra enseguida las nuevas.
+        val old = setOf("azteca", "egipcia", "arabe", "hindu", "polinesia", "nordica")
+        org.junit.Assert.assertEquals("maya", AncestralSky.bonusFor(27, old))
+        org.junit.Assert.assertEquals("inca", AncestralSky.bonusFor(31, old + "maya"))
+        org.junit.Assert.assertEquals("china", AncestralSky.bonusFor(35, old + "maya" + "inca"))
         // Con todas desbloqueadas, se turnan sin fallar.
         val all = AncestralSky.ORDER.toSet()
         for (t in 0..60) AncestralSky.bonusFor(t, all)?.let { org.junit.Assert.assertTrue(it in all) }
@@ -476,8 +481,8 @@ class ClearHintsTest {
             val p = Generator.generate(7, Difficulty.DIFICIL, seed)
             val s = GameSession(p)
             val h = HintEngine.hint(s)!!
-            assertTrue(h.where.isNotBlank())
-            assertTrue(h.action.contains("casilla que late"))
+            assertTrue(h.scenes.first().text.isNotBlank())
+            assertTrue(h.targets.isNotEmpty())
             assertTrue(h.focus.isNotEmpty())
         }
     }

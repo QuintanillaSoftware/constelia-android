@@ -406,7 +406,7 @@ private fun StatLine(label: String, value: String) {
 @Composable
 private fun SizeTable(vm: GameViewModel, recs: List<SolveRecord>) {
     Row(Modifier.fillMaxWidth().padding(bottom = 4.dp)) {
-        for ((t, w) in listOf(tr("Tablero") to 1.1f, tr("Cielos") to 1.2f, tr("Mejor") to 1f, tr("Media") to 1.1f, tr("Sin pistas") to 1.1f)) {
+        for ((t, w) in listOf(tr("Tablero") to 1.15f, tr("Cielos") to 1f, tr("Mejor") to 1.15f, tr("Media") to 1.1f, tr("Sin pistas") to 1.1f)) {
             Text(t, color = Night.Mist, fontSize = 13.sp, lineHeight = 15.sp, modifier = Modifier.weight(w), textAlign = TextAlign.Center)
         }
     }
@@ -423,11 +423,11 @@ private fun SizeTable(vm: GameViewModel, recs: List<SolveRecord>) {
                 contentDescription = tr("{0} por {1}: {2} resueltos, mejor {3}, promedio {4}, {5} por ciento sin pistas", n, n, list.size, vm.formatTime(best), vm.formatTime(avg), clean)
             },
         ) {
-            Text("${n}×${n}", color = Night.Text, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1.1f), textAlign = TextAlign.Center)
-            Text("${list.size}", color = Night.Text, modifier = Modifier.weight(1.2f), textAlign = TextAlign.Center)
-            Text(vm.formatTime(best), color = Night.Gold, modifier = Modifier.weight(1f), textAlign = TextAlign.Center)
-            Text(vm.formatTime(avg), color = Night.Text, modifier = Modifier.weight(1.1f), textAlign = TextAlign.Center)
-            Text("$clean%", color = Night.Text, modifier = Modifier.weight(1.1f), textAlign = TextAlign.Center)
+            Text("${n}×${n}", color = Night.Text, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1.15f), textAlign = TextAlign.Center, fontSize = 15.sp, maxLines = 1, softWrap = false)
+            Text("${list.size}", color = Night.Text, modifier = Modifier.weight(1f), textAlign = TextAlign.Center, fontSize = 15.sp, maxLines = 1, softWrap = false)
+            Text(vm.formatTime(best), color = Night.Gold, modifier = Modifier.weight(1.15f), textAlign = TextAlign.Center, fontSize = 15.sp, maxLines = 1, softWrap = false)
+            Text(vm.formatTime(avg), color = Night.Text, modifier = Modifier.weight(1.1f), textAlign = TextAlign.Center, fontSize = 15.sp, maxLines = 1, softWrap = false)
+            Text("$clean%", color = Night.Text, modifier = Modifier.weight(1.1f), textAlign = TextAlign.Center, fontSize = 15.sp, maxLines = 1, softWrap = false)
         }
         if (n != sizes.last()) HorizontalDivider(color = Night.Mist.copy(alpha = 0.18f))
     }
