@@ -37,5 +37,15 @@ for f in may-tzab inc-nawi chi-zhinu; do link ficha=$f; sleep 4; foto "12-ficha-
 link pantalla=estadisticas; sleep 3; foto 13-estadisticas
 link acerca=1; sleep 3; foto 14-acerca
 link resuelto=1; sleep 16; foto 15-final; bajar; foto 15-final-2; bajar; foto 15-final-3
+# v1.10.1: las pantallas ordenadas en recuadros.
+link pantalla=archivo; sleep 3; foto 16-archivo; toca "Por resolver" && { sleep 1; foto 16-archivo-pendientes; }
+link pantalla=tiempos; sleep 3; foto 17-tiempos; toca "7×7" && { sleep 1; foto 17-tiempos-7; }
+link pantalla=logros; sleep 3; foto 18-logros; toca "Rango" && { sleep 1; foto 18-logros-rango; }; toca "Eventos" && { sleep 1; foto 18-logros-eventos; }
+link pantalla=ajustes; sleep 3; foto 19-ajustes; bajar; foto 19-ajustes-2; bajar; foto 19-ajustes-3
+link pantalla=culturas; sleep 3; foto 20-culturas
+link pantalla=comojugar; sleep 3; foto 21-como-se-juega
+link pantalla=estadisticas; sleep 3; toca "Calendario" && { sleep 1; foto 22-calendario; }
+link pantalla=tiempos; sleep 3; adb shell input tap 540 1050; sleep 4; foto 23-tiempo-constelacion
+link pantalla=inicio; sleep 3; bajar; bajar; foto 24-inicio-abajo
 adb shell wm size reset; adb shell wm density reset; sleep 3
 exit 0

@@ -7,6 +7,7 @@ import com.tuestudio.constelia.audio.SoundPlayer
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.foundation.clickable
@@ -77,7 +78,7 @@ fun ProfileScreen(vm: GameViewModel) {
             Text(if (first) tr("¡Bienvenido! ¿Cómo te llamas?") else tr("Cambiar tu nombre de jugador"),
                 color = Night.Text, fontSize = 20.sp, textAlign = TextAlign.Center)
             Text(tr("Así sabrán tus amigos quién les compartió una constelación. Se guarda solo en tu teléfono."),
-                color = Night.Mist, fontSize = 17.sp, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 6.dp))
+                color = Night.Mist, fontSize = 15.sp, lineHeight = 21.sp, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 6.dp))
             Spacer(Modifier.height(20.dp))
             OutlinedTextField(
                 value = name, onValueChange = { name = it.take(20) }, singleLine = true,
@@ -117,35 +118,40 @@ fun SharedSkyScreen(vm: GameViewModel, ads: com.tuestudio.constelia.ads.AdServic
                     Text(if (vm.sharedIsMine) tr("‹ Mejores tiempos") else tr("‹ Volver"), color = Night.Text, fontSize = 18.sp)
                 }
             }
-            if (vm.sharedIsMine) {
-                Text(tr("Tu cielo resuelto · puesto {0} · {1}", vm.mineRank, tr(vm.mineMode)), color = Night.Mist, fontSize = 17.sp, textAlign = TextAlign.Center)
-            } else {
-                Text(tr("{0} te comparte", p.player), color = Night.Mist, fontSize = 17.sp)
-            }
-            culture?.let { c ->
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    CultureEmblem(c, Modifier.size(34.dp))
-                    Spacer(Modifier.width(8.dp))
-                    Text(c.shownTitle, color = c.star, fontSize = 17.sp)
+            Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), horizontalAlignment = Alignment.CenterHorizontally) {
+                if (vm.sharedIsMine) {
+                    Text(tr("Tu cielo resuelto · puesto {0} · {1}", vm.mineRank, tr(vm.mineMode)), color = Night.Mist, fontSize = 17.sp, textAlign = TextAlign.Center)
+                } else {
+                    Text(tr("{0} te comparte", p.player), color = Night.Mist, fontSize = 17.sp)
+                }
+                culture?.let { c ->
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        CultureEmblem(c, Modifier.size(34.dp))
+                        Spacer(Modifier.width(8.dp))
+                        Text(c.shownTitle, color = c.star, fontSize = 17.sp)
+                    }
+                }
+                Text(cons.shownName, fontFamily = Cinzel, fontSize = 34.sp, color = Night.Text, textAlign = TextAlign.Center)
+                Text(cons.shownPopular, color = Night.Gold, textAlign = TextAlign.Center)
+                Box(Modifier.padding(vertical = 8.dp).widthIn(max = 250.dp).fillMaxWidth()) {
+                    Canvas(Modifier.fillMaxWidth().aspectRatio(1f).padding(16.dp)) {
+                        drawConstellation(cons, Offset.Zero, size.width, clock.value, pulse = 0.45f)
+                    }
+                }
+                Panel {
+                    FigureRow(listOf(
+                        vm.formatTime(p.timeMs) to tr("tiempo"),
+                        "${p.n}×${p.n}" to p.difficulty.shown,
+                        "${p.hints}" to if (p.hints == 1) tr("pista") else tr("pistas"),
+                    ))
+                    PanelDivider()
+                    JustifiedText(cons.shownNote, size = 15)
+                    if (vm.sharedIsMine) FactSheetLink(vm, ads, cons)
+                    PanelDivider()
+                    Text(tr("Resuelto el {0}", formatDateTime(p.atMs)), color = Night.Mist, fontSize = 14.sp)
+                    Text(tr("Código del cielo: {0}", p.code), color = Night.Mist, fontSize = 14.sp)
                 }
             }
-            Text(cons.shownName, fontFamily = Cinzel, fontSize = 34.sp, color = Night.Text, textAlign = TextAlign.Center)
-            Text(cons.shownPopular, color = Night.Gold, textAlign = TextAlign.Center)
-            Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
-                Canvas(Modifier.fillMaxWidth().aspectRatio(1f).padding(16.dp)) {
-                    drawConstellation(cons, Offset.Zero, size.width, clock.value, pulse = 0.45f)
-                }
-            }
-            Text(cons.shownNote, color = Night.Text, textAlign = TextAlign.Center, fontSize = 17.sp)
-            if (vm.sharedIsMine) FactSheetLink(vm, ads, cons)
-            Spacer(Modifier.height(10.dp))
-            Text("⏱ ${vm.formatTime(p.timeMs)}", color = Night.Gold, fontSize = 26.sp, fontFamily = Cinzel)
-            Text(
-                "${p.n}×${p.n} ${p.difficulty.shown} · " + if (p.hints == 0) tr("sin pistas ✨") else tr("{0} pista(s)", p.hints),
-                color = Night.Text,
-            )
-            Text(tr("Resuelto el {0}", formatDateTime(p.atMs)), color = Night.Mist, fontSize = 16.sp)
-            Text(tr("Código del cielo: {0}", p.code), color = Night.Mist, fontSize = 16.sp)
             Spacer(Modifier.height(14.dp))
             if (vm.sharedIsMine) OutlinedButton(
                 onClick = { vm.closeShared() }, modifier = Modifier.fillMaxWidth(),
@@ -158,64 +164,4 @@ fun SharedSkyScreen(vm: GameViewModel, ads: com.tuestudio.constelia.ads.AdServic
     }
 }
 
-// =====================================================================
-// Mejores tiempos
-// =====================================================================
-
-@Composable
-fun RecordsScreen(vm: GameViewModel) {
-    BackHandler { vm.goHome() }
-    val all = vm.data.records
-    val sizes = all.map { it.n }.distinct().sorted()
-    var filter by remember { mutableStateOf<Int?>(null) }
-    val list = all.filter { filter == null || it.n == filter }.sortedBy { it.timeMs }.take(30)
-    Column(Modifier.fillMaxSize().systemBarsPadding()) {
-        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(8.dp)) {
-            TextButton(onClick = { vm.goHome() }) { Text("‹", fontSize = 26.sp, color = Night.Text, modifier = Modifier.semantics { contentDescription = tr("Volver") }) }
-            Text(tr("MEJORES TIEMPOS"), fontFamily = Cinzel, letterSpacing = 3.sp, color = Night.Text)
-        }
-        if (sizes.isNotEmpty()) {
-            Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                RecChip(tr("Todos"), filter == null) { filter = null }
-                for (sz in sizes) RecChip("${sz}×$sz", filter == sz) { filter = sz }
-            }
-        }
-        if (list.isNotEmpty()) Text(tr("Toca un tiempo para ver su constelación ✦"), color = Night.Mist, fontSize = 15.sp,
-            modifier = Modifier.padding(start = 20.dp, top = 8.dp))
-        Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 20.dp)) {
-            if (list.isEmpty()) {
-                Text(tr("Aún no hay tiempos. Resuelve un cielo y aparecerá aquí."), color = Night.Mist, modifier = Modifier.padding(top = 24.dp))
-            }
-            list.forEachIndexed { i, r ->
-                Row(
-                    // Tocar un tiempo abre su constelación en el espacio.
-                    Modifier.fillMaxWidth().clickable { vm.openRecord(r, i + 1) }.padding(vertical = 10.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Text("${i + 1}.", color = if (i < 3) Night.Gold else Night.Mist, modifier = Modifier.padding(end = 10.dp))
-                    Column(Modifier.weight(1f)) {
-                        Text("${vm.formatTime(r.timeMs)} · ${tr(r.constellation)}", color = Night.Text, fontSize = 18.sp)
-                        Text(
-                            "${r.n}×${r.n} ${tr(r.difficulty)} · ${tr(r.mode)}" + if (r.hints == 0) tr(" · sin pistas") else tr(" · {0} pista(s)", r.hints),
-                            color = Night.Mist, fontSize = 16.sp,
-                        )
-                        Text(formatDateTime(r.atMs), color = Night.Mist, fontSize = 15.sp)
-                    }
-                    Text("✦ ›", color = Night.Gold, fontSize = 20.sp)
-                }
-                HorizontalDivider(color = Night.Surface)
-            }
-        }
-    }
-}
-
-@Composable
-private fun RecChip(text: String, selected: Boolean, onClick: () -> Unit) {
-    FilterChip(
-        selected = selected, onClick = onClick, label = { Text(text, fontSize = 15.sp) },
-        colors = FilterChipDefaults.filterChipColors(
-            selectedContainerColor = Night.Gold, selectedLabelColor = Night.BgBottom, labelColor = Night.Text,
-        ),
-    )
-}
 

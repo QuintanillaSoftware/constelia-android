@@ -1,5 +1,6 @@
 package com.tuestudio.constelia.ui
 
+import com.tuestudio.constelia.core.countOf
 import com.tuestudio.constelia.core.tr
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -7,6 +8,7 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
 import com.tuestudio.constelia.audio.SoundPlayer
 import android.content.Intent
 import android.net.Uri
@@ -197,6 +199,8 @@ fun AppRoot(vm: GameViewModel, ads: AdService) {
                 }
             }
         }
+        // A medianoche, con el juego abierto, todo lo de «hoy» cambia solo.
+        LaunchedEffect(Unit) { while (true) { delay(20_000); vm.checkNewDay() } }
         if (vm.debugGallery) GalleryExport { vm.debugGallery = false }
         vm.debugFacts?.let { k ->
             val c = Constellations.byKey(k); val f = SkyFacts.of(k)
@@ -386,14 +390,14 @@ fun HomeScreen(vm: GameViewModel, ads: AdService) {
                 else tr("{0} de {1} cielos", d.chestProgress, com.tuestudio.constelia.core.Chests.SKIES_PER_CHEST),
                 highlight = readyChests > 0) { chestsOpen = true },
             HomeTile("🗺", tr("Mapa estelar"), mapNote, highlight = fresh > 0) { vm.openMap() },
-            HomeTile("🏛", tr("Cielos ancestrales"), tr("{0} de {1}", d.unlockedCultures.size, Cultures.all.size)) { vm.screen = Screen.CULTURES },
+            HomeTile("🏛", tr("Cielos ancestrales"), countOf(d.unlockedCultures.size, Cultures.all.size)) { vm.screen = Screen.CULTURES },
             HomeTile("🤝", tr("Reto a un amigo"), tr("Juega un código")) { challengeOpen = true },
             HomeTile("🏆", tr("Mejores tiempos"), null) { vm.screen = Screen.RECORDS },
             HomeTile("🗓", tr("Archivo"), tr("Días anteriores")) { vm.screen = Screen.ARCHIVE },
             HomeTile("📖", tr("Cómo se juega"), null) { vm.openHowTo() },
             // v1.4: logros y estadísticas.
             HomeTile("🏅", tr("Logros"), vm.unseenAchievements.let { u ->
-                if (u > 0) "✦ ${if (u == 1) tr("1 nuevo") else tr("{0} nuevos", u)}" else tr("{0} de {1}", d.achievements.size, com.tuestudio.constelia.core.Achievements.all.size)
+                if (u > 0) "✦ ${if (u == 1) tr("1 nuevo") else tr("{0} nuevos", u)}" else countOf(d.achievements.size, com.tuestudio.constelia.core.Achievements.all.size)
             }, highlight = vm.unseenAchievements > 0) { vm.screen = Screen.ACHIEVEMENTS },
             HomeTile("📊", tr("Estadísticas"), tr("Tu progreso")) { vm.screen = Screen.STATS },
             HomeTile("ℹ️", tr("Acerca de"), tr("Versión {0}", com.tuestudio.constelia.BuildConfig.VERSION_NAME)) { vm.screen = Screen.ABOUT },
@@ -591,16 +595,7 @@ internal fun HomeTileView(t: HomeTile, modifier: Modifier) {
 fun CulturesScreen(vm: GameViewModel, ads: AdService) {
     BackHandler { vm.goHome() }
     var info by remember { mutableStateOf<String?>(null) }
-    Column(Modifier.fillMaxSize().systemBarsPadding()) {
-        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(8.dp)) {
-            TextButton(onClick = { vm.goHome() }) { Text("‹", fontSize = 26.sp, color = Night.Text, modifier = Modifier.semantics { contentDescription = tr("Volver") }) }
-            Text(tr("CIELOS ANCESTRALES"), fontFamily = Cinzel, letterSpacing = 3.sp, color = Night.Text)
-        }
-        Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 20.dp)) {
-            AncestralCard(vm, ads, showTitle = false) { info = it }
-            Spacer(Modifier.height(24.dp))
-        }
-    }
+    PanelScreen(tr("CIELOS ANCESTRALES"), { vm.goHome() }) { AncestralPanels(vm, ads) { info = it } }
     info?.let { msg -> CosmicNotice(msg) { info = null } }
 }
 
@@ -984,7 +979,7 @@ fun RevealScreen(vm: GameViewModel, ads: AdService) {
                 val up = vm.lastPromotion
                 GoldButton(
                     when {
-                        vm.sessionKey == "free" && up != null -> tr("Subir a {0} ⚡", up.shown)
+                        vm.sessionKey == "free" && up != null -> tr("Subir a {0} ⚡", up.shown).replace(" ⚡", "\u00A0⚡")
                         vm.sessionKey == "free" -> tr("Siguiente cielo")
                         else -> tr("Inicio")
                     }, Modifier.weight(1f),
@@ -1001,57 +996,6 @@ fun RevealScreen(vm: GameViewModel, ads: AdService) {
 }
 
 // =====================================================================
-// Archivo de cielos (últimos 30 días, offline gracias a semillas deterministas)
-// =====================================================================
-
-@Composable
-fun ArchiveScreen(vm: GameViewModel, ads: AdService) {
-    val activity = LocalActivity.current
-    BackHandler { vm.goHome() }
-    @Suppress("UNUSED_VARIABLE") val dv = vm.dataVersion
-    var info by remember { mutableStateOf<String?>(null) }
-    info?.let { msg -> CosmicNotice(msg) { info = null } }
-    Column(Modifier.fillMaxSize().systemBarsPadding()) {
-        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(8.dp)) {
-            TextButton(onClick = { vm.goHome() }) { Text("‹", fontSize = 26.sp, color = Night.Text, modifier = Modifier.semantics { contentDescription = tr("Volver") }) }
-            Text(tr("ARCHIVO DE CIELOS"), fontFamily = Serif, letterSpacing = 3.sp, color = Night.Text)
-        }
-        Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 20.dp)) {
-            for (off in 0 until vm.data.archiveDays) {
-                val k = vm.todayKey(off)
-                val (n, d, _) = vm.dailyParams(k)
-                val done = k in vm.data.dailySolved
-                Row(
-                    Modifier.fillMaxWidth().clickable { vm.openDaily(k) }.padding(vertical = 12.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Text(if (off == 0) tr("Hoy · {0}", vm.formatDate(k)) else vm.formatDate(k), color = Night.Text, modifier = Modifier.weight(1f))
-                    Text("${n}×${n} ${d.shown}", color = Night.Mist, fontSize = 16.sp)
-                    Text(if (done) "  ✦" else "   ", color = Night.Gold)
-                }
-                HorizontalDivider(color = Night.Surface)
-            }
-            if (vm.data.archiveDays < com.tuestudio.constelia.core.Rewards.ARCHIVE_MAX_DAYS) {
-                Spacer(Modifier.height(12.dp))
-                Card {
-                    Text(tr("REVIVE MÁS CIELOS"), fontFamily = Serif, letterSpacing = 3.sp, color = Night.Gold)
-                    Text(tr("Tienes {0} días de cielos del día. Desbloquea 30 días más hacia atrás, para siempre (hasta un año).", vm.data.archiveDays),
-                        color = Night.Mist, fontSize = 16.sp)
-                    Spacer(Modifier.height(8.dp))
-                    OutlinedButton(onClick = {
-                        showReward(vm, ads, activity, "archive", { info = it }) { vm.extendArchive(); info = tr("¡Listo! Ya puedes jugar {0} días de cielos pasados.", vm.data.archiveDays) }
-                    }, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
-                        Text(if (vm.rewardsFree) tr("✦ +30 días de cielos") else tr("▶ +30 días de cielos (vídeo)"), color = Night.Gold, maxLines = 1)
-                    }
-                }
-            }
-            Spacer(Modifier.height(20.dp))
-        }
-        AdBanner(enabled = AdPolicy.adsAllowed(vm.data.totalSolved) && ads.sdkReady)
-    }
-}
-
-// =====================================================================
 // Ajustes, estadísticas y contrato de anuncios
 // =====================================================================
 
@@ -1061,59 +1005,53 @@ fun SettingsScreen(vm: GameViewModel, ads: AdService) {
     BackHandler { vm.goHome() }
     @Suppress("UNUSED_VARIABLE") val dv = vm.dataVersion
     val st = vm.data.settings
-    Column(Modifier.fillMaxSize().systemBarsPadding()) {
-        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(8.dp)) {
-            TextButton(onClick = { vm.goHome() }) { Text("‹", fontSize = 26.sp, color = Night.Text, modifier = Modifier.semantics { contentDescription = tr("Volver") }) }
-            Text(tr("AJUSTES"), fontFamily = Serif, letterSpacing = 3.sp, color = Night.Text)
-        }
-        Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 20.dp)) {
-            Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text(tr("Jugador: {0}", vm.data.playerName), color = Night.Text, modifier = Modifier.weight(1f))
+    val d = vm.data
+    PanelScreen(tr("AJUSTES"), { vm.goHome() },
+        footer = { AdBanner(enabled = AdPolicy.adsAllowed(d.totalSolved) && ads.sdkReady) }) {
+        Panel(tr("JUGADOR")) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Text(d.playerName.ifBlank { "—" }, color = Night.Text, fontSize = 17.sp, modifier = Modifier.weight(1f))
                 TextButton(onClick = { vm.screen = Screen.PROFILE }) { Text(tr("Cambiar"), color = Night.Gold) }
             }
-            // v1.5: idioma del juego.
-            LanguageSettings(vm)
+        }
+        // v1.5: idioma del juego.
+        LanguageSettings(vm)
+        Panel(tr("AL JUGAR")) {
             Toggle(tr("Auto-X al poner una estrella"), st.autoX) { v -> vm.updateSettings { it.autoX = v } }
+            PanelDivider(0)
             Toggle(tr("Resaltar fila, columna y región"), st.highlight) { v -> vm.updateSettings { it.highlight = v } }
+            PanelDivider(0)
             Toggle(tr("Modo Zen (sin cronómetro)"), st.zen) { v -> vm.updateSettings { it.zen = v } }
+        }
+        Panel(tr("SONIDO Y CIELO")) {
             Toggle(tr("Sonidos y música de las estrellas"), st.sound) { v -> vm.updateSettings { it.sound = v } }
+            PanelDivider(0)
             Toggle(tr("Cielo según la hora real (día, crepúsculo y noche)"), st.realSky) { v -> vm.updateSettings { it.realSky = v } }
+            PanelDivider(0)
             Toggle(tr("Cielo animado y efectos (apágalo si el movimiento te molesta)"), st.motion) { v -> vm.updateSettings { it.motion = v } }
+            PanelDivider(0)
             Toggle(tr("Anuncios en silencio"), st.adsMuted) { v -> vm.updateSettings { it.adsMuted = v }; ads.setMuted(v) }
-
-            Spacer(Modifier.height(16.dp))
-            Text(tr("ESTADÍSTICAS"), fontFamily = Serif, letterSpacing = 3.sp, color = Night.Gold)
-            val d = vm.data
-            Text(tr("Cielos resueltos: {0}", d.totalSolved), color = Night.Text)
-            Text(tr("Racha actual: {0} · Mejor racha: {1}", vm.shownStreak, d.bestStreak), color = Night.Text)
-            for ((n, ms) in d.bestTimes.toSortedMap()) Text(tr("Récord {0}×{1}: {2}", n, n, vm.formatTime(ms)), color = Night.Mist)
-            TextButton(onClick = { vm.screen = Screen.RECORDS }) { Text(tr("Ver mejores tiempos ›"), color = Night.Gold) }
-            // v1.4: estadísticas completas, logros y recordatorio diario.
-            ProgressLinks(vm)
-            ReminderSettings(vm)
-
-            Spacer(Modifier.height(16.dp))
-            Text(tr("CONTRATO DE ANUNCIOS"), fontFamily = Serif, letterSpacing = 3.sp, color = Night.Gold)
-            listOf(
-                tr("Ningún anuncio en tus primeros 5 cielos."),
-                tr("Nunca anuncios mientras juegas, al equivocarte, en pistas, en la verificación ni en la Academia."),
-                tr("Como máximo 1 anuncio entre cielos cada 3 cielos y nunca dos en menos de 3 minutos."),
-                tr("Los vídeos con recompensa son siempre opcionales."),
-                tr("Puedes ganar tiempo sin anuncios jugando."),
-                tr("Nunca un anuncio al abrir ni al salir del juego."),
-                tr("Si un anuncio falla o se cuelga, no pierdes nada: tu cielo y tu racha se guardan antes, y la recompensa prometida se entrega igual."),
-                tr("El juego funciona sin internet; sin conexión simplemente no hay anuncios."),
-                tr("Estas reglas nunca se endurecen con tu avance ni con las actualizaciones."),
-            ).forEachIndexed { i, t -> Text("${i + 1}. $t", color = Night.Text, fontSize = 17.sp, modifier = Modifier.padding(vertical = 3.dp)) }
-            Text(
-                tr("¿Por qué no puedo pagar para quitar anuncios? Desde El Salvador Google Play aún no permite vender dentro de la app. Por eso existe \"Cielo despejado\": tiempo sin anuncios que ganas jugando."),
-                color = Night.Mist, fontSize = 16.sp, modifier = Modifier.padding(top = 6.dp),
-            )
-
-            Spacer(Modifier.height(16.dp))
-            OutlinedButton(onClick = { vm.screen = Screen.ABOUT }, modifier = Modifier.fillMaxWidth()) { Text(tr("Acerca de Constelia"), color = Night.Text) }
-            OutlinedButton(onClick = { vm.screen = Screen.PRIVACY }, modifier = Modifier.fillMaxWidth()) { Text(tr("Política de privacidad"), color = Night.Text) }
-            OutlinedButton(onClick = {
+        }
+        ReminderSettings(vm)
+        // Las cifras viven en su propia pantalla: aquí solo los accesos.
+        Panel(tr("TU PROGRESO")) {
+            IconLine("📊", tr("Estadísticas")) { vm.screen = Screen.STATS }
+            PanelDivider(0)
+            IconLine("🏅", tr("Logros")) { vm.screen = Screen.ACHIEVEMENTS }
+            PanelDivider(0)
+            IconLine("🏆", tr("Mejores tiempos")) { vm.screen = Screen.RECORDS }
+        }
+        AdContract()
+        Panel(tr("AYUDA E INFORMACIÓN")) {
+            IconLine("ℹ️", tr("Acerca de Constelia")) { vm.screen = Screen.ABOUT }
+            PanelDivider(0)
+            IconLine("🔒", tr("Política de privacidad")) { vm.screen = Screen.PRIVACY }
+            if (ads.privacyOptionsRequired && activity != null) {
+                PanelDivider(0)
+                IconLine("⚙", tr("Opciones de privacidad")) { ads.showPrivacyOptions(activity) }
+            }
+            PanelDivider(0)
+            IconLine("✉", tr("Reportar cielo o anuncio")) {
                 val code = vm.session?.puzzle?.code ?: "-"
                 val body = tr("Código del cielo: {0}\nHora: {1}\nPantalla: {2}\n\nCuéntanos qué pasó:", code, java.util.Date(), vm.screen)
                 val i = Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:")).apply {
@@ -1122,18 +1060,41 @@ fun SettingsScreen(vm: GameViewModel, ads: AdService) {
                     putExtra(Intent.EXTRA_TEXT, body)
                 }
                 runCatching { activity?.startActivity(i) }
-            }, modifier = Modifier.fillMaxWidth()) { Text(tr("Reportar cielo o anuncio"), color = Night.Text) }
-            if (ads.privacyOptionsRequired && activity != null) {
-                OutlinedButton(onClick = { ads.showPrivacyOptions(activity) }, modifier = Modifier.fillMaxWidth()) {
-                    Text(tr("Opciones de privacidad"), color = Night.Text)
-                }
             }
-            // v1.4: borrar el progreso desde el juego.
-            PlayGamesSection(vm)
-            WipeProgressSection(vm)
-            Spacer(Modifier.height(16.dp))
         }
-        AdBanner(enabled = AdPolicy.adsAllowed(vm.data.totalSolved) && ads.sdkReady)
+        // v1.4: borrar el progreso desde el juego.
+        PlayGamesSection(vm)
+        WipeProgressSection(vm)
+    }
+}
+
+/** Las reglas de anuncios: lo esencial a la vista y la lista completa al tocar. */
+@Composable
+private fun AdContract() {
+    var open by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
+    val rules = listOf(
+        tr("Ningún anuncio en tus primeros 5 cielos."),
+        tr("Nunca anuncios mientras juegas, al equivocarte, en pistas, en la verificación ni en la Academia."),
+        tr("Como máximo 1 anuncio entre cielos cada 3 cielos y nunca dos en menos de 3 minutos."),
+        tr("Los vídeos con recompensa son siempre opcionales."),
+        tr("Puedes ganar tiempo sin anuncios jugando."),
+        tr("Nunca un anuncio al abrir ni al salir del juego."),
+        tr("Si un anuncio falla o se cuelga, no pierdes nada: tu cielo y tu racha se guardan antes, y la recompensa prometida se entrega igual."),
+        tr("El juego funciona sin internet; sin conexión simplemente no hay anuncios."),
+        tr("Estas reglas nunca se endurecen con tu avance ni con las actualizaciones."),
+    )
+    Panel(tr("CONTRATO DE ANUNCIOS")) {
+        for ((i, t) in rules.take(if (open) rules.size else 3).withIndex()) Row(Modifier.fillMaxWidth().padding(vertical = 5.dp)) {
+            Text("${i + 1}", color = Night.Gold, fontSize = 15.sp, lineHeight = 21.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.width(26.dp))
+            Text(t, color = Night.Text, fontSize = 15.sp, lineHeight = 21.sp, modifier = Modifier.weight(1f))
+        }
+        if (open) {
+            PanelDivider()
+            JustifiedText(tr("¿Por qué no puedo pagar para quitar anuncios? Desde El Salvador Google Play aún no permite vender dentro de la app. Por eso existe \"Cielo despejado\": tiempo sin anuncios que ganas jugando."),
+                color = Night.Mist, size = 14)
+        }
+        Spacer(Modifier.height(8.dp))
+        MoreButton(if (open) tr("Ver menos") else tr("Ver las {0} reglas", rules.size)) { open = !open }
     }
 }
 
@@ -1154,8 +1115,9 @@ internal fun StatBox(value: String, label: String, modifier: Modifier = Modifier
 
 @Composable
 internal fun Card(content: @Composable () -> Unit) {
-    Surface(color = Night.Surface.copy(alpha = 0.72f), shape = RoundedCornerShape(16.dp), modifier = Modifier.fillMaxWidth().cosmicEnter().cosmicCard(16.dp)) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) { content() }
+    Surface(color = Night.Surface.copy(alpha = 0.9f), shape = RoundedCornerShape(18.dp),
+        border = BorderStroke(1.dp, Night.Gold.copy(alpha = 0.32f)), modifier = Modifier.fillMaxWidth().cosmicEnter().cosmicCard(18.dp)) {
+        Column(Modifier.padding(horizontal = 18.dp, vertical = 16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) { content() }
     }
 }
 
@@ -1248,8 +1210,11 @@ private fun VerifyTool(stars: Int, uses: Int, modifier: Modifier, onClick: () ->
 @Composable
 internal fun Toggle(label: String, value: Boolean, onChange: (Boolean) -> Unit) {
     Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(label, color = Night.Text, modifier = Modifier.weight(1f))
-        Switch(checked = value, onCheckedChange = onChange)
+        Text(label, color = Night.Text, fontSize = 16.sp, lineHeight = 21.sp, modifier = Modifier.weight(1f).padding(end = 12.dp))
+        Switch(checked = value, onCheckedChange = onChange, colors = androidx.compose.material3.SwitchDefaults.colors(
+            checkedThumbColor = Night.BgBottom, checkedTrackColor = Night.Gold, checkedBorderColor = Night.Gold,
+            uncheckedThumbColor = Night.Mist, uncheckedTrackColor = Night.BgBottom, uncheckedBorderColor = Night.Mist.copy(alpha = 0.5f),
+        ))
     }
 }
 
@@ -1315,9 +1280,9 @@ fun SpecialIntroScreen(vm: GameViewModel) {
     }
 }
 
-/** Tarjeta de la portada: las 9 culturas, cuáles están desbloqueadas y cómo volver a jugarlas. */
+/** Las culturas: cuáles están desbloqueadas y cómo volver a jugarlas. */
 @Composable
-private fun AncestralCard(vm: GameViewModel, ads: AdService, showTitle: Boolean = true, onInfo: (String) -> Unit) {
+private fun AncestralPanels(vm: GameViewModel, ads: AdService, onInfo: (String) -> Unit) {
     val activity = LocalActivity.current
     val unlocked = vm.data.unlockedCultures
     var pick by remember { mutableStateOf<CultureTheme?>(null) }
@@ -1350,29 +1315,25 @@ private fun AncestralCard(vm: GameViewModel, ads: AdService, showTitle: Boolean 
             dismissButton = { TextButton(onClick = { pick = null }) { Text(tr("Cancelar"), color = Night.Mist) } },
         )
     }
-    Card {
-        if (showTitle) Text(tr("CIELOS ANCESTRALES"), fontFamily = Serif, letterSpacing = 3.sp, color = Night.Gold)
-        Text(tr("{0} de {1} culturas desbloqueadas", unlocked.size, Cultures.all.size), color = Night.Text)
-        Text(
-            tr("Cada {0}.º cielo libre es un nivel especial bajo el cielo de una cultura antigua. Resuélvelo para desbloquearla. Toca una cultura desbloqueada para volver a jugarla o usar su estilo de tablero por 24 horas", AncestralSky.EVERY) +
-                if (AdPolicy.adsAllowed(vm.data.totalSolved)) tr(", con un vídeo opcional.") else tr(" (por ahora, gratis)."),
-            color = Night.Mist, fontSize = 16.sp,
-        )
+    Panel(tr("TU COLECCIÓN"), note = countOf(unlocked.size, Cultures.all.size)) {
+        ThinBar(unlocked.size, Cultures.all.size, 8)
         vm.dayStyle?.let { st ->
             val left = ((vm.data.dayStyleUntil - System.currentTimeMillis()) / 3_600_000L + 1).coerceAtLeast(1)
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(tr("🎨 Estilo activo: {0} (quedan {1} h)", st.shownTitle, left), color = st.star, fontSize = 15.sp, modifier = Modifier.weight(1f))
+            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 8.dp)) {
+                Text(tr("🎨 Estilo activo: {0} (quedan {1} h)", st.shownTitle, left), color = st.star, fontSize = 15.sp, lineHeight = 20.sp, modifier = Modifier.weight(1f))
                 TextButton(onClick = { vm.clearDayStyle() }) { Text(tr("Quitar"), color = Night.Mist) }
             }
         }
-        Spacer(Modifier.height(6.dp))
-        for (row in Cultures.all.chunked(3)) {
+    }
+    Panel(tr("CULTURAS")) {
+        val rows = Cultures.all.chunked(3)
+        for (row in rows) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 for (c in row) {
                     val open = c.id in unlocked
                     Column(
                         Modifier.weight(1f).clip(RoundedCornerShape(12.dp))
-                            .background(if (open) c.bg else Night.Surface.copy(alpha = 0.6f))
+                            .background(if (open) c.bg else Night.Mist.copy(alpha = 0.06f))
                             .clickable {
                                 if (!open) { onInfo(tr("El {0} aparecerá como nivel especial en tus cielos libres. ¡Sigue jugando!", c.shownTitle)); return@clickable }
                                 pick = c
@@ -1390,8 +1351,15 @@ private fun AncestralCard(vm: GameViewModel, ads: AdService, showTitle: Boolean 
                     }
                 }
             }
-            Spacer(Modifier.height(8.dp))
+            if (row !== rows.last()) Spacer(Modifier.height(8.dp))
         }
+    }
+    Panel(tr("CÓMO FUNCIONA")) {
+        JustifiedText(
+            tr("Cada {0}.º cielo libre es un nivel especial bajo el cielo de una cultura antigua. Resuélvelo para desbloquearla. Toca una cultura desbloqueada para volver a jugarla o usar su estilo de tablero por 24 horas", AncestralSky.EVERY) +
+                if (AdPolicy.adsAllowed(vm.data.totalSolved)) tr(", con un vídeo opcional.") else tr(" (por ahora, gratis)."),
+            color = Night.Mist, size = 15,
+        )
     }
 }
 
@@ -1597,6 +1565,12 @@ fun FactSheetLink(vm: GameViewModel, ads: AdService, cons: Constellation) {
 }
 
 @Composable
+private fun FactTitle(text: String) {
+    PanelDivider(12)
+    Text(text, color = Night.Gold, fontSize = 13.sp, letterSpacing = 2.sp, modifier = Modifier.padding(bottom = 6.dp).semantics { heading() })
+}
+
+@Composable
 fun FactSheetDialog(cons: Constellation, facts: ConstellationFacts, onClose: () -> Unit) {
     AlertDialog(
         onDismissRequest = onClose,
@@ -1605,17 +1579,21 @@ fun FactSheetDialog(cons: Constellation, facts: ConstellationFacts, onClose: () 
         text = {
             Column(Modifier.verticalScroll(rememberScrollState())) {
                 Text(cons.shownPopular, color = Night.Mist, fontSize = 15.sp)
-                Spacer(Modifier.height(10.dp))
-                Text(tr("HISTORIA Y MITO"), color = Night.Gold, fontSize = 14.sp, letterSpacing = 2.sp)
-                Text(tr(facts.story), color = Night.Text, fontSize = 16.sp, lineHeight = 23.sp)
-                Spacer(Modifier.height(10.dp))
-                Text(tr("ESTRELLAS PRINCIPALES"), color = Night.Gold, fontSize = 14.sp, letterSpacing = 2.sp)
-                facts.stars.forEach { Text("✦ ${starLine(it)}", color = Night.Text, fontSize = 16.sp) }
-                Text(tr("Su figura une {0} estrellas. A menor magnitud, más brillante.", facts.figureStars), color = Night.Mist, fontSize = 14.sp)
-                Spacer(Modifier.height(10.dp))
-                Text(tr("CUÁNDO Y DÓNDE VERLA"), color = Night.Gold, fontSize = 14.sp, letterSpacing = 2.sp)
-                Text(tr(facts.whenToSee), color = Night.Text, fontSize = 16.sp)
-                Text(tr(facts.where), color = Night.Text, fontSize = 16.sp)
+                FactTitle(tr("HISTORIA Y MITO"))
+                JustifiedText(tr(facts.story), size = 15)
+                FactTitle(tr("ESTRELLAS PRINCIPALES"))
+                facts.stars.forEach {
+                    Row(Modifier.fillMaxWidth().padding(vertical = 3.dp)) {
+                        Text("✦", color = Night.Gold, fontSize = 15.sp, modifier = Modifier.width(24.dp))
+                        Text(starLine(it), color = Night.Text, fontSize = 15.sp, lineHeight = 20.sp)
+                    }
+                }
+                Spacer(Modifier.height(4.dp))
+                JustifiedText(tr("Su figura une {0} estrellas. A menor magnitud, más brillante.", facts.figureStars), color = Night.Mist, size = 13)
+                FactTitle(tr("CUÁNDO Y DÓNDE VERLA"))
+                JustifiedText(tr(facts.whenToSee), size = 15)
+                Spacer(Modifier.height(4.dp))
+                JustifiedText(tr(facts.where), size = 15)
             }
         },
         confirmButton = { TextButton(onClick = onClose) { Text(tr("Cerrar"), color = Night.Gold) } },

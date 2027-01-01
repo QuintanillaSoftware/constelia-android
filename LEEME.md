@@ -1,5 +1,11 @@
 # Constelia: Puzle de Estrellas · v1.0.0
 
+**Novedades de la v1.10.1 (observaciones de los testers):**
+- **Misiones de la noche corregidas.** Solo contaban los cielos resueltos después de crearse la lista del día: si el Cielo del día o uno rápido ya estaban hechos (por ejemplo, antes de actualizar), su misión se quedaba en 0. Ahora el avance sale de los cielos guardados de hoy (`Missions.sync`) y nunca resta.
+- **Cifras siempre al día.** Leer `vm.data` desde una pantalla la suscribe a los cambios, así que ninguna tarjeta queda con datos viejos. Si pasa la medianoche con el juego abierto, cambian solos el Cielo del día, las misiones y el calendario.
+- **Un solo formato** (`ui/Panels.kt`, `ui/Lists.kt`): Archivo, Mejores tiempos, Logros, Ajustes, Cielos ancestrales, Cómo se juega, la constelación de un tiempo y las fichas usan los mismos recuadros, márgenes y columnas que Estadísticas.
+- Archivo: resueltos y por resolver, por meses y con filtro. Mejores tiempos: un resumen y los 10 primeros. Logros: tres pestañas (Logros, Rango y Eventos).
+
 **Novedades de la v1.10.0 (pistas con Lucero, estrellas fugaces, misiones, constelaciones vivas y tres culturas):**
 - **Verificar se activa con estrellas fugaces.** Empieza dormido. Cada 5 estrellas fugaces atrapadas dan un uso (`core/SkyEvents.kt`, `VerifyPower`). Lo atrapado y los usos (máximo 5) se guardan entre cielos. El segundo toque, que señala la casilla, va incluido en el mismo uso. El botón muestra el avance en un anillo de cinco tramos.
 - **Pasan solas:** la primera a los 5–8 s de juego y luego una cada 10–16 s, además de las que salen al cerrar una zona (hasta 2 por cielo). No pasan encima de una pista, del rescate ni de una ventana. Con TalkBack se atrapan solas.

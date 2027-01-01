@@ -70,4 +70,10 @@ class I18nTest {
         val missing = I18nEn.map.keys - I18nFr.map.keys
         assertTrue(missing.toString(), missing.isEmpty())
     }
+
+    /** Las cantidades no se invierten como las fechas. */
+    @Test fun countsKeepTheirOrder() {
+        val said = I18n.supported.associateWith { I18n.lang = it; countOf(12, 37) }
+        assertEquals(mapOf("es" to "12 de 37", "en" to "12 of 37", "pt" to "12 de 37", "fr" to "12 sur 37"), said)
+    }
 }

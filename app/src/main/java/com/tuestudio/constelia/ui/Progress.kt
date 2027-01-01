@@ -1,5 +1,6 @@
 package com.tuestudio.constelia.ui
 
+import com.tuestudio.constelia.core.countOf
 import com.tuestudio.constelia.core.tr
 import android.Manifest
 import android.os.Build
@@ -82,15 +83,10 @@ import java.util.Calendar
 // Todo es agregado: nada de lo anterior cambia.
 // =====================================================================
 
-private val monthsShort = listOf("ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic")
-private val monthsLong = listOf("Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio", "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre")
+internal val monthsShort = listOf("ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic")
+internal val monthsLong = listOf("Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio", "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre")
 
-private fun dateOf(ms: Long): String {
-    val c = Calendar.getInstance().apply { timeInMillis = ms }
-    return "${c.get(Calendar.DAY_OF_MONTH)} ${tr(monthsShort[c.get(Calendar.MONTH)])} ${c.get(Calendar.YEAR)}"
-}
-
-private fun dateOfKey(k: Int) = "${k % 100} ${tr(monthsShort[(k / 100) % 100 - 1])}"
+internal fun dateOfKey(k: Int) = "${k % 100} ${tr(monthsShort[(k / 100) % 100 - 1])}"
 
 /** Cabecera de pantalla: flecha para volver (con nombre para TalkBack) y título. */
 @Composable
@@ -101,12 +97,6 @@ internal fun ScreenHeader(title: String, onBack: () -> Unit) {
         }
         Text(title, fontFamily = Cinzel, letterSpacing = 3.sp, color = Night.Text, modifier = Modifier.semantics { heading() })
     }
-}
-
-@Composable
-private fun SectionTitle(text: String, modifier: Modifier = Modifier) {
-    Text(text, fontFamily = Cinzel, letterSpacing = 3.sp, color = Night.Gold,
-        modifier = modifier.padding(top = 18.dp, bottom = 6.dp).semantics { heading() })
 }
 
 // ---------------------------------------------------------------------
@@ -192,116 +182,6 @@ fun ReviewRequest(vm: GameViewModel, ready: Boolean) {
 }
 
 // ---------------------------------------------------------------------
-// Pantalla de logros (y rango, e insignias de eventos)
-// ---------------------------------------------------------------------
-
-@Composable
-fun AchievementsScreen(vm: GameViewModel) {
-    BackHandler { vm.goHome() }
-    @Suppress("UNUSED_VARIABLE") val dv = vm.dataVersion
-    val input = remember(vm.dataVersion) { vm.achievementInput() }
-    // Los nuevos (ganados desde la última visita) se marcan con "NUEVO".
-    val fresh = remember {
-        vm.data.achievements.entries.sortedBy { it.value }.map { it.key }.takeLast(vm.unseenAchievements).toSet()
-    }
-    LaunchedEffect(Unit) { vm.markAchievementsSeen() }
-    val got = vm.data.achievements
-    Column(Modifier.fillMaxSize().systemBarsPadding()) {
-        ScreenHeader(tr("LOGROS")) { vm.goHome() }
-        Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 20.dp)) {
-            val total = Achievements.all.size
-            val have = Achievements.all.count { it.id in got }
-            Text(tr("{0} de {1} logros", have, total), color = Night.Text, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
-            LinearProgressIndicator(
-                progress = { have / total.toFloat() }, color = Night.Gold, trackColor = Night.Surface,
-                modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp).height(8.dp).clip(RoundedCornerShape(4.dp)),
-            )
-
-            // ---- Rango ----
-            SectionTitle(tr("RANGO DE ASTRÓNOMO"))
-            val lit = vm.mapLit
-            Text(tr("Sube de rango encendiendo estrellas en tu Mapa estelar: de 1 a 5 por cielo, más cuanto más difícil y grande (llevas {0}).", lit),
-                color = Night.Mist, fontSize = 15.sp)
-            Spacer(Modifier.height(6.dp))
-            val cur = Ranks.index(lit)
-            Ranks.all.forEachIndexed { k, r ->
-                val reached = k <= cur
-                Row(Modifier.fillMaxWidth().padding(vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text(if (k == cur) "🔭" else if (reached) "✦" else "·", color = Night.Gold, fontSize = 18.sp,
-                        modifier = Modifier.width(30.dp), textAlign = TextAlign.Center)
-                    Text(tr(r.title), color = if (reached) Night.Text else Night.Mist.copy(alpha = 0.7f),
-                        fontWeight = if (k == cur) FontWeight.SemiBold else FontWeight.Normal, modifier = Modifier.weight(1f))
-                    Text(if (r.from == 0) tr("inicio") else "${r.from} ✦", color = Night.Mist, fontSize = 15.sp)
-                }
-            }
-
-            // ---- Logros por grupo ----
-            for (g in Achievements.Group.entries) {
-                SectionTitle(tr(g.title).uppercase())
-                for (a in Achievements.all.filter { it.group == g }) AchievementRow(a, input, got[a.id], a.id in fresh)
-            }
-
-            // ---- Insignias de eventos ----
-            SectionTitle(tr("EVENTOS ASTRONÓMICOS"))
-            Text(tr("En las fechas de lluvias de meteoros, solsticios, equinoccios y eclipses aparece en la portada un cielo especial. Resuélvelo para guardar su insignia."),
-                color = Night.Mist, fontSize = 15.sp)
-            val today = vm.todayKey()
-            AstroEvents.next(today)?.let {
-                Spacer(Modifier.height(6.dp))
-                Text(tr("Próximo: {0} {1} · {2}", it.icon, it.shownTitle, dateOfKey(it.startKey)), color = Night.Gold, fontSize = 16.sp)
-            }
-            Spacer(Modifier.height(6.dp))
-            val badges = vm.data.eventsSolved.mapNotNull { AstroEvents.byId(it) }
-            if (badges.isEmpty()) Text(tr("Aún no tienes insignias de eventos."), color = Night.Mist, fontSize = 15.sp)
-            for (e in badges) {
-                Text("${e.icon} ${e.shownTitle} · ${dateOfKey(e.startKey)} ${e.startKey / 10000}", color = Night.Text, fontSize = 16.sp,
-                    modifier = Modifier.padding(vertical = 2.dp))
-            }
-            Spacer(Modifier.height(24.dp))
-        }
-    }
-}
-
-@Composable
-private fun AchievementRow(a: Achievements.Def, input: Achievements.Input, at: Long?, isNew: Boolean) {
-    val done = at != null
-    val (cur, target) = a.progress(input)
-    Row(
-        Modifier.fillMaxWidth().padding(vertical = 5.dp).semantics(mergeDescendants = true) {},
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Box(
-            Modifier.size(44.dp).clip(CircleShape)
-                .background(if (done) Night.Gold.copy(alpha = 0.22f) else Night.Surface)
-                .border(1.dp, if (done) Night.Gold else Night.Mist.copy(alpha = 0.3f), CircleShape),
-            contentAlignment = Alignment.Center,
-        ) { Text(if (done) a.icon else "🔒", fontSize = 20.sp, color = if (done) Night.Text else Night.Mist.copy(alpha = 0.5f)) }
-        Spacer(Modifier.width(12.dp))
-        Column(Modifier.weight(1f)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(a.name, color = if (done) Night.Text else Night.Mist, fontWeight = FontWeight.SemiBold, fontSize = 17.sp)
-                if (isNew) {
-                    Spacer(Modifier.width(6.dp))
-                    Text(tr("NUEVO"), color = Night.BgBottom, fontSize = 11.sp, fontWeight = FontWeight.Bold,
-                        modifier = Modifier.background(Night.Gold, RoundedCornerShape(6.dp)).padding(horizontal = 5.dp, vertical = 1.dp))
-                }
-            }
-            Text(a.text, color = Night.Mist, fontSize = 15.sp)
-            if (done) Text(tr("Ganado el {0}", dateOf(at!!)), color = Night.Gold.copy(alpha = 0.85f), fontSize = 13.sp)
-            else if (target > 1) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    LinearProgressIndicator(
-                        progress = { cur / target.toFloat() }, color = Night.Gold, trackColor = Night.Surface,
-                        modifier = Modifier.weight(1f).height(6.dp).clip(RoundedCornerShape(3.dp)),
-                    )
-                    Text("  $cur/$target", color = Night.Mist, fontSize = 13.sp)
-                }
-            }
-        }
-    }
-}
-
-// ---------------------------------------------------------------------
 // Estadísticas completas
 // ---------------------------------------------------------------------
 
@@ -346,7 +226,7 @@ fun StatsScreen(vm: GameViewModel) {
                 }
                 Panel(tr("TU COLECCIÓN")) {
                     StatLine(tr("Estrellas fugaces atrapadas"), "${d.shootingCaught}")
-                    StatLine(tr("Culturas desbloqueadas"), tr("{0} de {1}", d.unlockedCultures.size, Cultures.all.size))
+                    StatLine(tr("Culturas desbloqueadas"), countOf(d.unlockedCultures.size, Cultures.all.size))
                     StatLine(tr("Constelaciones completas en el mapa"), "${StarMap.completed(vm.mapLit)}")
                     StatLine(tr("Fichas completas"), "${d.unlockedCards.size}")
                 }
@@ -536,44 +416,40 @@ fun ReminderSettings(vm: GameViewModel) {
         if (ok) vm.updateSettings { when (asking) { 2 -> it.notices = true; 1 -> it.eventAlerts = true; else -> it.reminder = true } } else denied = true
     }
     fun needsPermission() = Build.VERSION.SDK_INT >= 33 && !com.tuestudio.constelia.notify.Reminders.canNotify(context)
-    Spacer(Modifier.height(16.dp))
-    Text(tr("AVISOS"), fontFamily = Cinzel, letterSpacing = 3.sp, color = Night.Gold, modifier = Modifier.semantics { heading() })
-    // v1.9.0: temáticos. Encendidos ya cuentan el Cielo del día y los eventos, así que los otros dos se ocultan.
-    val noticesOn = st.notices && !needsPermission()
-    Toggle(tr("Avisos del cielo: hasta 3 al día, a horas sorpresa"), noticesOn) { on ->
-        if (on && needsPermission()) { asking = 2; launcher.launch(Manifest.permission.POST_NOTIFICATIONS) }
-        else vm.updateSettings { it.notices = on }
-    }
-    if (noticesOn) {
-        Text(tr("Uno por la mañana, uno por la tarde y uno por la noche: efemérides, constelaciones, la Luna y ciudades donde ya salieron las estrellas."),
-            color = Night.Mist, fontSize = 15.sp)
-        return
-    }
-    Toggle(tr("Avisarme del Cielo del día (solo si aún no lo jugué)"), st.reminder) { on ->
-        if (on && needsPermission()) { asking = 0; launcher.launch(Manifest.permission.POST_NOTIFICATIONS) }
-        else vm.updateSettings { it.reminder = on }
-    }
-    Toggle(tr("Avisarme de lluvias de estrellas, eclipses y solsticios (la víspera y el día)"), st.eventAlerts) { on ->
-        if (on && needsPermission()) { asking = 1; launcher.launch(Manifest.permission.POST_NOTIFICATIONS) }
-        else vm.updateSettings { it.eventAlerts = on }
-    }
-    if (st.reminder || st.eventAlerts) {
-        Text(tr("Hora de los avisos (de día o de noche)"), color = Night.Mist, fontSize = 15.sp)
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            for (h in listOf(7, 8, 12, 18, 19, 20, 21, 22)) Chip("$h:00", st.reminderHour == h) { vm.updateSettings { it.reminderHour = h } }
+    Panel(tr("AVISOS")) {
+        // v1.9.0: temáticos. Encendidos ya cuentan el Cielo del día y los eventos, así que los otros dos se ocultan.
+        val noticesOn = st.notices && !needsPermission()
+        Toggle(tr("Avisos del cielo: hasta 3 al día, a horas sorpresa"), noticesOn) { on ->
+            if (on && needsPermission()) { asking = 2; launcher.launch(Manifest.permission.POST_NOTIFICATIONS) }
+            else vm.updateSettings { it.notices = on }
         }
-        com.tuestudio.constelia.core.AstroEvents.next(vm.todayKey())?.let { e ->
-            if (st.eventAlerts) Text(tr("Próximo evento: {0} {1} ({2})", e.icon, e.shownTitle, vm.formatDate(e.startKey)), color = Night.Gold, fontSize = 15.sp)
+        if (noticesOn) {
+            JustifiedText(tr("Uno por la mañana, uno por la tarde y uno por la noche: efemérides, constelaciones, la Luna y ciudades donde ya salieron las estrellas."),
+                color = Night.Mist, size = 14)
+            return@Panel
         }
+        PanelDivider(0)
+        Toggle(tr("Avisarme del Cielo del día (solo si aún no lo jugué)"), st.reminder) { on ->
+            if (on && needsPermission()) { asking = 0; launcher.launch(Manifest.permission.POST_NOTIFICATIONS) }
+            else vm.updateSettings { it.reminder = on }
+        }
+        PanelDivider(0)
+        Toggle(tr("Avisarme de lluvias de estrellas, eclipses y solsticios (la víspera y el día)"), st.eventAlerts) { on ->
+            if (on && needsPermission()) { asking = 1; launcher.launch(Manifest.permission.POST_NOTIFICATIONS) }
+            else vm.updateSettings { it.eventAlerts = on }
+        }
+        if (st.reminder || st.eventAlerts) {
+            Text(tr("Hora de los avisos (de día o de noche)"), color = Night.Mist, fontSize = 15.sp)
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                for (h in listOf(7, 8, 12, 18, 19, 20, 21, 22)) Chip("$h:00", st.reminderHour == h) { vm.updateSettings { it.reminderHour = h } }
+            }
+            com.tuestudio.constelia.core.AstroEvents.next(vm.todayKey())?.let { e ->
+                if (st.eventAlerts) Text(tr("Próximo evento: {0} {1} ({2})", e.icon, e.shownTitle, vm.formatDate(e.startKey)), color = Night.Gold, fontSize = 15.sp)
+            }
+        }
+        if (denied) Text(tr("Android no dio permiso para avisos. Puedes activarlo en Ajustes de Android → Aplicaciones → Constelia → Notificaciones."),
+            color = Night.Alert, fontSize = 15.sp)
     }
-    if (denied) Text(tr("Android no dio permiso para avisos. Puedes activarlo en Ajustes de Android → Aplicaciones → Constelia → Notificaciones."),
-        color = Night.Alert, fontSize = 15.sp)
-}
-
-@Composable
-fun ProgressLinks(vm: GameViewModel) {
-    OutlinedButton(onClick = { vm.screen = Screen.STATS }, modifier = Modifier.fillMaxWidth()) { Text(tr("Ver estadísticas completas"), color = Night.Text) }
-    OutlinedButton(onClick = { vm.screen = Screen.ACHIEVEMENTS }, modifier = Modifier.fillMaxWidth()) { Text(tr("Mis logros y rango"), color = Night.Text) }
 }
 
 /** "Borrar mi progreso": dos pasos, el segundo pide escribir BORRAR. */
@@ -581,11 +457,12 @@ fun ProgressLinks(vm: GameViewModel) {
 fun WipeProgressSection(vm: GameViewModel) {
     val activity = LocalActivity.current
     var step by remember { mutableIntStateOf(0) }
-    Spacer(Modifier.height(16.dp))
-    Text(tr("TUS DATOS"), fontFamily = Cinzel, letterSpacing = 3.sp, color = Night.Gold, modifier = Modifier.semantics { heading() })
-    Text(tr("Todo tu progreso vive solo en este teléfono. Puedes borrarlo aquí cuando quieras."), color = Night.Mist, fontSize = 15.sp)
-    OutlinedButton(onClick = { step = 1 }, modifier = Modifier.fillMaxWidth(),
-        border = BorderStroke(1.dp, Night.Alert.copy(alpha = 0.7f))) { Text(tr("Borrar mi progreso"), color = Night.Alert) }
+    Panel(tr("TUS DATOS")) {
+        JustifiedText(tr("Todo tu progreso vive solo en este teléfono. Puedes borrarlo aquí cuando quieras."), color = Night.Mist, size = 15)
+        Spacer(Modifier.height(12.dp))
+        OutlinedButton(onClick = { step = 1 }, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+            border = BorderStroke(1.dp, Night.Alert.copy(alpha = 0.7f))) { Text(tr("Borrar mi progreso"), color = Night.Alert) }
+    }
     if (step == 1) {
         AlertDialog(
             onDismissRequest = { step = 0 }, containerColor = Night.Surface,
@@ -632,11 +509,11 @@ fun WipeProgressSection(vm: GameViewModel) {
 fun LanguageSettings(vm: GameViewModel) {
     val activity = LocalActivity.current ?: return
     val chosen = remember { com.tuestudio.constelia.i18n.Language.chosen(activity) }
-    Spacer(Modifier.height(8.dp))
-    Text(tr("IDIOMA") + " · LANGUAGE", fontFamily = Cinzel, letterSpacing = 3.sp, color = Night.Gold, modifier = Modifier.semantics { heading() })
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        for ((code, label) in listOf("" to tr("Automático (el del teléfono)"), "es" to "Español", "en" to "English", "pt" to "Português", "fr" to "Français")) {
-            Chip(label, chosen == code) { if (chosen != code) vm.changeLanguage(activity, code) }
+    Panel(listOf(tr("IDIOMA"), "LANGUAGE").distinct().joinToString(" · ")) {
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            for ((code, label) in listOf("" to tr("Automático (el del teléfono)"), "es" to "Español", "en" to "English", "pt" to "Português", "fr" to "Français")) {
+                Chip(label, chosen == code) { if (chosen != code) vm.changeLanguage(activity, code) }
+            }
         }
     }
 }
@@ -648,26 +525,27 @@ fun PlayGamesSection(vm: GameViewModel) {
     val activity = LocalActivity.current ?: return
     val pg = com.tuestudio.constelia.play.PlayGames
     if (!pg.featuresReady(context)) return
-    SectionTitle(tr("GOOGLE PLAY JUEGOS"))
-    Text(
-        tr("Opcional: compara tus tiempos en las clasificaciones y guarda una copia de tu progreso en tu cuenta para recuperarla en otro teléfono."),
-        color = Night.Mist, fontSize = 15.sp,
-    )
-    if (!pg.signedIn) {
-        OutlinedButton(onClick = { pg.signIn(activity) }, modifier = Modifier.fillMaxWidth()) { Text(tr("Conectar con Play Juegos"), color = Night.Text) }
-    } else {
-        OutlinedButton(onClick = { pg.showLeaderboards(activity) }, modifier = Modifier.fillMaxWidth()) { Text(tr("🏆 Ver clasificaciones"), color = Night.Text) }
-        OutlinedButton(onClick = { vm.cloudSave(activity) }, modifier = Modifier.fillMaxWidth()) { Text(tr("☁ Guardar mi progreso en la nube"), color = Night.Text) }
-        var confirm by remember { mutableStateOf(false) }
-        if (!confirm) {
-            OutlinedButton(onClick = { confirm = true }, modifier = Modifier.fillMaxWidth()) { Text(tr("☁ Recuperar mi progreso de la nube"), color = Night.Text) }
+    Panel(tr("GOOGLE PLAY JUEGOS")) {
+        Text(
+            tr("Opcional: compara tus tiempos en las clasificaciones y guarda una copia de tu progreso en tu cuenta para recuperarla en otro teléfono."),
+            color = Night.Mist, fontSize = 15.sp,
+        )
+        if (!pg.signedIn) {
+            OutlinedButton(onClick = { pg.signIn(activity) }, modifier = Modifier.fillMaxWidth()) { Text(tr("Conectar con Play Juegos"), color = Night.Text) }
         } else {
-            Text(tr("Se reemplaza el progreso de este teléfono por la copia de la nube y el juego se reinicia."), color = Night.Gold, fontSize = 15.sp)
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-                OutlinedButton(onClick = { confirm = false }, modifier = Modifier.weight(1f)) { Text(tr("Cancelar"), color = Night.Text) }
-                OutlinedButton(onClick = { confirm = false; vm.cloudRestore(activity) }, modifier = Modifier.weight(1f)) { Text(tr("Recuperar"), color = Night.Gold) }
+            OutlinedButton(onClick = { pg.showLeaderboards(activity) }, modifier = Modifier.fillMaxWidth()) { Text(tr("🏆 Ver clasificaciones"), color = Night.Text) }
+            OutlinedButton(onClick = { vm.cloudSave(activity) }, modifier = Modifier.fillMaxWidth()) { Text(tr("☁ Guardar mi progreso en la nube"), color = Night.Text) }
+            var confirm by remember { mutableStateOf(false) }
+            if (!confirm) {
+                OutlinedButton(onClick = { confirm = true }, modifier = Modifier.fillMaxWidth()) { Text(tr("☁ Recuperar mi progreso de la nube"), color = Night.Text) }
+            } else {
+                Text(tr("Se reemplaza el progreso de este teléfono por la copia de la nube y el juego se reinicia."), color = Night.Gold, fontSize = 15.sp)
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                    OutlinedButton(onClick = { confirm = false }, modifier = Modifier.weight(1f)) { Text(tr("Cancelar"), color = Night.Text) }
+                    OutlinedButton(onClick = { confirm = false; vm.cloudRestore(activity) }, modifier = Modifier.weight(1f)) { Text(tr("Recuperar"), color = Night.Gold) }
+                }
             }
         }
+        if (pg.status.isNotBlank()) Text(pg.status, color = Night.Mist, fontSize = 15.sp)
     }
-    if (pg.status.isNotBlank()) Text(pg.status, color = Night.Mist, fontSize = 15.sp)
 }

@@ -67,3 +67,9 @@ object I18n {
 
 /** Atajo: tr("texto en español", args...). */
 fun tr(src: String, vararg args: Any?): String = I18n.tr(src, *args)
+
+/**
+ * «12 de 37» en el idioma activo. Aparte de tr("{0} de {1}"), que es para fechas
+ * («5 de enero») y en inglés invierte el orden: con cantidades salía «37 12».
+ */
+fun countOf(have: Int, total: Int): String = "$have " + when (I18n.lang) { I18n.EN -> "of"; I18n.FR -> "sur"; else -> "de" } + " $total"

@@ -26,6 +26,7 @@ import androidx.compose.ui.unit.sp
 import com.tuestudio.constelia.GameViewModel
 import com.tuestudio.constelia.ads.AdService
 import com.tuestudio.constelia.core.Missions
+import com.tuestudio.constelia.core.countOf
 import com.tuestudio.constelia.core.tr
 
 /** Tarjeta de la portada con las tres misiones de hoy y su avance (v1.10.0). */
@@ -49,7 +50,7 @@ fun MissionsCard(vm: GameViewModel, onPrize: () -> Unit) {
 
 @Composable
 private fun MissionRow(m: Missions.Mission) {
-    val spoken = m.text + ". " + if (m.done) tr("Cumplida") else tr("{0} de {1}", m.progress, m.target)
+    val spoken = m.text + ". " + if (m.done) tr("Cumplida") else countOf(m.progress, m.target)
     Row(Modifier.fillMaxWidth().padding(vertical = 5.dp).semantics(mergeDescendants = true) { contentDescription = spoken }, verticalAlignment = Alignment.CenterVertically) {
         Text(m.icon, fontSize = 20.sp, textAlign = TextAlign.Center, modifier = Modifier.width(30.dp))
         Column(Modifier.weight(1f).padding(horizontal = 8.dp)) {

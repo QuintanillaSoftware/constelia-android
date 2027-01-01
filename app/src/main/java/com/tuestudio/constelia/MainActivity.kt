@@ -106,7 +106,7 @@ class MainActivity : ComponentActivity() {
             return
         }
         if (BuildConfig.DEBUG) runCatching { data.getQueryParameter("pantalla") }.getOrNull()?.let {
-            vm.screen = when (it) { "logros" -> Screen.ACHIEVEMENTS; "estadisticas" -> Screen.STATS; "ajustes" -> Screen.SETTINGS; "mapa" -> Screen.MAP; "comojugar" -> Screen.HOWTO; "creditos" -> Screen.CREDITS; "privacidad" -> Screen.PRIVACY; else -> Screen.HOME }
+            vm.screen = when (it) { "logros" -> Screen.ACHIEVEMENTS; "estadisticas" -> Screen.STATS; "ajustes" -> Screen.SETTINGS; "archivo" -> Screen.ARCHIVE; "tiempos" -> Screen.RECORDS; "culturas" -> Screen.CULTURES; "mapa" -> Screen.MAP; "comojugar" -> Screen.HOWTO; "creditos" -> Screen.CREDITS; "privacidad" -> Screen.PRIVACY; else -> Screen.HOME }
             return
         }
         val d = runCatching { data.getQueryParameter("d") }.getOrNull() ?: return
