@@ -93,6 +93,9 @@ class AppData {
     var chestProgress = 0
     var chestBestDiff = -1
     /** v1.8: cielos libres rápidos y sin pistas seguidos (y en qué dificultad), para subir de nivel solo. */
+    /** v1.10.2: tamaño y dificultad del Cielo libre que eligió el jugador (0 y "" = aún no elige). */
+    var freeSize = 0
+    var freeDiff = ""
     var fastStreak = 0
     var fastStreakDiff = -1
     /** v1.0: estrellas del mapa que el jugador ya vio encenderse (las nuevas se animan al abrirlo). */
@@ -238,6 +241,7 @@ class SaveStore(context: Context) {
         put("chests", JSONArray(d.chests.toList()))
         put("chestProgress", d.chestProgress)
         put("chestBestDiff", d.chestBestDiff)
+        put("freeSize", d.freeSize); put("freeDiff", d.freeDiff)
         put("fastStreak", d.fastStreak)
         put("fastStreakDiff", d.fastStreakDiff)
         put("mapSeen", d.mapSeen)
@@ -336,6 +340,7 @@ class SaveStore(context: Context) {
         o.optJSONArray("chests")?.let { a -> for (i in 0 until a.length()) a.optString(i).takeIf { k -> com.tuestudio.constelia.core.Chests.Kind.entries.any { it.name == k } }?.let { d.chests += it } }
         d.chestProgress = o.optInt("chestProgress").coerceIn(0, com.tuestudio.constelia.core.Chests.SKIES_PER_CHEST - 1)
         d.chestBestDiff = o.optInt("chestBestDiff", -1)
+        d.freeSize = o.optInt("freeSize"); d.freeDiff = o.optString("freeDiff", "")
         d.fastStreak = o.optInt("fastStreak")
         d.notifyAsked = o.optBoolean("notifyAsked", false)
         d.noticesAsked = o.optBoolean("noticesAsked", false)

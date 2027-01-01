@@ -13,7 +13,7 @@ object I18nFr {
         f6(m)
         f7(m)
         f8(m)
-        v110(m); v110b(m); v1101(m)
+        v110(m); v110b(m); v1101(m); v1102(m)
         m
     }
 
@@ -1531,5 +1531,11 @@ object I18nFr {
         m["{0} estrellas encendidas"] = "{0} étoiles allumées"
         m["¡Los tienes todos! No queda ningún Cielo del día por resolver."] = "Tu les as tous ! Il ne reste aucun Ciel du jour à résoudre."
         m["{0} pistas"] = "{0} indices"
+    }
+
+    /** v1.10.2: el jugador elige el tamaño y la dificultad. */
+    private fun v1102(m: HashMap<String, String>) {
+        m["¡Vas volando! Dos cielos rápidos y sin pistas. Si quieres, ya puedes subir a {0}."] = "Tu vas à toute vitesse ! Deux ciels rapides et sans indices. Si tu veux, tu peux passer à {0}."
+        m["El nivel se juega en {0}×{1} {2}, como elegiste en Cielo libre."] = "Le niveau se joue en {0}×{1} {2}, comme tu l'as choisi dans Ciel libre."
     }
 }

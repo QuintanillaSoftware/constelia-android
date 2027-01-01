@@ -258,14 +258,6 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
         updateSettings { it.notices = yes }
     }
 
-    /** v1.8: "Quedarme en {dificultad}": no subir esta vez. */
-    fun stayAtLevel() {
-        lastPromotion = null
-        data.fastStreak = 0
-        persist()
-        nextAfterReveal()
-    }
-
     /** v1.8: ¿está abierto este tamaño / dificultad en el Cielo libre? */
     fun sizeUnlocked(n: Int) = com.tuestudio.constelia.core.SkyRewards.sizeUnlocked(n, data.maxSizeWon)
     fun diffUnlocked(d: Difficulty) = com.tuestudio.constelia.core.SkyRewards.diffUnlocked(d, data.maxDiffWon)
@@ -592,7 +584,22 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
         generateAndStart(key) { Generator.generate(n, d, seed) }
     }
 
-    fun openFree(n: Int, d: Difficulty) {
+    /** Tamaño y dificultad del Cielo libre: lo que eligió el jugador, y solo él lo cambia (v1.10.2). */
+    val freeChoice: Pair<Int, Difficulty> get() {
+        val last = data.sessions["free"]
+        return com.tuestudio.constelia.core.FreeChoice.of(
+            data.freeSize, Difficulty.entries.firstOrNull { it.name == data.freeDiff }, last?.n, last?.puzzle?.difficulty,
+            newbie = data.totalSolved < 3, maxSizeWon = data.maxSizeWon, maxDiffWon = data.maxDiffWon,
+        )
+    }
+
+    fun chooseFree(n: Int, d: Difficulty) {
+        data.freeSize = n; data.freeDiff = d.name
+        dataVersion++; persist()
+    }
+
+    fun openFree() {
+        val (n, d) = freeChoice
         // ¿Toca un Cielo ancestral (bono)? Primero se avisa con una pantalla especial.
         val bonus = AncestralSky.bonusFor(data.totalSolved, data.unlockedCultures)
         if (bonus != null) { prepareSpecial(bonus, n, d, replay = false); return }
@@ -660,8 +667,10 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
         private set
     var specialIsReplay = false
         private set
-    private var specialN = 7
-    private var specialD = Difficulty.MEDIO
+    var specialN = 7
+        private set
+    var specialD = Difficulty.MEDIO
+        private set
 
     private fun prepareSpecial(id: String, n: Int, d: Difficulty, replay: Boolean) {
         specialCulture = com.tuestudio.constelia.ui.Cultures.byId(id) ?: return
@@ -682,8 +691,18 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
     /** Volver a jugar una cultura ya desbloqueada (después del vídeo opcional). */
     fun replayCulture(id: String) {
         if (id !in data.unlockedCultures) return
-        val newbie = data.totalSolved < 3
-        prepareSpecial(id, if (newbie) 6 else 7, if (newbie) Difficulty.FACIL else Difficulty.MEDIO, replay = true)
+        // v1.10.2: antes era siempre 7×7 Medio, sin mirar lo que el jugador había elegido.
+        val (n, d) = freeChoice
+        prepareSpecial(id, n, d, replay = true)
+    }
+
+    /** Solo pruebas: elige tamaño y dificultad («8,EXPERTO») y vuelve a jugar una cultura, como desde su pantalla. */
+    fun debugChoice(spec: String) {
+        val (n, d) = spec.split(",")
+        data.maxSizeWon = 10; data.maxDiffWon = 3
+        data.unlockedCultures += "polinesia"
+        chooseFree(n.toInt(), Difficulty.valueOf(d))
+        replayCulture("polinesia")
     }
 
     /** Solo para pruebas (versión debug): muestra el aviso de nivel especial de una cultura. */
@@ -1373,18 +1392,22 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
 
     fun showReveal() { screen = Screen.REVEAL }
 
+    /** El siguiente cielo va siempre con el tamaño y la dificultad que eligió el jugador. */
     fun nextAfterReveal() {
-        val s = session
-        val up = lastPromotion
-        if (sessionKey == "free" && s != null && up != null) {
-            // Sube de dificultad: queda desbloqueada y la racha rápida empieza de nuevo.
-            data.maxDiffWon = maxOf(data.maxDiffWon, up.ordinal - 1)
-            data.fastStreak = 0
-            lastPromotion = null
-            openFree(s.n, up)
-            return
-        }
-        if ((sessionKey == "free" || currentCulture != null) && s != null) openFree(s.n, s.puzzle.difficulty) else goHome()
+        // Siguió sin aceptar subir de dificultad: se le volverá a proponer tras otros dos rápidos.
+        if (lastPromotion != null) { lastPromotion = null; data.fastStreak = 0; persist() }
+        if (sessionKey == "free" || currentCulture != null) openFree() else goHome()
+    }
+
+    /** El jugador aceptó subir de dificultad tras dos cielos rápidos y sin pistas. */
+    fun acceptPromotion() {
+        val up = lastPromotion ?: return
+        val n = session?.n ?: return
+        data.maxDiffWon = maxOf(data.maxDiffWon, up.ordinal - 1)
+        data.fastStreak = 0
+        lastPromotion = null
+        chooseFree(n, up)
+        openFree()
     }
 
     // ---------------- Logros, rango y eventos (v1.4.0) ----------------

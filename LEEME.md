@@ -1,5 +1,11 @@
 # Constelia: Puzle de Estrellas · v1.0.0
 
+**Novedades de la v1.10.2 (el tamaño y la dificultad los decide el jugador):**
+- Lo elegido en Cielo libre se guarda (`core/FreeChoice.kt`) y solo cambia cuando el jugador lo cambia.
+- Volver a jugar un Cielo ancestral usa esa elección. Antes era siempre 7×7 Medio.
+- La elección ya no se pierde al salir de la portada sin jugar.
+- Tras dos cielos rápidos, subir de dificultad es una propuesta aparte. El botón principal es siempre «Siguiente cielo» y no la cambia.
+
 **Novedades de la v1.10.1 (observaciones de los testers):**
 - **Misiones de la noche corregidas.** Solo contaban los cielos resueltos después de crearse la lista del día: si el Cielo del día o uno rápido ya estaban hechos (por ejemplo, antes de actualizar), su misión se quedaba en 0. Ahora el avance sale de los cielos guardados de hoy (`Missions.sync`) y nunca resta.
 - **Cifras siempre al día.** Leer `vm.data` desde una pantalla la suscribe a los cambios, así que ninguna tarjeta queda con datos viejos. Si pasa la medianoche con el juego abierto, cambian solos el Cielo del día, las misiones y el calendario.
