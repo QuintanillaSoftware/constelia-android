@@ -4,6 +4,7 @@
 - Lo elegido en Cielo libre se guarda (`core/FreeChoice.kt`) y solo cambia cuando el jugador lo cambia.
 - Volver a jugar un Cielo ancestral usa esa elección. Antes era siempre 7×7 Medio.
 - La elección ya no se pierde al salir de la portada sin jugar.
+- En pantallas pequeñas, los avisos del tablero ya no empujan «Verificar» fuera de la vista.
 - Tras dos cielos rápidos, subir de dificultad es una propuesta aparte. El botón principal es siempre «Siguiente cielo» y no la cambia.
 
 **Novedades de la v1.10.1 (observaciones de los testers):**

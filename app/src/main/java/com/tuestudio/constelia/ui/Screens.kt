@@ -701,13 +701,15 @@ fun GameScreen(vm: GameViewModel, ads: AdService) {
 
     }
     val panel: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit = {
+        // v1.10.2: en pantallas pequeñas, un aviso de tres líneas empujaba «Verificar» fuera de la vista.
+        val small = androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp < 700
+        val clash = s.conflicts().isNotEmpty()
         if (hint != null) {
             HintBubble(hint, vm.data.settings.motion, { vm.nextHintScene() }, { vm.applyHint() }, { vm.replayHint() }) { vm.dismissHint() }
         } else if (vm.offerRescue) {
             RescueCard(vm, ads, activity)
         } else {
             val placed = s.cells.count { it == com.tuestudio.constelia.core.Cell.STAR }
-            val clash = s.conflicts().isNotEmpty()
             Text(
                 tr("✦ {0} de {1} estrellas", placed, s.n),
                 color = Night.Gold, fontSize = 18.sp, fontWeight = FontWeight.SemiBold,
@@ -720,7 +722,7 @@ fun GameScreen(vm: GameViewModel, ads: AdService) {
                     else -> tr("Falta{0} {1}: una por fila, columna y zona, sin tocarse.", if (s.n - placed == 1) "" else "n", s.n - placed)
                 },
                 color = if (clash && vm.message == null) Night.Alert else Night.Mist,
-                fontSize = 16.sp, textAlign = TextAlign.Center,
+                fontSize = if (small) 14.sp else 16.sp, lineHeight = if (small) 18.sp else 22.sp, minLines = if (small) 2 else 1, textAlign = TextAlign.Center,
                 modifier = Modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite },
             )
         }
@@ -741,7 +743,7 @@ fun GameScreen(vm: GameViewModel, ads: AdService) {
                 InputMode.PENCIL -> tr("Pon un puntito de \"quizá aquí\". Es solo una nota: no cuenta.")
                 InputMode.CYCLE -> tr("Cada toque cambia: vacía → X → estrella.")
             },
-            color = Night.Text, fontSize = 15.sp, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth(),
+            color = Night.Text, fontSize = if (small) 13.sp else 15.sp, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth(),
         )
         Spacer(Modifier.height(6.dp))
         Row(Modifier.fillMaxWidth()) {
