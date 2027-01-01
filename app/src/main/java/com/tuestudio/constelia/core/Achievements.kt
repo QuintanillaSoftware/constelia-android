@@ -103,7 +103,7 @@ object Achievements {
 
         // ---- Exploración ----
         Def("culture1", "🏛", "Cielo ancestral", "Desbloquea tu primera cultura.", Group.EXPLORACION, count(1) { it.cultures }),
-        Def("cultureAll", "🌍", "Todos los cielos del mundo", "Desbloquea las 6 culturas.", Group.EXPLORACION,
+        Def("cultureAll", "🌍", "Todos los cielos del mundo", "Desbloquea las 9 culturas.", Group.EXPLORACION,
             { i -> i.cultures.coerceAtMost(i.culturesTotal) to i.culturesTotal }),
         Def("map1", "🗺", "Primera figura", "Completa tu primera constelación en el Mapa estelar.", Group.EXPLORACION, count(1) { it.mapCompleted }),
         Def("map10", "🧭", "Cartógrafo", "Completa 10 constelaciones en el Mapa estelar.", Group.EXPLORACION, count(10) { it.mapCompleted }),

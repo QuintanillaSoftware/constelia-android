@@ -5,6 +5,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -15,6 +16,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.LinearProgressIndicator
@@ -72,6 +74,9 @@ fun StarMapScreen(vm: GameViewModel) {
     // Estrellas que se encendieron desde la última visita: se animan al entrar.
     val igniteFrom = remember { max(vm.data.mapSeen.coerceIn(0, lit), lit - MAX_IGNITE) }
     val seconds = rememberSeconds()
+    // v1.10: las figuras recién completas despiertan después de encender su última estrella.
+    val waking = remember { androidx.compose.runtime.mutableStateListOf<Constellation>() }
+    val fresh = remember { StarMap.completedBetween(vm.data.mapSeen.coerceIn(0, lit), lit) }
     val openedAt = remember { mutableFloatStateOf(-1f) }
     LaunchedEffect(Unit) {
         if (igniteFrom < lit) {
@@ -82,10 +87,12 @@ fun StarMapScreen(vm: GameViewModel) {
             }
         }
         vm.markMapSeen()
+        if (fresh.isNotEmpty()) { delay(700); waking.addAll(fresh.takeLast(3)) }
     }
     val measurer = rememberTextMeasurer(cacheSize = 48)
     val dens = LocalDensity.current
 
+    androidx.compose.foundation.layout.Box(Modifier.fillMaxSize()) {
     Column(Modifier.fillMaxSize().systemBarsPadding()) {
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(horizontal = 8.dp)) {
             TextButton(onClick = { vm.goHome() }) { Text("‹", fontSize = 26.sp, color = Night.Text, modifier = Modifier.semantics { contentDescription = tr("Volver") }) }
@@ -229,8 +236,16 @@ fun StarMapScreen(vm: GameViewModel) {
         Surface(color = Night.Surface.copy(alpha = 0.9f), shape = RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp),
             modifier = Modifier.fillMaxWidth()) {
             Column(Modifier.padding(horizontal = 18.dp, vertical = 12.dp)) {
-                Text(m.cons.shownName, fontFamily = Cinzel, fontSize = 22.sp, color = Night.Text)
-                Text(m.cons.shownPopular, color = Night.Gold, fontSize = 15.sp)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text(m.cons.shownName, fontFamily = Cinzel, fontSize = 22.sp, color = Night.Text)
+                        Text(m.cons.shownPopular, color = Night.Gold, fontSize = 15.sp)
+                    }
+                    // Completa: su criatura vive aquí; al tocarla se ve despertar otra vez.
+                    if (litHere == m.size) Canvas(
+                        Modifier.size(92.dp, 72.dp).clickable(onClickLabel = tr("Ver cómo cobra vida")) { waking.add(m.cons) },
+                    ) { drawCreature(m.cons, center, size.width * 0.94f, if (vm.data.settings.motion) seconds.value else 0.6f) }
+                }
                 Spacer(Modifier.height(6.dp))
                 LinearProgressIndicator(
                     progress = { litHere / m.size.toFloat() }, color = Night.Gold, trackColor = Night.Mist.copy(alpha = 0.25f),
@@ -244,6 +259,7 @@ fun StarMapScreen(vm: GameViewModel) {
                         litHere > 0 -> tr("{0} de {1} estrellas. ", litHere, m.size) +
                             (if (next.isNotBlank()) tr("La próxima es {0}. ", next) else "") +
                             tr("Faltan {0} cielo{1}.", m.size - litHere, if (m.size - litHere == 1) "" else "s")
+                        m.startAt - lit + 1 == 1 -> tr("Aún apagada: llegarás a ella en tu próximo cielo.")
                         else -> tr("Aún apagada: llegarás a ella dentro de {0} cielos.", m.startAt - lit + 1)
                     },
                     color = Night.Text, fontSize = 16.sp,
@@ -252,6 +268,8 @@ fun StarMapScreen(vm: GameViewModel) {
                     color = Night.Mist, fontSize = 13.sp, modifier = Modifier.padding(top = 4.dp))
             }
         }
+    }
+    waking.firstOrNull()?.let { c -> AwakeningOverlay(c, vm.data.settings.motion) { waking.removeAt(0) } }
     }
 }
 

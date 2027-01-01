@@ -15,6 +15,17 @@ object Rewards {
     const val DAY_STYLE_MS = 24 * 60 * 60 * 1000L
 
     /**
+     * v1.10.0: la racha cuenta los días seguidos con al menos un cielo resuelto,
+     * sea cual sea (del día, libre, reto, evento, ancestral o del Archivo).
+     * @param last último día que contó. Las fechas son claves AAAAMMDD locales.
+     */
+    fun nextStreak(streak: Int, last: Int, today: Int, yesterday: Int): Int = when (last) {
+        today -> streak.coerceAtLeast(1)
+        yesterday -> streak + 1
+        else -> 1
+    }
+
+    /**
      * La racha está en riesgo (y se puede salvar) si había racha, el último cielo
      * del día resuelto fue anteayer (solo se perdió ayer) y no se usó un rescate
      * en los últimos 7 días. Las fechas son claves AAAAMMDD locales.

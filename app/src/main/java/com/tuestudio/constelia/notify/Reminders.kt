@@ -87,7 +87,7 @@ object Reminders {
             else -> tr("El Cielo del día ya está listo ✦")
         }
         val text = when {
-            streak >= 2 -> tr("Resuelve el Cielo del día para que siga creciendo.")
+            streak >= 2 -> tr("Resuelve cualquier cielo y seguirá creciendo.")
             ev != null -> tr("Hay un cielo especial por el evento. ¿Lo encendemos?")
             else -> tr("Una constelación nueva te espera hoy.")
         }

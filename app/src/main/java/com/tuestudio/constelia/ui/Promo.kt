@@ -196,7 +196,8 @@ fun PromoScreen(vm: GameViewModel, active: Boolean = true) {
     val puzzle = remember { Generator.generate(5, Difficulty.FACIL, 77) }
     val cons = remember { Constellations.forPuzzle(puzzle.code, 5) }
     val orion = remember { Constellations.byKey("Ori")!! }
-    val cultures = Cultures.all
+    // El video dura lo que su música: desfilan seis, con las tres nuevas.
+    val cultures = remember { listOf("maya", "azteca", "inca", "egipcia", "china", "polinesia").mapNotNull { Cultures.byId(it) } }
     val field = remember { val r = Random(11); List(90) { floatArrayOf(r.nextFloat(), r.nextFloat(), 0.3f + r.nextFloat() * 0.7f, r.nextFloat() * 6.28f) } }
 
     ScreenMusic(R.raw.promo_theme, running) { t }
@@ -245,7 +246,7 @@ fun PromoScreen(vm: GameViewModel, active: Boolean = true) {
                 t < S3 -> Triple(S2 + 4f, cons.shownName, "${cons.shownPopular}\n${cons.shownNote}")
                 t < S4 -> {
                     val k = (t - S3).toInt().coerceIn(0, cultures.size - 1)
-                    Triple(S3 + k, tr("Cielos ancestrales"), tr("{0}\nDesbloquea los cielos de 6 culturas.", cultures[k].shownTitle))
+                    Triple(S3 + k, tr("Cielos ancestrales"), tr("{0}\nDesbloquea los cielos de 9 culturas.", cultures[k].shownTitle))
                 }
                 t < S5 -> Triple(S4, tr("Tu reto: el menor tiempo"), tr("El reloj corre. Supera tus récords y compártelos."))
                 else -> Triple(S5, tr("¿Listo para encender el cielo?"), tr("Primero, aprende cómo se juega."))

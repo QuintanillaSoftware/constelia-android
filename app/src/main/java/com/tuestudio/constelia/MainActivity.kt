@@ -83,13 +83,17 @@ class MainActivity : ComponentActivity() {
         }
         val data = intent?.data ?: return
         // Solo en versiones de prueba: abre un nivel especial directo (para las capturas automáticas).
-        if (BuildConfig.DEBUG) runCatching { data.getQueryParameter("especial") }.getOrNull()?.let { vm.debugOpenSpecial(it); return }
+        if (BuildConfig.DEBUG) runCatching { data.getQueryParameter("especial") }.getOrNull()?.let { vm.debugOpenSpecial(it.substringBefore(","), it.endsWith(",jugar")); return }
         if (BuildConfig.DEBUG && runCatching { data.getQueryParameter("galeria") }.getOrNull() != null) { vm.debugGallery = true; return }
         if (BuildConfig.DEBUG && runCatching { data.getQueryParameter("acerca") }.getOrNull() != null) { vm.screen = Screen.ABOUT; return }
         if (BuildConfig.DEBUG && runCatching { data.getQueryParameter("recompensas") }.getOrNull() != null) { vm.debugRewards(); return }
         if (BuildConfig.DEBUG) runCatching { data.getQueryParameter("ficha") }.getOrNull()?.let { vm.debugFacts = it; return }
         if (BuildConfig.DEBUG) runCatching { data.getQueryParameter("demo") }.getOrNull()?.let { vm.debugDemo(it); return }
         if (BuildConfig.DEBUG && runCatching { data.getQueryParameter("rescate") }.getOrNull() != null) { vm.debugRescue(); return }
+        if (BuildConfig.DEBUG) runCatching { data.getQueryParameter("fugaces") }.getOrNull()?.let { vm.debugStars(it.toIntOrNull() ?: 0); return }
+        if (BuildConfig.DEBUG) runCatching { data.getQueryParameter("despierta") }.getOrNull()?.let { vm.debugAwake(it.substringBefore(","), it.endsWith(",portada")); return }
+        if (BuildConfig.DEBUG && runCatching { data.getQueryParameter("misiones") }.getOrNull() != null) { vm.debugMissions(); return }
+        if (BuildConfig.DEBUG && runCatching { data.getQueryParameter("resuelto") }.getOrNull() != null) { vm.debugSolved(); return }
         if (BuildConfig.DEBUG) runCatching { data.getQueryParameter("pistaextra") }.getOrNull()?.let { vm.debugHint(it.toIntOrNull() ?: 0); return }
         if (BuildConfig.DEBUG && runCatching { data.getQueryParameter("progreso") }.getOrNull() != null) { vm.debugProgress(); return }
         // v1.9: muestra ya un aviso temático (0 = mañana, 1 = tarde, 2 = noche).
@@ -102,7 +106,7 @@ class MainActivity : ComponentActivity() {
             return
         }
         if (BuildConfig.DEBUG) runCatching { data.getQueryParameter("pantalla") }.getOrNull()?.let {
-            vm.screen = when (it) { "logros" -> Screen.ACHIEVEMENTS; "estadisticas" -> Screen.STATS; "ajustes" -> Screen.SETTINGS; "mapa" -> Screen.MAP; else -> Screen.HOME }
+            vm.screen = when (it) { "logros" -> Screen.ACHIEVEMENTS; "estadisticas" -> Screen.STATS; "ajustes" -> Screen.SETTINGS; "mapa" -> Screen.MAP; "comojugar" -> Screen.HOWTO; "creditos" -> Screen.CREDITS; "privacidad" -> Screen.PRIVACY; else -> Screen.HOME }
             return
         }
         val d = runCatching { data.getQueryParameter("d") }.getOrNull() ?: return

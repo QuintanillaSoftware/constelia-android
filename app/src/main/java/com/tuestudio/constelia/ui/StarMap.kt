@@ -74,5 +74,11 @@ object StarMap {
         return LitStar(m, n - 1 - m.startAt)
     }
 
+    /** Las figuras ya completas, de la más reciente a la más antigua: son las que cobraron vida. */
+    fun awake(lit: Int): List<Constellation> = list.filter { it.litOf(lit) == it.size }.asReversed().map { it.cons }
+
+    /** Figuras que se completaron entre la estrella [from] (ya vista) y la [to]. */
+    fun completedBetween(from: Int, to: Int): List<Constellation> = list.filter { it.startAt + it.size in (from + 1)..to }.map { it.cons }
+
     fun completed(lit: Int): Int = list.count { it.litOf(lit) == it.size }
 }

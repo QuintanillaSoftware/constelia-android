@@ -1,5 +1,20 @@
 # Constelia: Puzle de Estrellas · v1.0.0
 
+**Novedades de la v1.10.0 (pistas con Lucero, estrellas fugaces, misiones, constelaciones vivas y tres culturas):**
+- **Verificar se activa con estrellas fugaces.** Empieza dormido. Cada 5 estrellas fugaces atrapadas dan un uso (`core/SkyEvents.kt`, `VerifyPower`). Lo atrapado y los usos (máximo 5) se guardan entre cielos. El segundo toque, que señala la casilla, va incluido en el mismo uso. El botón muestra el avance en un anillo de cinco tramos.
+- **Pasan solas:** la primera a los 5–8 s de juego y luego una cada 10–16 s, además de las que salen al cerrar una zona (hasta 2 por cielo). No pasan encima de una pista, del rescate ni de una ventana. Con TalkBack se atrapan solas.
+- **Las estrellas fugaces ya no dan pistas.** Las pistas guardadas ☄ salen de los cofres y de los cielos Difícil y Experto sin pistas. Las que ya se tenían se conservan.
+- **Explicación:** página nueva con animación en *Cómo se juega* y en la introducción, y un aviso único para quien ya jugaba o se saltó las reglas.
+- **Pantallas ordenadas** (`ui/Panels.kt`): Estadísticas en tres pestañas; el final del cielo en *Tu resultado*, *Tus recompensas* y *La constelación*; Acerca de con cuatro accesos, y Créditos en su propia pantalla. Mismos márgenes y textos largos justificados.
+- **Página web** de Quintanilla Software como estrella central de la constelación de redes, en la portada y en Acerca de.
+- Prueba en emulador: `.github/scripts/fugaces.sh` atrapa 5 estrellas con toques reales y usa Verificar.
+- **Pistas nuevas con Lucero** (`core/Hints.kt`, `ui/HintGuide.kt`). Una estrella con cara enseña cada pista en dos o tres escenas cortas sobre el tablero: dónde mirar, por qué y qué tocar. El jugador hace el movimiento. «↺» repite y «Hazlo tú» lo hace por él. Frases cortas, sin tecnicismos, y un truco al final. La prueba `HintStoryTest` resuelve cielos completos solo con pistas.
+- **Racha con cualquier cielo**, no solo con el del día (`Rewards.nextStreak`).
+- **Misiones de la noche** (`core/Missions.kt`, `ui/MissionsUi.kt`): tres metas que cambian a medianoche. El premio es 1 pista ☄, 1 Verificar y 2 estrellas del mapa; con un vídeo opcional se duplica.
+- **Constelaciones vivas** (`ui/Creatures.kt`, `ui/Awakening.kt`): al completar una constelación en el mapa, despierta convertida en criatura de luz. Luego pasea por el cielo de la portada. Con movimiento reducido se quedan quietas.
+- **Cielos maya, inca y chino**: 12 constelaciones con estrellas reales, sus historias, tablero y emblema propios. Ya son 9 culturas. Las fuentes están anotadas en `tools/gen.py`.
+- Capturas a tamaño de teléfono: `.github/scripts/novedades.sh` (carpeta `capturas/novedades` de la rama `apk-pruebas`).
+
 **Novedades de la v1.9.2 (solo la empresa):**
 - Acerca de y la política de privacidad (4 idiomas) nombran únicamente a Quintanilla Software, sin personas.
 - El enlace para compartir un cielo usa ahora `quintanillasoftware.github.io/constelia-cielo/`. La página vive en el repositorio del sitio.

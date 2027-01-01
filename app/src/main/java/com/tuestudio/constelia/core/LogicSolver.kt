@@ -32,6 +32,11 @@ class LogicSolver(val n: Int, val regions: IntArray) {
         val explanation: String,
         /** v1.8: dónde mirar, en palabras sencillas (pista nivel 1). */
         val where: String = "",
+        /** v1.10: unidades de las que parte la deducción y a las que afecta (para contarla paso a paso). */
+        val from: List<Unit> = emptyList(),
+        val into: List<Unit> = emptyList(),
+        /** v1.10: la estrella que ilumina (técnica 1), o -1. */
+        val star: Int = -1,
     )
 
     class Result(val solved: Boolean, val maxTechnique: Int, val steps: Int)
@@ -42,7 +47,7 @@ class LogicSolver(val n: Int, val regions: IntArray) {
     private val allUnits = rows + cols + regs
 
     /** Celdas que "ve" la celda i: misma fila, columna, región o vecina. */
-    private val seen: Array<IntArray> = Array(n * n) { i ->
+    val seen: Array<IntArray> = Array(n * n) { i ->
         val r = i / n; val c = i % n
         (0 until n * n).filter { j ->
             j != i && (j / n == r || j % n == c || regions[j] == regions[i] ||
@@ -105,6 +110,7 @@ class LogicSolver(val n: Int, val regions: IntArray) {
                     1, tr("Alrededor de una estrella"), emptyList(), elim, seen[i].toList() + i,
                     tr("La estrella de la fila {0}, columna {1} ya ocupa su fila, su columna y su zona, y las estrellas no se pueden tocar. Por eso en las casillas que parpadean no puede ir otra estrella: márcalas con X.", i / n + 1, i % n + 1),
                     tr("alrededor de la estrella de la fila {0}, columna {1}", i / n + 1, i % n + 1),
+                    star = i,
                 )
             }
         }
@@ -117,7 +123,7 @@ class LogicSolver(val n: Int, val regions: IntArray) {
                 return Step(
                     2, tr("Único lugar"), c, emptyList(), u.cells.toList(),
                     tr("En {0} ya solo queda una casilla libre. La estrella de {1} tiene que ir justo ahí.", unitName(u), unitName(u)),
-                    unitName(u),
+                    unitName(u), from = listOf(u),
                 )
             }
         }
@@ -145,7 +151,7 @@ class LogicSolver(val n: Int, val regions: IntArray) {
                     return Step(
                         5, tr("Celda que bloquea"), emptyList(), listOf(i), u.cells.toList() + i,
                         tr("Si pusieras una estrella en la fila {0}, columna {1}, {2} se quedaría sin ningún lugar para su estrella. Por eso ahí no va estrella: márcala con X.", i / n + 1, i % n + 1, unitName(u)),
-                        tr("{0} y {1}", cellName(i), unitName(u)),
+                        tr("{0} y {1}", cellName(i), unitName(u)), from = listOf(u),
                     )
                 }
             }
@@ -203,7 +209,9 @@ class LogicSolver(val n: Int, val regions: IntArray) {
                 } else {
                     tr("{0} solo pueden poner sus estrellas dentro de {1}. Son {2} y {3}: se reparten esas casillas entre ellas. En las demás casillas de {4} no va estrella, márcalas con X.", srcNames.joinToString(", "), tgtNames.joinToString(", "), k, k, tgtNames.joinToString(", "))
                 }
-                return Step(tech, name, emptyList(), elim.distinct(), focus.distinct(), expl, (srcNames + tgtNames).distinct().joinToString(", "))
+                return Step(tech, name, emptyList(), elim.distinct(), focus.distinct(), expl, (srcNames + tgtNames).distinct().joinToString(", "),
+                    from = (0 until k).map { group[chosen[it]] },
+                    into = (0 until n).filter { mask and (1 shl it) != 0 }.map { targetUnit(target, it) })
             }
             for (i in start until group.size) {
                 chosen[depth] = i
