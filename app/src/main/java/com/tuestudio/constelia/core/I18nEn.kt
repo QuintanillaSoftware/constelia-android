@@ -13,7 +13,7 @@ object I18nEn {
         p6(m)
         p7(m)
         p8(m)
-        v110(m); v110b(m)
+        v110(m); v110b(m); v1101(m)
         m
     }
 
@@ -1484,5 +1484,48 @@ object I18nEn {
         m["El cielo chino se reparte en cuatro animales guardianes y 28 mansiones por donde pasa la Luna. Xīn, el corazón, está en el centro del Dragón Azul del Este, y su estrella roja, Antares, se llamaba también la estrella de fuego."] = "The Chinese sky is shared among four guardian animals and 28 mansions the Moon passes through. Xīn, the heart, is at the center of the Azure Dragon of the East, and its red star, Antares, was also called the fire star."
         m["Zhīnǚ, la tejedora, es Vega. Se enamoró del pastor Niúláng y fueron separados por el río del cielo, la Vía Láctea. Un poema chino de hace más de 2600 años ya los nombra. Se encuentran una vez al año, la séptima noche del séptimo mes: es la fiesta de Qixi."] = "Zhīnǚ, the weaver girl, is Vega. She fell in love with the cowherd Niúláng and they were separated by the river of the sky, the Milky Way. A Chinese poem more than 2,600 years old already names them. They meet once a year, on the seventh night of the seventh month: the Qixi festival."
         m["Niúláng, el pastor, es Altair. Cada año, en la séptima noche del séptimo mes lunar, las urracas forman un puente sobre la Vía Láctea para que pueda ver a la tejedora. En Japón la misma historia se celebra como Tanabata."] = "Niúláng, the cowherd, is Altair. Each year, on the seventh night of the seventh lunar month, magpies form a bridge over the Milky Way so he can see the weaver girl. In Japan the same story is celebrated as Tanabata."
+    }
+
+    /** v1.10.1: pantallas ordenadas en recuadros. */
+    private fun v1101(m: HashMap<String, String>) {
+        m["1 pista"] = "1 hint"
+        m["AL JUGAR"] = "WHILE PLAYING"
+        m["AYUDA E INFORMACIÓN"] = "HELP AND INFORMATION"
+        m["Aún no has resuelto ningún Cielo del día. Toca uno para empezar."] = "You haven't solved any Daily Sky yet. Tap one to start."
+        m["CLASIFICACIÓN"] = "RANKING"
+        m["CULTURAS"] = "CULTURES"
+        m["Cada cielo enciende de 1 a 5 estrellas en tu Mapa estelar: más cuanto más difícil y grande sea."] = "Each sky lights 1 to 5 stars on your Star map: the harder and bigger it is, the more you get."
+        m["CÓMO FUNCIONA"] = "HOW IT WORKS"
+        m["CÓMO SE GANAN"] = "HOW TO EARN THEM"
+        m["CÓMO SUBIR"] = "HOW TO RANK UP"
+        m["Eventos"] = "Events"
+        m["Faltan {0} para {1}"] = "{0} to go for {1}"
+        m["Hoy"] = "Today"
+        m["JUGADOR"] = "PLAYER"
+        m["PRÓXIMO EVENTO"] = "NEXT EVENT"
+        m["Por resolver"] = "Unsolved"
+        m["Rango"] = "Rank"
+        m["Resueltos"] = "Solved"
+        m["SONIDO Y CIELO"] = "SOUND AND SKY"
+        m["TODOS LOS RANGOS"] = "ALL RANKS"
+        m["TU AVANCE"] = "YOUR PROGRESS"
+        m["TU RANGO"] = "YOUR RANK"
+        m["TUS INSIGNIAS"] = "YOUR BADGES"
+        m["Toca un tiempo para ver su constelación."] = "Tap a time to see its constellation."
+        m["Ver las {0} reglas"] = "See all {0} rules"
+        m["Ver menos"] = "Show less"
+        m["Ver más días"] = "Show more days"
+        m["Ver más tiempos"] = "Show more times"
+        m["dom lun mar mié jue vie sáb"] = "Sun Mon Tue Wed Thu Fri Sat"
+        m["días abiertos"] = "days available"
+        m["en curso"] = "in progress"
+        m["pista"] = "hint"
+        m["pistas"] = "hints"
+        m["por resolver"] = "unsolved"
+        m["promedio"] = "average"
+        m["resueltos"] = "solved"
+        m["{0} estrellas encendidas"] = "{0} stars lit"
+        m["¡Los tienes todos! No queda ningún Cielo del día por resolver."] = "You've got them all! There's no Daily Sky left to solve."
+        m["{0} pistas"] = "{0} hints"
     }
 }

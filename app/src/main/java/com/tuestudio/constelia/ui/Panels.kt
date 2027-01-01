@@ -29,6 +29,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
@@ -56,7 +58,7 @@ internal val PanelGap = 14.dp
 
 /** Pantalla con título arriba y recuadros que se deslizan. */
 @Composable
-internal fun PanelScreen(title: String, onBack: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
+internal fun PanelScreen(title: String, onBack: () -> Unit, footer: (@Composable () -> Unit)? = null, content: @Composable ColumnScope.() -> Unit) {
     Column(Modifier.fillMaxSize().systemBarsPadding()) {
         ScreenHeader(title, onBack)
         Column(
@@ -65,6 +67,7 @@ internal fun PanelScreen(title: String, onBack: () -> Unit, content: @Composable
             verticalArrangement = Arrangement.spacedBy(PanelGap),
             content = content,
         )
+        footer?.invoke()
     }
 }
 
@@ -72,7 +75,7 @@ internal fun PanelScreen(title: String, onBack: () -> Unit, content: @Composable
 @Composable
 internal fun Panel(
     title: String? = null, modifier: Modifier = Modifier, accent: Color = Night.Gold,
-    align: Alignment.Horizontal = Alignment.Start, content: @Composable ColumnScope.() -> Unit,
+    align: Alignment.Horizontal = Alignment.Start, note: String? = null, content: @Composable ColumnScope.() -> Unit,
 ) {
     Surface(
         color = Night.Surface.copy(alpha = 0.9f), shape = RoundedCornerShape(18.dp),
@@ -80,8 +83,11 @@ internal fun Panel(
     ) {
         Column(Modifier.padding(horizontal = 18.dp, vertical = 16.dp), horizontalAlignment = align) {
             if (title != null) {
-                Text(title, fontFamily = Cinzel, letterSpacing = 2.sp, fontSize = 15.sp, lineHeight = 20.sp, color = accent,
-                    modifier = Modifier.fillMaxWidth().padding(bottom = 10.dp).semantics { heading() })
+                Row(Modifier.fillMaxWidth().padding(bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text(title, fontFamily = Cinzel, letterSpacing = 2.sp, fontSize = 15.sp, lineHeight = 20.sp, color = accent,
+                        modifier = Modifier.weight(1f).semantics { heading() })
+                    if (note != null) Text(note, color = Night.Mist, fontSize = 13.sp, maxLines = 1, modifier = Modifier.padding(start = 8.dp))
+                }
             }
             content()
         }
@@ -101,9 +107,14 @@ internal fun JustifiedText(text: String, modifier: Modifier = Modifier, color: C
 /** Cifras en columnas iguales separadas por una línea fina, sin una caja por cifra. */
 @Composable
 internal fun FigureRow(items: List<Pair<String, String>>) {
-    Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min)) {
-        items.forEachIndexed { k, (value, label) ->
-            if (k > 0) Box(Modifier.width(1.dp).fillMaxHeight().background(Night.Mist.copy(alpha = 0.18f)))
+    // Las líneas se dibujan detrás: medir la altura mínima con cifras que se ajustan solas cortaba los rótulos.
+    Row(Modifier.fillMaxWidth().drawBehind {
+        for (k in 1 until items.size) {
+            val x = size.width * k / items.size
+            drawLine(Night.Mist.copy(alpha = 0.18f), Offset(x, 0f), Offset(x, size.height), 1.dp.toPx())
+        }
+    }) {
+        items.forEach { (value, label) ->
             Column(
                 Modifier.weight(1f).padding(horizontal = 4.dp, vertical = 4.dp).semantics(mergeDescendants = true) {},
                 horizontalAlignment = Alignment.CenterHorizontally,

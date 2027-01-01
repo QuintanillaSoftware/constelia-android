@@ -199,7 +199,7 @@ fun RulesPager(onFinish: () -> Unit, finishLabel: String, onSkip: (() -> Unit)? 
         }
         Spacer(Modifier.height(8.dp))
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
-            Text(p.text, color = Night.Text, fontSize = 18.sp, lineHeight = 26.sp)
+            Panel { JustifiedText(p.text) }
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
             if (page > 0) TextButton(onClick = { page-- }) { Text(tr("‹ Atrás"), color = Night.Mist) }

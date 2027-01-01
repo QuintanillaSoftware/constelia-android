@@ -81,19 +81,29 @@ object Missions {
         return out
     }
 
-    /** Un cielo resuelto: devuelve las misiones que se cumplieron con él. */
-    fun onSolved(list: List<Mission>, n: Int, d: Difficulty, hints: Int, timeMs: Long, isToday: Boolean): List<Mission> = list.filter { m ->
-        val counts = when (m.kind) {
-            Kind.SOLVE -> true
-            Kind.DAILY -> isToday
-            Kind.NO_HINT -> hints == 0
-            Kind.SIZE -> n >= m.arg
-            Kind.SIZE_NO_HINT -> n >= m.arg && hints == 0
-            Kind.LEVEL -> d.ordinal >= m.arg
-            Kind.FAST -> timeMs < m.arg * 60_000L
-            Kind.CATCH, Kind.ZONES -> false
+    /** Un cielo resuelto hoy, con lo único que miran las misiones. */
+    class Solve(val n: Int, val diff: Int, val hints: Int, val timeMs: Long)
+
+    /**
+     * Pone al día las misiones que salen de resolver cielos mirando lo que de verdad se
+     * jugó hoy (v1.10.1). Antes solo contaban los cielos resueltos después de crearse la
+     * lista: si el jugador ya había hecho el Cielo del día o uno rápido (por ejemplo, antes
+     * de actualizar la app), su misión se quedaba en 0 todo el día. Nunca resta avance.
+     */
+    fun sync(list: List<Mission>, today: List<Solve>, dailyDone: Boolean) {
+        for (m in list) {
+            val k = when (m.kind) {
+                Kind.SOLVE -> today.size
+                Kind.DAILY -> if (dailyDone) 1 else 0
+                Kind.NO_HINT -> today.count { it.hints == 0 }
+                Kind.SIZE -> today.count { it.n >= m.arg }
+                Kind.SIZE_NO_HINT -> today.count { it.n >= m.arg && it.hints == 0 }
+                Kind.LEVEL -> today.count { it.diff >= m.arg }
+                Kind.FAST -> today.count { it.timeMs < m.arg * 60_000L }
+                Kind.CATCH, Kind.ZONES -> 0
+            }
+            if (k > m.progress) m.add(k - m.progress)
         }
-        counts && m.add()
     }
 
     fun onCatch(list: List<Mission>): List<Mission> = list.filter { it.kind == Kind.CATCH && it.add() }

@@ -13,7 +13,7 @@ object I18nFr {
         f6(m)
         f7(m)
         f8(m)
-        v110(m); v110b(m)
+        v110(m); v110b(m); v1101(m)
         m
     }
 
@@ -1488,5 +1488,48 @@ object I18nFr {
         m["El cielo chino se reparte en cuatro animales guardianes y 28 mansiones por donde pasa la Luna. Xīn, el corazón, está en el centro del Dragón Azul del Este, y su estrella roja, Antares, se llamaba también la estrella de fuego."] = "Le ciel chinois se partage entre quatre animaux gardiens et 28 demeures où passe la Lune. Xīn, le cœur, est au centre du Dragon azur de l'Est, et son étoile rouge, Antarès, s'appelait aussi l'étoile de feu."
         m["Zhīnǚ, la tejedora, es Vega. Se enamoró del pastor Niúláng y fueron separados por el río del cielo, la Vía Láctea. Un poema chino de hace más de 2600 años ya los nombra. Se encuentran una vez al año, la séptima noche del séptimo mes: es la fiesta de Qixi."] = "Zhīnǚ, la tisserande, est Véga. Elle tomba amoureuse du bouvier Niúláng et ils furent séparés par le fleuve du ciel, la Voie lactée. Un poème chinois vieux de plus de 2600 ans les nomme déjà. Ils se retrouvent une fois par an, la septième nuit du septième mois : c'est la fête de Qixi."
         m["Niúláng, el pastor, es Altair. Cada año, en la séptima noche del séptimo mes lunar, las urracas forman un puente sobre la Vía Láctea para que pueda ver a la tejedora. En Japón la misma historia se celebra como Tanabata."] = "Niúláng, le bouvier, est Altaïr. Chaque année, la septième nuit du septième mois lunaire, les pies forment un pont sur la Voie lactée pour qu'il puisse voir la tisserande. Au Japon, la même histoire est fêtée sous le nom de Tanabata."
+    }
+
+    /** v1.10.1: pantallas ordenadas en recuadros. */
+    private fun v1101(m: HashMap<String, String>) {
+        m["1 pista"] = "1 indice"
+        m["AL JUGAR"] = "EN JEU"
+        m["AYUDA E INFORMACIÓN"] = "AIDE ET INFORMATIONS"
+        m["Aún no has resuelto ningún Cielo del día. Toca uno para empezar."] = "Tu n'as encore résolu aucun Ciel du jour. Touche-en un pour commencer."
+        m["CLASIFICACIÓN"] = "CLASSEMENT"
+        m["CULTURAS"] = "CULTURES"
+        m["Cada cielo enciende de 1 a 5 estrellas en tu Mapa estelar: más cuanto más difícil y grande sea."] = "Chaque ciel allume de 1 à 5 étoiles sur ta Carte stellaire : plus il est difficile et grand, plus tu en gagnes."
+        m["CÓMO FUNCIONA"] = "COMMENT ÇA MARCHE"
+        m["CÓMO SE GANAN"] = "COMMENT LES GAGNER"
+        m["CÓMO SUBIR"] = "COMMENT MONTER"
+        m["Eventos"] = "Événements"
+        m["Faltan {0} para {1}"] = "Encore {0} pour {1}"
+        m["Hoy"] = "Auj."
+        m["JUGADOR"] = "JOUEUR"
+        m["PRÓXIMO EVENTO"] = "PROCHAIN ÉVÉNEMENT"
+        m["Por resolver"] = "À résoudre"
+        m["Rango"] = "Rang"
+        m["Resueltos"] = "Résolus"
+        m["SONIDO Y CIELO"] = "SON ET CIEL"
+        m["TODOS LOS RANGOS"] = "TOUS LES RANGS"
+        m["TU AVANCE"] = "TA PROGRESSION"
+        m["TU RANGO"] = "TON RANG"
+        m["TUS INSIGNIAS"] = "TES INSIGNES"
+        m["Toca un tiempo para ver su constelación."] = "Touche un temps pour voir sa constellation."
+        m["Ver las {0} reglas"] = "Voir les {0} règles"
+        m["Ver menos"] = "Voir moins"
+        m["Ver más días"] = "Voir plus de jours"
+        m["Ver más tiempos"] = "Voir plus de temps"
+        m["dom lun mar mié jue vie sáb"] = "dim lun mar mer jeu ven sam"
+        m["días abiertos"] = "jours ouverts"
+        m["en curso"] = "en cours"
+        m["pista"] = "indice"
+        m["pistas"] = "indices"
+        m["por resolver"] = "à résoudre"
+        m["promedio"] = "moyenne"
+        m["resueltos"] = "résolus"
+        m["{0} estrellas encendidas"] = "{0} étoiles allumées"
+        m["¡Los tienes todos! No queda ningún Cielo del día por resolver."] = "Tu les as tous ! Il ne reste aucun Ciel du jour à résoudre."
+        m["{0} pistas"] = "{0} indices"
     }
 }

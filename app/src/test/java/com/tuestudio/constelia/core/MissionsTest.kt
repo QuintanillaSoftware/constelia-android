@@ -24,12 +24,30 @@ class MissionsTest {
 
     @Test fun avanzanSoloConLoQuePiden() {
         val m = Missions.Mission(Missions.Kind.SIZE_NO_HINT, 1, 7)
-        assertTrue(Missions.onSolved(listOf(m), 6, Difficulty.FACIL, 0, 1000, false).isEmpty())
-        assertTrue(Missions.onSolved(listOf(m), 7, Difficulty.FACIL, 1, 1000, false).isEmpty())
-        assertEquals(1, Missions.onSolved(listOf(m), 8, Difficulty.FACIL, 0, 1000, false).size)
-        assertTrue(Missions.onSolved(listOf(m), 8, Difficulty.FACIL, 0, 1000, false).isEmpty()) // solo se celebra una vez
+        Missions.sync(listOf(m), listOf(Missions.Solve(6, 0, 0, 1000), Missions.Solve(7, 0, 1, 1000)), true)
+        assertFalse(m.done)
+        Missions.sync(listOf(m), listOf(Missions.Solve(8, 0, 0, 1000)), false)
+        assertTrue(m.done)
         val c = Missions.Mission(Missions.Kind.CATCH, 3)
         assertEquals(listOf(0, 0, 1), (1..3).map { Missions.onCatch(listOf(c)).size })
+    }
+
+    /** El caso que enviaron los testers: lo ya resuelto hoy cuenta aunque la lista se cree después. */
+    @Test fun cuentaLoYaResueltoHoy() {
+        val daily = Missions.Mission(Missions.Kind.DAILY, 1)
+        val fast = Missions.Mission(Missions.Kind.FAST, 1, 3)
+        val three = Missions.Mission(Missions.Kind.SOLVE, 3)
+        val list = listOf(daily, fast, three)
+        val today = listOf(Missions.Solve(7, 1, 0, 179_999), Missions.Solve(6, 0, 2, 200_000))
+        Missions.sync(list, today, dailyDone = true)
+        assertTrue(daily.done); assertTrue(fast.done); assertEquals(2, three.progress)
+        repeat(3) { Missions.sync(list, today, true) } // revisar otra vez no suma de más
+        assertEquals(2, three.progress)
+        Missions.sync(list, emptyList(), false) // y nunca resta
+        assertEquals(2, three.progress)
+        val slow = Missions.Mission(Missions.Kind.FAST, 1, 3)
+        Missions.sync(listOf(slow), listOf(Missions.Solve(5, 0, 0, 180_000)), false)
+        assertFalse(slow.done)
     }
 
     @Test fun seGuardanYSeLeen() {

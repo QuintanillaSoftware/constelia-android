@@ -13,7 +13,7 @@ object I18nPt {
         p6(m)
         p7(m)
         p8(m)
-        v110(m); v110b(m)
+        v110(m); v110b(m); v1101(m)
         m
     }
 
@@ -1414,5 +1414,48 @@ object I18nPt {
         m["El cielo chino se reparte en cuatro animales guardianes y 28 mansiones por donde pasa la Luna. Xīn, el corazón, está en el centro del Dragón Azul del Este, y su estrella roja, Antares, se llamaba también la estrella de fuego."] = "O céu chinês se divide em quatro animais guardiões e 28 mansões por onde passa a Lua. Xīn, o coração, está no centro do Dragão Azul do Leste, e sua estrela vermelha, Antares, também se chamava estrela de fogo."
         m["Zhīnǚ, la tejedora, es Vega. Se enamoró del pastor Niúláng y fueron separados por el río del cielo, la Vía Láctea. Un poema chino de hace más de 2600 años ya los nombra. Se encuentran una vez al año, la séptima noche del séptimo mes: es la fiesta de Qixi."] = "Zhīnǚ, a tecelã, é Vega. Apaixonou-se pelo pastor Niúláng e foram separados pelo rio do céu, a Via Láctea. Um poema chinês de mais de 2600 anos já os menciona. Encontram-se uma vez por ano, na sétima noite do sétimo mês: é a festa de Qixi."
         m["Niúláng, el pastor, es Altair. Cada año, en la séptima noche del séptimo mes lunar, las urracas forman un puente sobre la Vía Láctea para que pueda ver a la tejedora. En Japón la misma historia se celebra como Tanabata."] = "Niúláng, o pastor, é Altair. A cada ano, na sétima noite do sétimo mês lunar, as pegas formam uma ponte sobre a Via Láctea para que ele possa ver a tecelã. No Japão, a mesma história é celebrada como Tanabata."
+    }
+
+    /** v1.10.1: pantallas ordenadas en recuadros. */
+    private fun v1101(m: HashMap<String, String>) {
+        m["1 pista"] = "1 dica"
+        m["AL JUGAR"] = "AO JOGAR"
+        m["AYUDA E INFORMACIÓN"] = "AJUDA E INFORMAÇÕES"
+        m["Aún no has resuelto ningún Cielo del día. Toca uno para empezar."] = "Você ainda não resolveu nenhum Céu do dia. Toque em um para começar."
+        m["CLASIFICACIÓN"] = "CLASSIFICAÇÃO"
+        m["CULTURAS"] = "CULTURAS"
+        m["Cada cielo enciende de 1 a 5 estrellas en tu Mapa estelar: más cuanto más difícil y grande sea."] = "Cada céu acende de 1 a 5 estrelas no seu Mapa estelar: quanto mais difícil e maior, mais estrelas."
+        m["CÓMO FUNCIONA"] = "COMO FUNCIONA"
+        m["CÓMO SE GANAN"] = "COMO GANHAR"
+        m["CÓMO SUBIR"] = "COMO SUBIR"
+        m["Eventos"] = "Eventos"
+        m["Faltan {0} para {1}"] = "Faltam {0} para {1}"
+        m["Hoy"] = "Hoje"
+        m["JUGADOR"] = "JOGADOR"
+        m["PRÓXIMO EVENTO"] = "PRÓXIMO EVENTO"
+        m["Por resolver"] = "A resolver"
+        m["Rango"] = "Patente"
+        m["Resueltos"] = "Resolvidos"
+        m["SONIDO Y CIELO"] = "SOM E CÉU"
+        m["TODOS LOS RANGOS"] = "TODAS AS PATENTES"
+        m["TU AVANCE"] = "SEU AVANÇO"
+        m["TU RANGO"] = "SUA PATENTE"
+        m["TUS INSIGNIAS"] = "SUAS INSÍGNIAS"
+        m["Toca un tiempo para ver su constelación."] = "Toque em um tempo para ver sua constelação."
+        m["Ver las {0} reglas"] = "Ver as {0} regras"
+        m["Ver menos"] = "Ver menos"
+        m["Ver más días"] = "Ver mais dias"
+        m["Ver más tiempos"] = "Ver mais tempos"
+        m["dom lun mar mié jue vie sáb"] = "dom seg ter qua qui sex sáb"
+        m["días abiertos"] = "dias abertos"
+        m["en curso"] = "em andamento"
+        m["pista"] = "dica"
+        m["pistas"] = "dicas"
+        m["por resolver"] = "a resolver"
+        m["promedio"] = "média"
+        m["resueltos"] = "resolvidos"
+        m["{0} estrellas encendidas"] = "{0} estrelas acesas"
+        m["¡Los tienes todos! No queda ningún Cielo del día por resolver."] = "Você tem todos! Não resta nenhum Céu do dia por resolver."
+        m["{0} pistas"] = "{0} dicas"
     }
 }

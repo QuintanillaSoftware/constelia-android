@@ -59,7 +59,15 @@ private val SHOOTING_MSG: String get() = tr("🌠 ¡Una estrella fugaz! Tócala 
 class GameViewModel(app: Application) : AndroidViewModel(app) {
 
     private val store = SaveStore(app)
-    val data: AppData = store.load()
+    /** Cambia con cada avance guardado: avisa a las pantallas que deben redibujarse. */
+    var dataVersion by mutableIntStateOf(0)
+        private set
+    private val saved: AppData = store.load()
+    /**
+     * Todo el progreso. Leerlo desde una pantalla también la suscribe a [dataVersion]
+     * (v1.10.1): así ninguna tarjeta se queda con cifras viejas mientras se juega.
+     */
+    val data: AppData get() { dataVersion; return saved }
 
     var screen by mutableStateOf(Screen.HOME)
     var session by mutableStateOf<GameSession?>(null)
@@ -68,9 +76,6 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
         private set
     /** Cambia en cada toque para que el tablero se vuelva a dibujar. */
     var boardVersion by mutableIntStateOf(0)
-        private set
-    /** Cambia cuando cambian estadísticas o ajustes. */
-    var dataVersion by mutableIntStateOf(0)
         private set
     var mode by mutableStateOf(InputMode.STAR)
     var loading by mutableStateOf(false)
@@ -144,8 +149,25 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
                 (com.tuestudio.constelia.core.SkyRewards.MIN_SIZE..com.tuestudio.constelia.core.SkyRewards.MAX_SIZE).last { sizeUnlocked(it) },
                 Difficulty.entries.last { diffUnlocked(it) }.ordinal)
         }
+        com.tuestudio.constelia.core.Missions.sync(data.missions, solvedToday(), today in data.dailySolved)
         return data.missions
     }
+
+    /** Los cielos resueltos hoy (fecha del teléfono), según los récords guardados. */
+    private fun solvedToday(): List<com.tuestudio.constelia.core.Missions.Solve> {
+        val start = java.util.Calendar.getInstance().apply {
+            set(java.util.Calendar.HOUR_OF_DAY, 0); set(java.util.Calendar.MINUTE, 0)
+            set(java.util.Calendar.SECOND, 0); set(java.util.Calendar.MILLISECOND, 0)
+        }.timeInMillis
+        return data.records.filter { it.atMs >= start }.map { r ->
+            com.tuestudio.constelia.core.Missions.Solve(r.n,
+                Difficulty.entries.firstOrNull { it.label == r.difficulty }?.ordinal ?: 0, r.hints, r.timeMs)
+        }
+    }
+
+    private var dayShown = todayKey()
+    /** Pasó la medianoche con el juego abierto: cambian el Cielo del día, las misiones y el calendario. */
+    fun checkNewDay() { val t = todayKey(); if (t != dayShown) { dayShown = t; dataVersion++ } }
 
     val missionPrizeReady: Boolean get() = !data.missionsClaimed && missions().all { it.done }
 
@@ -879,6 +901,7 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
     fun onResume() {
         running = true
         foreground = true
+        checkNewDay()
         startTicker()
         // Si volvemos a la constelación, vuelve su música de fondo.
         if (screen == Screen.SHARED || (screen == Screen.REVEAL && revealReady)) SoundPlayer.startAmbient()
@@ -1270,6 +1293,7 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
         Telemetry.skyEnd(Telemetry.modeOf(key, culture != null, currentEvent != null), s.n, s.puzzle.difficulty.name.lowercase(), s.elapsedMs / 1000, s.hintsUsed, data.totalSolved)
         data.history += BoardKey.canonical(s.n, s.puzzle.regions)
         solvedAt = System.currentTimeMillis()
+        val pendingMissions = missions().filter { !it.done }
         data.records += com.tuestudio.constelia.data.SolveRecord(
             atMs = solvedAt, n = s.n, difficulty = s.puzzle.difficulty.label, timeMs = s.elapsedMs,
             hints = s.hintsUsed, constellation = constellationFor(s).name,
@@ -1305,7 +1329,8 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
         data.lastDailySolved = todayKey()
         data.bestStreak = maxOf(data.bestStreak, data.streak)
         // v1.10: misiones de la noche.
-        lastMissions = com.tuestudio.constelia.core.Missions.onSolved(missions(), s.n, s.puzzle.difficulty, s.hintsUsed, s.elapsedMs, lastSolveWasDaily)
+        missions()
+        lastMissions = pendingMissions.filter { it.done }
         currentEvent?.let { data.eventsSolved += it.id }
         // v1.4: logros nuevos (se celebran en la revelación) y reseña de Google Play.
         lastNewAchievements = checkAchievements()
