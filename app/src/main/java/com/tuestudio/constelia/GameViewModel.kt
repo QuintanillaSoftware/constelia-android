@@ -665,7 +665,10 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     /** Solo para pruebas (versión debug): muestra el aviso de nivel especial de una cultura. */
-    fun debugOpenSpecial(id: String) = prepareSpecial(id, 6, Difficulty.FACIL, replay = false)
+    fun debugOpenSpecial(id: String, play: Boolean = false) {
+        prepareSpecial(id, 6, Difficulty.FACIL, replay = false)
+        if (play) { data.verifyIntroSeen = true; startSpecial() }
+    }
 
     /** Solo pruebas: racha en riesgo y una cultura desbloqueada (para las capturas). */
     fun debugRewards() {

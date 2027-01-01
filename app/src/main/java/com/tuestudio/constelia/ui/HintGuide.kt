@@ -64,6 +64,7 @@ import kotlin.math.sin
  * @param t segundos, para parpadear y flotar.
  */
 fun DrawScope.drawLucero(c: Offset, r: Float, t: Float, look: Offset = Offset.Zero, happy: Boolean = false, still: Boolean = false) {
+    if (r <= 0.1f) return
     val bob = if (still) 0f else sin(t * 2.6f) * r * 0.06f
     val o = c + Offset(0f, bob)
     drawCircle(Brush.radialGradient(listOf(Color(0xFFFFE08A).copy(alpha = 0.55f), Color.Transparent), o, r * 1.9f), r * 1.9f, o)

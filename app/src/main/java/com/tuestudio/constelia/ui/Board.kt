@@ -215,6 +215,8 @@ fun regionStyles(n: Int, regions: IntArray): IntArray =
 
 /** Destello de 4 puntas con halo suave (sección 7.4). */
 fun DrawScope.drawStar(center: Offset, radius: Float, color: Color, glow: Boolean = true) {
+    // Al empezar una animación el radio es 0, y Android no admite un degradado sin radio.
+    if (radius <= 0.1f) return
     if (glow) {
         drawCircle(
             Brush.radialGradient(listOf(color.copy(alpha = 0.45f), Color.Transparent), center, radius * 1.5f),

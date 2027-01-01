@@ -8,7 +8,11 @@ mkdir -p capturas
 dump() { adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb shell cat /sdcard/ui.xml 2>/dev/null; }
 link() { adb shell am start -W -a android.intent.action.VIEW -d "constelia://cielo?$1" >/dev/null; }
 tap() {
-  b=$(dump | grep -o "<node[^>]*text=\"$1\"[^>]*>" | head -1 | grep -o 'bounds="[^"]*"' | grep -o '[0-9]\+' | tr '\n' ' ')
+  # Con animaciones en pantalla, uiautomator a veces no responde a la primera.
+  for _ in 1 2 3 4 5; do
+    b=$(dump | grep -o "<node[^>]*text=\"$1\"[^>]*>" | head -1 | grep -o 'bounds="[^"]*"' | grep -o '[0-9]\+' | tr '\n' ' ')
+    [ -n "$b" ] && break; sleep 1
+  done
   [ -n "$b" ] || { echo "FUGACES: no encontré '$1'"; return 1; }
   set -- $b; adb shell input tap $(( ($1 + $3) / 2 )) $(( ($2 + $4) / 2 ))
 }

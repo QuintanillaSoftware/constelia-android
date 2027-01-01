@@ -83,6 +83,7 @@ jobs:
             bash .github/scripts/fugaces.sh || touch fugaces-fallo
             # v1.10: pistas con Lucero, misiones, constelaciones vivas y culturas nuevas.
             bash .github/scripts/novedades.sh || true
+            test ! -e novedades-cierre || (echo "LA APP SE CERRÓ EN LAS NOVEDADES" && exit 1)
             adb shell am start -W -a android.intent.action.VIEW -d "constelia://cielo?d=MXxBbGRvfDJ8NXwwfDE0ODAwMHwwfDE3NjUwMDAwMDAwMDB8Q05TVC0wNlk2LTBH"
             sleep 6
             adb logcat -d -b crash | grep -i constelia > crash2.txt || true
