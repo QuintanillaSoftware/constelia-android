@@ -1,5 +1,6 @@
 package com.tuestudio.constelia.ui
 
+import com.tuestudio.constelia.core.countOf
 import com.tuestudio.constelia.core.tr
 import android.Manifest
 import android.os.Build
@@ -225,7 +226,7 @@ fun StatsScreen(vm: GameViewModel) {
                 }
                 Panel(tr("TU COLECCIÓN")) {
                     StatLine(tr("Estrellas fugaces atrapadas"), "${d.shootingCaught}")
-                    StatLine(tr("Culturas desbloqueadas"), tr("{0} de {1}", d.unlockedCultures.size, Cultures.all.size))
+                    StatLine(tr("Culturas desbloqueadas"), countOf(d.unlockedCultures.size, Cultures.all.size))
                     StatLine(tr("Constelaciones completas en el mapa"), "${StarMap.completed(vm.mapLit)}")
                     StatLine(tr("Fichas completas"), "${d.unlockedCards.size}")
                 }
@@ -508,7 +509,7 @@ fun WipeProgressSection(vm: GameViewModel) {
 fun LanguageSettings(vm: GameViewModel) {
     val activity = LocalActivity.current ?: return
     val chosen = remember { com.tuestudio.constelia.i18n.Language.chosen(activity) }
-    Panel(tr("IDIOMA") + " · LANGUAGE") {
+    Panel(listOf(tr("IDIOMA"), "LANGUAGE").distinct().joinToString(" · ")) {
         FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             for ((code, label) in listOf("" to tr("Automático (el del teléfono)"), "es" to "Español", "en" to "English", "pt" to "Português", "fr" to "Français")) {
                 Chip(label, chosen == code) { if (chosen != code) vm.changeLanguage(activity, code) }

@@ -1,5 +1,6 @@
 package com.tuestudio.constelia.ui
 
+import com.tuestudio.constelia.core.countOf
 import com.tuestudio.constelia.core.tr
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -389,14 +390,14 @@ fun HomeScreen(vm: GameViewModel, ads: AdService) {
                 else tr("{0} de {1} cielos", d.chestProgress, com.tuestudio.constelia.core.Chests.SKIES_PER_CHEST),
                 highlight = readyChests > 0) { chestsOpen = true },
             HomeTile("🗺", tr("Mapa estelar"), mapNote, highlight = fresh > 0) { vm.openMap() },
-            HomeTile("🏛", tr("Cielos ancestrales"), tr("{0} de {1}", d.unlockedCultures.size, Cultures.all.size)) { vm.screen = Screen.CULTURES },
+            HomeTile("🏛", tr("Cielos ancestrales"), countOf(d.unlockedCultures.size, Cultures.all.size)) { vm.screen = Screen.CULTURES },
             HomeTile("🤝", tr("Reto a un amigo"), tr("Juega un código")) { challengeOpen = true },
             HomeTile("🏆", tr("Mejores tiempos"), null) { vm.screen = Screen.RECORDS },
             HomeTile("🗓", tr("Archivo"), tr("Días anteriores")) { vm.screen = Screen.ARCHIVE },
             HomeTile("📖", tr("Cómo se juega"), null) { vm.openHowTo() },
             // v1.4: logros y estadísticas.
             HomeTile("🏅", tr("Logros"), vm.unseenAchievements.let { u ->
-                if (u > 0) "✦ ${if (u == 1) tr("1 nuevo") else tr("{0} nuevos", u)}" else tr("{0} de {1}", d.achievements.size, com.tuestudio.constelia.core.Achievements.all.size)
+                if (u > 0) "✦ ${if (u == 1) tr("1 nuevo") else tr("{0} nuevos", u)}" else countOf(d.achievements.size, com.tuestudio.constelia.core.Achievements.all.size)
             }, highlight = vm.unseenAchievements > 0) { vm.screen = Screen.ACHIEVEMENTS },
             HomeTile("📊", tr("Estadísticas"), tr("Tu progreso")) { vm.screen = Screen.STATS },
             HomeTile("ℹ️", tr("Acerca de"), tr("Versión {0}", com.tuestudio.constelia.BuildConfig.VERSION_NAME)) { vm.screen = Screen.ABOUT },
@@ -1314,7 +1315,7 @@ private fun AncestralPanels(vm: GameViewModel, ads: AdService, onInfo: (String) 
             dismissButton = { TextButton(onClick = { pick = null }) { Text(tr("Cancelar"), color = Night.Mist) } },
         )
     }
-    Panel(tr("TU COLECCIÓN"), note = tr("{0} de {1}", unlocked.size, Cultures.all.size)) {
+    Panel(tr("TU COLECCIÓN"), note = countOf(unlocked.size, Cultures.all.size)) {
         ThinBar(unlocked.size, Cultures.all.size, 8)
         vm.dayStyle?.let { st ->
             val left = ((vm.data.dayStyleUntil - System.currentTimeMillis()) / 3_600_000L + 1).coerceAtLeast(1)

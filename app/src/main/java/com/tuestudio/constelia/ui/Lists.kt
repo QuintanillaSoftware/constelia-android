@@ -49,6 +49,7 @@ import com.tuestudio.constelia.core.AstroEvents
 import com.tuestudio.constelia.core.Difficulty
 import com.tuestudio.constelia.core.Ranks
 import com.tuestudio.constelia.core.Rewards
+import com.tuestudio.constelia.core.countOf
 import com.tuestudio.constelia.core.tr
 import java.util.Calendar
 
@@ -110,7 +111,7 @@ fun ArchiveScreen(vm: GameViewModel, ads: AdService) {
         }
         for ((month, part) in list.take(shown).groupBy { it.key / 100 }) {
             val all = days.filter { it.key / 100 == month }
-            Panel("${tr(monthsLong[month % 100 - 1]).uppercase()} ${month / 100}", note = tr("{0} de {1}", all.count { it.done }, all.size)) {
+            Panel("${tr(monthsLong[month % 100 - 1]).uppercase()} ${month / 100}", note = countOf(all.count { it.done }, all.size)) {
                 part.forEachIndexed { k, day ->
                     if (k > 0) PanelDivider(0)
                     ArchiveRow(vm, day)
@@ -246,10 +247,10 @@ fun AchievementsScreen(vm: GameViewModel) {
             0 -> {
                 val total = Achievements.all.size
                 val have = Achievements.all.count { it.id in got }
-                Panel(tr("TU AVANCE"), note = tr("{0} de {1}", have, total)) { ThinBar(have, total, 8) }
+                Panel(tr("TU AVANCE"), note = countOf(have, total)) { ThinBar(have, total, 8) }
                 for (g in Achievements.Group.entries) {
                     val part = Achievements.all.filter { it.group == g }
-                    Panel(tr(g.title).uppercase(), note = tr("{0} de {1}", part.count { it.id in got }, part.size)) {
+                    Panel(tr(g.title).uppercase(), note = countOf(part.count { it.id in got }, part.size)) {
                         part.forEachIndexed { k, a ->
                             if (k > 0) PanelDivider(0)
                             AchievementRow(a, input, got[a.id], a.id in fresh)
