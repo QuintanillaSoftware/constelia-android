@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.semantics.contentDescription
 import com.tuestudio.constelia.audio.SoundPlayer
 import android.content.Intent
@@ -185,6 +186,7 @@ fun AppRoot(vm: GameViewModel, ads: AdService) {
                         Screen.PROMO -> PromoScreen(vm, active = vm.openingDone)
                         Screen.ABOUT -> TabletWidth { AboutScreen(vm) }
                         Screen.PRIVACY -> TabletWidth { PrivacyScreen(vm) }
+                        Screen.CREDITS -> TabletWidth { CreditsScreen(vm) }
                         Screen.MAP -> StarMapScreen(vm)
                         Screen.CULTURES -> TabletWidth { CulturesScreen(vm, ads) }
                         Screen.ACHIEVEMENTS -> TabletWidth { AchievementsScreen(vm) }
@@ -220,7 +222,7 @@ private class NavMemory(var current: Screen) {
     var moved = false
     private fun depth(s: Screen) = when (s) {
         Screen.HOME, Screen.PROMO -> 0
-        Screen.GAME, Screen.PRIVACY -> 2
+        Screen.GAME, Screen.PRIVACY, Screen.CREDITS -> 2
         Screen.REVEAL -> 3
         else -> 1
     }
@@ -388,6 +390,7 @@ fun HomeScreen(vm: GameViewModel, ads: AdService) {
                 if (u > 0) "✦ ${if (u == 1) tr("1 nuevo") else tr("{0} nuevos", u)}" else tr("{0} de {1}", d.achievements.size, com.tuestudio.constelia.core.Achievements.all.size)
             }, highlight = vm.unseenAchievements > 0) { vm.screen = Screen.ACHIEVEMENTS },
             HomeTile("📊", tr("Estadísticas"), tr("Tu progreso")) { vm.screen = Screen.STATS },
+            HomeTile("ℹ️", tr("Acerca de"), tr("Versión {0}", com.tuestudio.constelia.BuildConfig.VERSION_NAME)) { vm.screen = Screen.ABOUT },
         )
         for (row in tiles.chunked(2)) {
             Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -413,16 +416,12 @@ fun HomeScreen(vm: GameViewModel, ads: AdService) {
             }
         }
 
-        // ---- v1.6.0: las redes del estudio, como una constelación ----
+        // ---- La web y las redes del estudio, como una constelación ----
         Spacer(Modifier.height(14.dp))
-        SocialConstellation(Modifier.fillMaxWidth())
+        Panel { SocialConstellation(Modifier.fillMaxWidth()) }
 
         // ---- Pie: una línea ----
-        Spacer(Modifier.height(10.dp))
-        TextButton(onClick = { vm.screen = Screen.ABOUT }, modifier = Modifier.heightIn(min = 48.dp)) {
-            Text(tr("Versión {0} · Acerca de ›", com.tuestudio.constelia.BuildConfig.VERSION_NAME),
-                color = Night.Mist, fontSize = 14.sp, textAlign = TextAlign.Center)
-        }
+        Spacer(Modifier.height(14.dp))
         Text(tr("Un juego de Quintanilla Software"), color = Night.Mist, fontSize = 13.sp)
         Spacer(Modifier.height(16.dp))
     }
@@ -628,6 +627,8 @@ fun GameScreen(vm: GameViewModel, ads: AdService) {
     var timeText by remember { mutableStateOf(vm.formatTime(s.elapsedMs)) }
     LaunchedEffect(s) { while (true) { timeText = vm.formatTime(s.elapsedMs); delay(500) } }
     val hint = vm.hintState
+    val touchExploration = rememberTouchExploration()
+    LaunchedEffect(touchExploration) { vm.autoCatch = touchExploration }
 
     BoxWithConstraints(Modifier.fillMaxSize().systemBarsPadding()) {
     // El tablero manda: el panel de abajo nunca ocupa más del 42 % de la pantalla
@@ -689,7 +690,7 @@ fun GameScreen(vm: GameViewModel, ads: AdService) {
             // Cielo reactivo: titileos, nubes y estrella fugaz por encima del tablero.
             BoardFxLayer(vm.fx, s.n, boardInsetFrac(theme), Modifier.matchParentSize())
             // v1.4: con TalkBack, casillas que se pueden recorrer y tocar (sin TalkBack no hay nada).
-            if (rememberTouchExploration() && !vm.autoSolving && !vm.preSkyAdPending) {
+            if (touchExploration && !vm.autoSolving && !vm.preSkyAdPending) {
                 BoardA11yLayer(s, version, boardInsetFrac(theme), theme != null, vm.selectedCell, Modifier.matchParentSize()) { i, long -> vm.onCellTap(i, long) }
             }
             if (vm.preSkyAdPending) {
@@ -770,7 +771,7 @@ fun GameScreen(vm: GameViewModel, ads: AdService) {
             RoundTool("↶", tr("Deshacer"), s.canUndo(), Modifier.weight(1f)) { vm.undo() }
             RoundTool("↷", tr("Rehacer"), s.canRedo(), Modifier.weight(1f)) { vm.redo() }
             RoundTool("?", if (vm.data.starHints > 0) tr("Pista ☄{0}", vm.data.starHints) else tr("Pista"), modifier = Modifier.weight(1f)) { vm.message = null; vm.requestHint() }
-            RoundTool("✓", tr("Verificar"), modifier = Modifier.weight(1f)) { vm.verify() }
+            VerifyTool(vm.data.verifyStars, vm.data.verifyUses, Modifier.weight(1f)) { vm.verify() }
         }
         Row(Modifier.fillMaxWidth()) {
             TextButton(onClick = { vm.clearX() }, modifier = Modifier.weight(1f).heightIn(min = 48.dp)) { Text(tr("Borrar mis X"), color = Night.Mist, fontSize = 16.sp, maxLines = 1) }
@@ -798,6 +799,20 @@ fun GameScreen(vm: GameViewModel, ads: AdService) {
     }
     }
 
+    // v1.10: una sola vez, para quien ya jugaba o se saltó las reglas (el reloj espera).
+    if (vm.verifyIntro && !vm.preSkyAdPending) {
+        CosmicDialog(
+            title = tr("ATRAPA ESTRELLAS FUGACES"),
+            onDismiss = { vm.closeVerifyIntro() },
+            art = { t, burst -> meteorArt(t, burst) },
+            primary = tr("¡A atraparlas!"), onPrimary = { vm.closeVerifyIntro() }, secondary = null,
+        ) {
+            CosmicText(tr("Mientras juegas, cruzan estrellas fugaces por el tablero. Tócalas antes de que se vayan."))
+            CosmicPerks(listOf("🌠" to tr("Atrapa {0}", 5), "✓" to tr("Activa Verificar"), "🔎" to tr("Revisa tu cielo")))
+            CosmicText(tr("Verificar empieza dormido: cada 5 estrellas te dan un uso. Lo que juntes se guarda para el próximo cielo."), Night.Mist, 15)
+        }
+    }
+
     if (vm.offerRewardedHint) {
         // v1.8: ventana temática (telescopio animado, cielo vivo, Cinzel y botones dorados).
         val close = { vm.offerRewardedHint = false }
@@ -822,7 +837,7 @@ fun GameScreen(vm: GameViewModel, ads: AdService) {
         ) {
             CosmicText(tr("El telescopio del astrónomo puede mostrarte el camino. Ya usaste la pista gratis de este cielo: con un vídeo opcional te doy otra."))
             CosmicPerks(listOf("👀" to tr("Dónde mirar"), "💡" to tr("Por qué"), "⭐" to tr("La casilla exacta")))
-            CosmicText(tr("✓ Verificar sigue siendo gratis · ☄ Gana pistas atrapando estrellas fugaces y abriendo cofres"), Night.Mist, 14)
+            CosmicText(tr("☄ Gana pistas abriendo cofres y resolviendo cielos difíciles sin pistas"), Night.Mist, 14)
         }
     }
 }
@@ -880,8 +895,11 @@ fun RevealScreen(vm: GameViewModel, ads: AdService) {
             Text(if (theme != null) tr("¡{0} RESUELTO!", theme.shownTitle.uppercase()) else tr("¡CIELO RESUELTO!"), fontFamily = Serif,
                 letterSpacing = 3.sp, color = theme?.star ?: Night.Gold, fontSize = 20.sp, textAlign = TextAlign.Center)
             Spacer(Modifier.height(8.dp))
+            Column(
+                Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()), horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
             Canvas(
-                Modifier.fillMaxWidth().aspectRatio(1f).padding(8.dp).clickable {
+                Modifier.fillMaxWidth(0.86f).aspectRatio(1f).padding(8.dp).clickable {
                     // Se puede saltar la animación.
                     if (!done) SoundPlayer.startAmbient(code.hashCode())
                     scope.launch { light.snapTo(n.toFloat()); beat.snapTo(1f); fly.snapTo(1f); lines.snapTo(1f) }
@@ -929,35 +947,39 @@ fun RevealScreen(vm: GameViewModel, ads: AdService) {
                 // Estrellas de la constelación que no venían del tablero: aparecen al final.
                 for (k in starCells.size until pts.size) revealStar(pts[k], 10.dp.toPx(), t + k * 0.9f, 0.4f, f, shapes)
             }
-            Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()), horizontalAlignment = Alignment.CenterHorizontally) {
             if (done) {
-                Text(cons.shownName, fontFamily = Serif, fontSize = 28.sp, color = Night.Text)
-                Text(cons.shownPopular, color = Night.Gold, textAlign = TextAlign.Center)
-                Spacer(Modifier.height(6.dp))
-                Text(cons.shownNote, color = Night.Mist, textAlign = TextAlign.Center, fontSize = 17.sp)
-                FactSheetLink(vm, ads, cons)
-                Spacer(Modifier.height(12.dp))
-                Text(
-                    "${n}×${n} ${s.puzzle.difficulty.shown} · ${vm.formatTime(s.elapsedMs)} · " +
-                        if (s.hintsUsed == 0) tr("sin pistas ✨") else tr("{0} pista(s)", s.hintsUsed),
-                    color = Night.Text,
-                )
-                vm.lastUnlockedCulture?.let {
-                    Text(tr("🔓 ¡Desbloqueaste el {0}! Ya está en tu colección.", it.shownTitle), color = it.star, fontSize = 18.sp,
-                        textAlign = TextAlign.Center, fontWeight = FontWeight.SemiBold)
+                // v1.10: tres recuadros en orden: qué lograste, qué ganaste y qué constelación es.
+                Text(cons.shownName, fontFamily = Serif, fontSize = 28.sp, lineHeight = 34.sp, color = Night.Text, textAlign = TextAlign.Center)
+                Text(cons.shownPopular, color = Night.Gold, fontSize = 16.sp, textAlign = TextAlign.Center)
+                Column(Modifier.padding(top = PanelGap, bottom = 8.dp), verticalArrangement = Arrangement.spacedBy(PanelGap)) {
+                    Panel(tr("TU RESULTADO")) {
+                        FigureRow(listOf(
+                            vm.formatTime(s.elapsedMs) to tr("tiempo"),
+                            "${n}×${n}" to s.puzzle.difficulty.shown,
+                            (if (s.hintsUsed == 0) "✨" else "${s.hintsUsed}") to (if (s.hintsUsed == 0) tr("sin pistas") else tr("pistas usadas")),
+                        ))
+                        val best = vm.data.bestTimes[n]
+                        if (vm.lastSolveWasRecord || best != null || vm.lastSolveWasDaily) PanelDivider()
+                        if (vm.lastSolveWasRecord) IconLine("⏱", tr("¡NUEVO RÉCORD en {0}×{1}! ⏱✨", n, n).replace(" ⏱✨", ""), Night.Gold)
+                        else best?.let { IconLine("⏱", tr("Tu récord en {0}×{1}: {2}. ¿Puedes bajarlo?", n, n, vm.formatTime(it)), Night.Mist) }
+                        if (vm.lastSolveWasDaily) IconLine("🔥", tr("Racha diaria: {0} ✦", vm.data.streak))
+                        vm.lastPromotion?.let { up ->
+                            if (vm.sessionKey == "free") IconLine("⚡", tr("⚡ ¡Vas volando! Dos cielos rápidos y sin pistas: el siguiente sube a {0}.", up.shown).removePrefix("⚡ "), Night.Gold)
+                        }
+                    }
+                    Panel(tr("TUS RECOMPENSAS")) {
+                        vm.lastEarned?.let { EarnedNote(it) }
+                        vm.lastUnlockedCulture?.let { IconLine("🔓", tr("🔓 ¡Desbloqueaste el {0}! Ya está en tu colección.", it.shownTitle).removePrefix("🔓 "), it.star) }
+                        ChestNote(vm)
+                        NewAchievementsNote(vm, vm.lastNewAchievements)
+                        vm.lastLitStar?.let { ls -> LitStarNote(ls) { vm.openMap() } }
+                    }
+                    Panel(tr("LA CONSTELACIÓN"), align = Alignment.CenterHorizontally) {
+                        JustifiedText(cons.shownNote)
+                        FactSheetLink(vm, ads, cons)
+                    }
+                    Text(tr("Código del cielo: {0}", code), color = Night.Mist, fontSize = 14.sp, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
                 }
-                if (vm.lastSolveWasRecord) Text(tr("¡NUEVO RÉCORD en {0}×{1}! ⏱✨", n, n), color = Night.Gold, fontSize = 20.sp)
-                else vm.data.bestTimes[n]?.let { Text(tr("Tu récord en {0}×{1}: {2}. ¿Puedes bajarlo?", n, n, vm.formatTime(it)), color = Night.Mist, fontSize = 16.sp) }
-                if (vm.lastSolveWasDaily) Text(tr("Racha diaria: {0} ✦", vm.data.streak), color = Night.Gold)
-                vm.lastEarned?.let { EarnedNote(it) }
-                vm.lastPromotion?.let { up ->
-                    if (vm.sessionKey == "free") Text(tr("⚡ ¡Vas volando! Dos cielos rápidos y sin pistas: el siguiente sube a {0}.", up.shown),
-                        color = Night.Gold, fontSize = 16.sp, textAlign = TextAlign.Center)
-                }
-                ChestNote(vm)
-                vm.lastLitStar?.let { ls -> LitStarNote(ls) { vm.openMap() } }
-                NewAchievementsNote(vm, vm.lastNewAchievements)
-                Text(tr("Código del cielo: {0}", code), color = Night.Mist, fontSize = 16.sp)
             } else {
                 Text(tr("Toca el cielo para saltar la animación"), color = Night.Mist, fontSize = 15.sp)
             }
@@ -1195,6 +1217,40 @@ private fun RoundTool(symbol: String, label: String, enabled: Boolean = true, mo
             Text(symbol, color = if (enabled) Night.Gold else Night.Mist.copy(alpha = 0.4f), fontSize = 24.sp, fontWeight = FontWeight.Bold)
         }
         Text(label, color = Night.Text, fontSize = 15.sp, maxLines = 1)
+    }
+}
+
+/**
+ * v1.10: «Verificar» se activa con estrellas fugaces. El anillo tiene cinco tramos, uno por
+ * estrella atrapada; con un uso guardado el botón se enciende en dorado y dice cuántos hay.
+ */
+@Composable
+private fun VerifyTool(stars: Int, uses: Int, modifier: Modifier, onClick: () -> Unit) {
+    val need = com.tuestudio.constelia.core.VerifyPower.STARS_PER_USE
+    val active = uses > 0
+    val state = if (active) tr("Activado: {0} usos guardados", uses) else tr("Dormido: {0} de {1} estrellas fugaces", stars, need)
+    Column(
+        modifier.clip(RoundedCornerShape(14.dp)).clickable(onClick = onClick).padding(vertical = 4.dp)
+            .semantics(mergeDescendants = true) { stateDescription = state },
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Box(Modifier.size(50.dp), contentAlignment = Alignment.Center) {
+            Canvas(Modifier.fillMaxSize()) {
+                drawCircle(if (active) Night.Gold else Night.Surface)
+                val w = 3.5.dp.toPx()
+                val inset = w / 2
+                val arc = androidx.compose.ui.geometry.Size(size.width - w, size.height - w)
+                if (!active || stars > 0) for (k in 0 until need) drawArc(
+                    color = if (k < stars) (if (active) Color.White else Night.Gold) else Night.Mist.copy(alpha = if (active) 0f else 0.35f),
+                    startAngle = -90f + k * 360f / need + 7f, sweepAngle = 360f / need - 14f, useCenter = false,
+                    topLeft = Offset(inset, inset), size = arc,
+                    style = androidx.compose.ui.graphics.drawscope.Stroke(w, cap = StrokeCap.Round),
+                )
+            }
+            if (active) Text(if (uses > 1) "✓$uses" else "✓", color = Night.BgBottom, fontSize = if (uses > 1) 20.sp else 24.sp, fontWeight = FontWeight.Bold)
+            else Text("$stars/$need", color = Night.Mist, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+        }
+        Text(tr("Verificar"), color = if (active) Night.Gold else Night.Mist, fontSize = 15.sp, maxLines = 1)
     }
 }
 
@@ -1440,12 +1496,8 @@ private fun RewardTable(n: Int, d: Difficulty) {
 private fun ChestNote(vm: GameViewModel) {
     val won = vm.lastChest
     val per = com.tuestudio.constelia.core.Chests.SKIES_PER_CHEST
-    if (won != null) {
-        Text(tr("{0} ¡Ganaste un {1}! Ábrelo cuando quieras desde la portada.", won.icon, won.shownTitle),
-            color = Night.Gold, fontSize = 16.sp, textAlign = TextAlign.Center, fontWeight = FontWeight.SemiBold)
-    } else {
-        Text(tr("🧰 Próximo cofre: {0} de {1} cielos", vm.data.chestProgress, per), color = Night.Mist, fontSize = 15.sp, textAlign = TextAlign.Center)
-    }
+    if (won != null) IconLine(won.icon, tr("{0} ¡Ganaste un {1}! Ábrelo cuando quieras desde la portada.", "", won.shownTitle).trim(), Night.Gold)
+    else IconLine("🧰", tr("🧰 Próximo cofre: {0} de {1} cielos", vm.data.chestProgress, per).removePrefix("🧰 "), Night.Mist)
 }
 
 /** v1.8: lo que trae un cofre, en una línea (siempre se ve antes de abrirlo). */
@@ -1505,12 +1557,10 @@ private fun chestContentsPlain(k: com.tuestudio.constelia.core.Chests.Kind): Str
 /** v1.8: lo que dejó el cielo en la revelación. */
 @Composable
 private fun EarnedNote(e: com.tuestudio.constelia.core.SkyRewards.Earned) {
-    Spacer(Modifier.height(6.dp))
-    Text(if (e.stars == 1) tr("Ganaste ✦1 estrella en tu mapa") else tr("Ganaste ✦{0} estrellas en tu mapa", e.stars),
-        color = Night.Gold, fontSize = 17.sp, textAlign = TextAlign.Center, fontWeight = FontWeight.SemiBold)
-    if (e.hints > 0) Text(tr("☄ +1 pista guardada por resolverlo sin pistas"), color = Night.Text, fontSize = 16.sp, textAlign = TextAlign.Center)
-    e.newSize?.let { Text(tr("🔓 Nuevo en Cielo libre: {0}×{1}", it, it), color = Night.Gold, fontSize = 16.sp, textAlign = TextAlign.Center) }
-    e.newDiff?.let { Text(tr("🔓 Nuevo en Cielo libre: {0}", it.shown), color = Night.Gold, fontSize = 16.sp, textAlign = TextAlign.Center) }
+    IconLine("✦", if (e.stars == 1) tr("Ganaste ✦1 estrella en tu mapa") else tr("Ganaste ✦{0} estrellas en tu mapa", e.stars))
+    if (e.hints > 0) IconLine("☄", tr("☄ +1 pista guardada por resolverlo sin pistas").removePrefix("☄ "))
+    e.newSize?.let { IconLine("🔓", tr("🔓 Nuevo en Cielo libre: {0}×{1}", it, it).removePrefix("🔓 "), Night.Gold) }
+    e.newDiff?.let { IconLine("🔓", tr("🔓 Nuevo en Cielo libre: {0}", it.shown).removePrefix("🔓 "), Night.Gold) }
 }
 
 /**
@@ -1584,19 +1634,10 @@ fun FactSheetDialog(cons: Constellation, facts: ConstellationFacts, onClose: () 
 
 @Composable
 private fun LitStarNote(ls: LitStar, onMap: () -> Unit) {
-    Spacer(Modifier.height(8.dp))
-    Surface(color = Night.Surface, shape = RoundedCornerShape(12.dp), border = BorderStroke(1.dp, Night.Gold.copy(alpha = 0.5f)),
-        modifier = Modifier.fillMaxWidth().cosmicEnter().cosmicCard(12.dp).clickable { onMap() }) {
-        Column(Modifier.padding(12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            val who = if (ls.name.isNotBlank()) tr("{0}, en {1}", ls.name, ls.map.cons.shownName) else tr("una estrella de {0}", ls.map.cons.shownName)
-            Text(tr("✦ Encendiste {0} ({1} de {2})", who, ls.k + 1, ls.map.size), color = Night.Gold, fontSize = 17.sp, textAlign = TextAlign.Center)
-            if (ls.completes) Text(tr("¡Completaste {0}! Ya brilla entera en tu mapa.", ls.map.cons.shownName), color = Night.Text,
-                fontSize = 16.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center)
-            Text(tr("Ver mi mapa estelar ›"), color = Night.Mist, fontSize = 15.sp)
-        }
-    }
+    val who = if (ls.name.isNotBlank()) tr("{0}, en {1}", ls.name, ls.map.cons.shownName) else tr("una estrella de {0}", ls.map.cons.shownName)
+    val lit = tr("✦ Encendiste {0} ({1} de {2})", who, ls.k + 1, ls.map.size).removePrefix("✦ ")
+    IconLine("🗺", if (ls.completes) lit + "\n" + tr("¡Completaste {0}! Ya brilla entera en tu mapa.", ls.map.cons.shownName) else lit, onClick = onMap)
 }
-
 
 /**
  * v1.4: en tabletas y en horizontal, las pantallas de lectura no se estiran de

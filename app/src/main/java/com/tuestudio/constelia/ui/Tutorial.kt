@@ -63,7 +63,18 @@ private class RulePage(
     val timer: Boolean = false,
     /** Las X aparecen una a una (página del truco). */
     val xsAppear: Boolean = false,
+    /** v1.10: pasan estrellas fugaces, se atrapan y se enciende «Verificar». */
+    val shooting: Boolean = false,
 )
+
+/** Ciclo de la página de las estrellas fugaces: 5 estrellas de 1,3 s y 2,5 s con Verificar encendido. */
+private const val STAR_S = 1.3f
+private const val STARS_CYCLE_S = STAR_S * 5 + 2.5f
+/** En qué parte de su vuelo se atrapa cada estrella. */
+private const val CATCH_AT = 0.55f
+
+/** Estrellas atrapadas hasta ahora en la animación (0 a 5). */
+private fun caughtAt(t: Float): Int = (((t % STARS_CYCLE_S) / STAR_S) + 1f - CATCH_AT).toInt().coerceIn(0, 5)
 
 /** Ciclo de la animación "así no → así sí": 1,8 s mal, 1 s moviéndose, 2,2 s bien. */
 private const val WRONG_S = 1.8f
@@ -79,7 +90,7 @@ private val MINI_REGIONS = intArrayOf(
 )
 private val MINI_SOLUTION = listOf(1, 7, 8, 14)
 
-private val PAGES = listOf(
+private fun rulePages() = listOf(
     RulePage(
         tr("El objetivo"),
         tr("Coloca estrellas en el tablero. Este tablero tiene 4 filas, 4 columnas y 4 zonas de color, así que necesita 4 estrellas. Las zonas también se distinguen por su dibujo y por el borde dorado.\n\n⏱ El reto: resolver cada cielo en el MENOR TIEMPO POSIBLE. El reloj corre mientras juegas y tus mejores tiempos quedan guardados para que intentes superarlos."),
@@ -107,8 +118,13 @@ private val PAGES = listOf(
     ),
     RulePage(
         tr("Tus herramientas"),
-        tr("✦ Estrella: pon o quita una estrella.\n✕ Marca X: anota \"aquí seguro NO va estrella\". Ayuda a ver dónde quedan lugares libres.\n✎ Nota: un puntito de \"quizá aquí\". No cuenta para la solución.\n\nVerificar te dice si algo está mal, sin darte la respuesta. Pista te enseña el siguiente paso lógico. No hay vidas: equivocarte no cuesta nada, pero el reloj sigue corriendo ⏱."),
+        tr("✦ Estrella: pon o quita una estrella.\n✕ Marca X: anota \"aquí seguro NO va estrella\". Ayuda a ver dónde quedan lugares libres.\n✎ Nota: un puntito de \"quizá aquí\". No cuenta para la solución.\n\nPista te enseña el siguiente paso lógico. No hay vidas: equivocarte no cuesta nada, pero el reloj sigue corriendo ⏱."),
         stars = listOf(1), xs = listOf(0, 2, 3, 4, 5, 6), pencil = listOf(8, 15),
+    ),
+    RulePage(
+        tr("Estrellas fugaces y Verificar"),
+        tr("Mientras juegas, cruzan estrellas fugaces por el tablero. Tócalas antes de que se vayan: también pasa una al cerrar una zona (su estrella puesta y todo lo demás con X).\n\n✓ Verificar te dice si algo está mal, sin darte la respuesta. Empieza dormido: cada 5 estrellas fugaces que atrapes te dan un uso. Lo que juntes se guarda para el próximo cielo."),
+        stars = listOf(1), xs = listOf(0, 4), shooting = true,
     ),
     RulePage(
         tr("El truco para empezar"),
@@ -121,7 +137,8 @@ private val PAGES = listOf(
 @Composable
 fun RulesPager(onFinish: () -> Unit, finishLabel: String, onSkip: (() -> Unit)? = null) {
     var page by remember { mutableIntStateOf(0) }
-    val p = PAGES[page]
+    val pages = remember(com.tuestudio.constelia.core.I18n.lang) { rulePages() }
+    val p = pages[page]
     val seconds = rememberSeconds()
     val t0 = remember(page) { seconds.value }
     val local = seconds.value - t0
@@ -138,6 +155,11 @@ fun RulesPager(onFinish: () -> Unit, finishLabel: String, onSkip: (() -> Unit)? 
                 for (k in 0 until 4) { delay(600); SoundPlayer.chime(k * 2, 0.22) }
                 delay(5600 - 2400)
             }
+            p.shooting -> while (true) {
+                delay((STAR_S * CATCH_AT * 1000).toLong())
+                for (k in 0 until 5) { SoundPlayer.chime(if (k < 4) k * 2 else 9, 0.24); if (k < 4) delay((STAR_S * 1000).toLong()) }
+                delay(((STARS_CYCLE_S - STAR_S * (4 + CATCH_AT)) * 1000).toLong())
+            }
         }
     }
     Column(
@@ -146,7 +168,7 @@ fun RulesPager(onFinish: () -> Unit, finishLabel: String, onSkip: (() -> Unit)? 
     ) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Text(tr("¿CÓMO SE JUEGA?"), fontFamily = Cinzel, letterSpacing = 3.sp, color = Night.Gold, modifier = Modifier.weight(1f))
-            Text("${page + 1} / ${PAGES.size}", color = Night.Mist)
+            Text("${page + 1} / ${pages.size}", color = Night.Mist)
         }
         Spacer(Modifier.height(12.dp))
         Text(p.title, fontFamily = Cinzel, fontSize = 22.sp, color = Night.Text, textAlign = TextAlign.Center)
@@ -162,6 +184,11 @@ fun RulesPager(onFinish: () -> Unit, finishLabel: String, onSkip: (() -> Unit)? 
                     ph < WRONG_S + MOVE_S -> Text(tr("…moviendo la estrella…"), color = Night.Mist, fontSize = 20.sp)
                     else -> Text(tr("✓  Así sí"), color = Color(0xFF6FE3A1), fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
                 }
+            }
+            p.shooting -> {
+                val k = caughtAt(local)
+                if (k < 5) Text("🌠  $k / 5", color = Night.Gold, fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
+                else Text(tr("✓  ¡Verificar activado!"), color = Color(0xFF6FE3A1), fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
             }
             p.timer -> {
                 val ph = local % 5.6f
@@ -179,9 +206,9 @@ fun RulesPager(onFinish: () -> Unit, finishLabel: String, onSkip: (() -> Unit)? 
             else if (onSkip != null) TextButton(onClick = onSkip) { Text(tr("Ya sé jugar"), color = Night.Mist) }
             else Spacer(Modifier.width(8.dp))
             Button(
-                onClick = { if (page < PAGES.size - 1) page++ else onFinish() },
+                onClick = { if (page < pages.size - 1) page++ else onFinish() },
                 colors = ButtonDefaults.buttonColors(containerColor = Night.Gold, contentColor = Night.BgBottom),
-            ) { Text(if (page < PAGES.size - 1) tr("Siguiente ›") else finishLabel, fontWeight = FontWeight.SemiBold) }
+            ) { Text(if (page < pages.size - 1) tr("Siguiente ›") else finishLabel, fontWeight = FontWeight.SemiBold) }
         }
     }
 }
@@ -236,6 +263,28 @@ private fun MiniBoard(p: RulePage, t: Float, modifier: Modifier) {
             if (shown <= 0f) return@forEachIndexed
             val red = wrong && (m != null && conflicts(i, m.first))
             pulsingStar(center(i), cs, t + k * 1.1f, if (red) Night.Alert else Night.Gold, shown)
+        }
+        // v1.10: la estrella fugaz cruza, se toca (destello) y suma.
+        if (p.shooting) {
+            val c = t % STARS_CYCLE_S
+            val k = (c / STAR_S).toInt()
+            if (k < 5) {
+                val q = (c - k * STAR_S) / STAR_S
+                val ltr = k % 2 == 0
+                val from = Offset(size.width * (if (ltr) -0.1f else 1.1f), size.height * (0.10f + 0.09f * k))
+                val to = Offset(size.width * (if (ltr) 1.1f else -0.1f), size.height * (0.55f + 0.09f * k))
+                val dir = (to - from) / (to - from).getDistance()
+                val head = from + (to - from) * minOf(q, CATCH_AT)
+                if (q < CATCH_AT) {
+                    val tail = head - dir * (size.width * 0.3f)
+                    drawLine(Brush.linearGradient(listOf(Color.Transparent, Color(0xFFFFF1C9)), tail, head), tail, head, 3.5.dp.toPx(), StrokeCap.Round)
+                    drawStar(head, cs * 0.24f, Color.White)
+                } else {
+                    val f = (q - CATCH_AT) / (1f - CATCH_AT)
+                    drawCircle(Night.Gold.copy(alpha = 0.8f * (1f - f)), cs * (0.25f + 0.7f * f), head, style = Stroke(3.dp.toPx()))
+                    drawStar(head, cs * 0.26f * (1f - f), Color.White.copy(alpha = 1f - f))
+                }
+            }
         }
         // La estrella que se mueve: roja en el lugar equivocado, se desliza y se vuelve dorada.
         if (m != null) {

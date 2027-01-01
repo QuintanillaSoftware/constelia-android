@@ -79,6 +79,8 @@ jobs:
             bash .github/scripts/toques.sh || true
             # v1.8.4: la última estrella se coloca aunque no haya anuncio.
             bash .github/scripts/rescate.sh
+            # v1.10: 5 estrellas fugaces activan Verificar.
+            bash .github/scripts/fugaces.sh || touch fugaces-fallo
             # v1.8: ventana temática de "¿Otra pista?" y la pista que parpadea (zona y casilla exacta).
             adb shell am start -W -a android.intent.action.VIEW -d "constelia://cielo?progreso=1" >/dev/null || true; sleep 3
             adb shell am start -W -a android.intent.action.VIEW -d "constelia://cielo?pistaextra=0" >/dev/null || true; sleep 7
@@ -120,3 +122,5 @@ jobs:
           git add .
           git commit -qm "constelia-v${VN} (${GITHUB_SHA::7}, build ${GITHUB_RUN_NUMBER})"
           git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}" "$DEST"
+      - name: Las estrellas fugaces activan Verificar
+        run: test ! -e fugaces-fallo || (echo "FALLÓ LA PRUEBA DE ESTRELLAS FUGACES (mira las capturas 40 a 43)" && exit 1)

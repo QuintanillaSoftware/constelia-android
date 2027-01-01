@@ -13,6 +13,7 @@ object I18nPt {
         p6(m)
         p7(m)
         p8(m)
+        v110(m)
         m
     }
 
@@ -386,7 +387,7 @@ object I18nPt {
         m["Regla 4 · Las estrellas no se tocan"] = "Regra 4 · As estrelas não se tocam"
         m["Dos estrellas nunca pueden estar juntas, ni siquiera en diagonal. Mira cómo se separan: siempre debe haber al menos una celda de espacio."] = "Duas estrelas nunca podem ficar juntas, nem mesmo na diagonal. Veja como se separam: sempre deve haver pelo menos uma célula de espaço."
         m["Tus herramientas"] = "Suas ferramentas"
-        m["✦ Estrella: pon o quita una estrella.\n✕ Marca X: anota \"aquí seguro NO va estrella\". Ayuda a ver dónde quedan lugares libres.\n✎ Nota: un puntito de \"quizá aquí\". No cuenta para la solución.\n\nVerificar te dice si algo está mal, sin darte la respuesta. Pista te enseña el siguiente paso lógico. No hay vidas: equivocarte no cuesta nada, pero el reloj sigue corriendo ⏱."] = "✦ Estrela: põe ou tira uma estrela.\n✕ Marcar X: anota \"aqui com certeza NÃO vai estrela\". Ajuda a ver onde sobram lugares livres.\n✎ Nota: um pontinho de \"talvez aqui\". Não conta para a solução.\n\nVerificar diz se algo está errado, sem dar a resposta. Dica mostra o próximo passo lógico. Não há vidas: errar não custa nada, mas o relógio continua correndo ⏱."
+        m["✦ Estrella: pon o quita una estrella.\n✕ Marca X: anota \"aquí seguro NO va estrella\". Ayuda a ver dónde quedan lugares libres.\n✎ Nota: un puntito de \"quizá aquí\". No cuenta para la solución.\n\nPista te enseña el siguiente paso lógico. No hay vidas: equivocarte no cuesta nada, pero el reloj sigue corriendo ⏱."] = "✦ Estrela: põe ou tira uma estrela.\n✕ Marcar X: anota \"aqui com certeza NÃO vai estrela\". Ajuda a ver onde sobram lugares livres.\n✎ Nota: um pontinho de \"talvez aqui\". Não conta para a solução.\n\nDica mostra o próximo passo lógico. Não há vidas: errar não custa nada, mas o relógio continua correndo ⏱."
         m["El truco para empezar"] = "O truque para começar"
         m["Cuando pones una estrella, toda su fila, su columna, su zona y las 8 celdas que la rodean quedan prohibidas. Márcalas con X. Luego busca una fila, columna o zona donde quede UN solo lugar libre: ahí va la siguiente estrella. Con este truco irás mucho más rápido."] = "Quando você põe uma estrela, toda a linha, a coluna, a região e as 8 células ao redor ficam proibidas. Marque-as com X. Depois procure uma linha, coluna ou região onde sobre UM só lugar livre: ali vai a próxima estrela. Com esse truque você vai muito mais rápido."
         m["¿CÓMO SE JUEGA?"] = "COMO JOGAR?"
@@ -1214,5 +1215,53 @@ object I18nPt {
         m["☄ +1 pista guardada por resolverlo sin pistas"] = "☄ +1 dica guardada por resolver sem dicas"
         m["🔓 Nuevo en Cielo libre: {0}×{1}"] = "🔓 Novo no Céu livre: {0}×{1}"
         m["🔓 Nuevo en Cielo libre: {0}"] = "🔓 Novo no Céu livre: {0}"
+    }
+
+    /** v1.10.0: estrellas fugaces y Verificar, pantallas en recuadros y página web. */
+    private fun v110(m: HashMap<String, String>) {
+        m["🌠 ¡Una estrella fugaz! Tócala antes de que se vaya."] = "🌠 Uma estrela cadente! Toque nela antes que vá embora."
+        m["La estrella fugaz se fue. Enseguida pasa otra ✦"] = "A estrela cadente foi embora. Logo passa outra ✦"
+        m["🌠 ¡Atrapada! Llevas {0} de {1} para activar Verificar."] = "🌠 Pegou! {0} de {1} para ativar o Verificar."
+        m["🌠 ¡Atrapada! Ya tienes {0} Verificar guardados, el máximo."] = "🌠 Pegou! Você já tem {0} Verificar guardados, o máximo."
+        m["✓ ¡Verificar activado! Tócalo cuando quieras revisar tu cielo."] = "✓ Verificar ativado! Toque quando quiser revisar seu céu."
+        m["✓  ¡Verificar activado!"] = "✓  Verificar ativado!"
+        m["✓ Verificar está dormido. Atrapa 1 estrella fugaz más para activarlo 🌠"] = "✓ Verificar está dormindo. Pegue mais 1 estrela cadente para ativá-lo 🌠"
+        m["✓ Verificar está dormido. Atrapa {0} estrellas fugaces más para activarlo 🌠"] = "✓ Verificar está dormindo. Pegue mais {0} estrelas cadentes para ativá-lo 🌠"
+        m["Aún no hay nada que revisar: pon una estrella o una X y guarda tu Verificar."] = "Ainda não há nada para revisar: coloque uma estrela ou um X e guarde seu Verificar."
+        m["☄ Usaste una pista guardada (te quedan {0})."] = "☄ Você usou uma dica guardada (restam {0})."
+        m["☄ Gana pistas abriendo cofres y resolviendo cielos difíciles sin pistas"] = "☄ Ganhe dicas abrindo baús e resolvendo céus difíceis sem dicas"
+        m["ATRAPA ESTRELLAS FUGACES"] = "PEGUE ESTRELAS CADENTES"
+        m["¡A atraparlas!"] = "Vamos pegá-las!"
+        m["Mientras juegas, cruzan estrellas fugaces por el tablero. Tócalas antes de que se vayan."] = "Enquanto você joga, estrelas cadentes cruzam o tabuleiro. Toque nelas antes que vão embora."
+        m["Atrapa {0}"] = "Pegue {0}"
+        m["Activa Verificar"] = "Ative o Verificar"
+        m["Revisa tu cielo"] = "Revise seu céu"
+        m["Verificar empieza dormido: cada 5 estrellas te dan un uso. Lo que juntes se guarda para el próximo cielo."] = "Verificar começa dormindo: cada 5 estrelas dão um uso. O que você juntar fica guardado para o próximo céu."
+        m["Estrellas fugaces y Verificar"] = "Estrelas cadentes e Verificar"
+        m["Mientras juegas, cruzan estrellas fugaces por el tablero. Tócalas antes de que se vayan: también pasa una al cerrar una zona (su estrella puesta y todo lo demás con X).\n\n✓ Verificar te dice si algo está mal, sin darte la respuesta. Empieza dormido: cada 5 estrellas fugaces que atrapes te dan un uso. Lo que juntes se guarda para el próximo cielo."] = "Enquanto você joga, estrelas cadentes cruzam o tabuleiro. Toque nelas antes que vão embora. Também passa uma quando você fecha uma região (com sua estrela e todo o resto marcado com X).\n\n✓ Verificar diz se algo está errado, sem dar a resposta. Começa dormindo: cada 5 estrelas cadentes que você pegar dão um uso. O que você juntar fica guardado para o próximo céu."
+        m["Activado: {0} usos guardados"] = "Ativado: {0} usos guardados"
+        m["Dormido: {0} de {1} estrellas fugaces"] = "Dormindo: {0} de {1} estrelas cadentes"
+        m["Nuestra web y nuestras redes forman una constelación. Toca una estrella para abrirla."] = "Nosso site e nossas redes formam uma constelação. Toque em uma estrela para abrir."
+        m["Página web"] = "Site"
+        m["Conoce el estudio"] = "Conheça o estúdio"
+        m["Escríbenos"] = "Escreva para nós"
+        m["Tu privacidad"] = "Sua privacidade"
+        m["Qué datos se usan"] = "Quais dados são usados"
+        m["Créditos"] = "Créditos"
+        m["CRÉDITOS"] = "CRÉDITOS"
+        m["Arte y licencias"] = "Arte e licenças"
+        m["LO ESENCIAL"] = "O ESSENCIAL"
+        m["Ver la política en la web"] = "Ver a política no site"
+        m["Acerca de"] = "Sobre"
+        m["Versión {0}"] = "Versão {0}"
+        m["Calendario"] = "Calendário"
+        m["Tiempos"] = "Tempos"
+        m["TU PROGRESO"] = "SEU PROGRESSO"
+        m["TU COLECCIÓN"] = "SUA COLEÇÃO"
+        m["TU RESULTADO"] = "SEU RESULTADO"
+        m["TUS RECOMPENSAS"] = "SUAS RECOMPENSAS"
+        m["LA CONSTELACIÓN"] = "A CONSTELAÇÃO"
+        m["tiempo"] = "tempo"
+        m["pistas usadas"] = "dicas usadas"
     }
 }

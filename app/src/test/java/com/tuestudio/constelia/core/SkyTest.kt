@@ -86,4 +86,29 @@ class SkyTest {
         assertEquals(1, StarMap.completed(4))
         assertTrue(StarMap.background.size > 800)
     }
+
+    /** v1.10: Verificar empieza dormido y cada 5 estrellas fugaces dan un uso, hasta el tope. */
+    @Test
+    fun fiveShootingStarsWakeVerify() {
+        var stars = 0; var uses = 0
+        repeat(4) { val r = VerifyPower.catchStar(stars, uses); stars = r.stars; uses = r.uses; assertTrue(!r.gained) }
+        assertEquals(4, stars); assertEquals(0, uses)
+        val fifth = VerifyPower.catchStar(stars, uses)
+        assertTrue(fifth.gained); assertEquals(0, fifth.stars); assertEquals(1, fifth.uses)
+        stars = 0; uses = 0
+        repeat(100) { val r = VerifyPower.catchStar(stars, uses); stars = r.stars; uses = r.uses }
+        assertEquals(VerifyPower.MAX_USES, uses)
+        assertTrue(VerifyPower.catchStar(0, VerifyPower.MAX_USES).full)
+    }
+
+    /** v1.10: en un minuto y medio de juego pasan al menos 5 estrellas fugaces. */
+    @Test
+    fun enoughStarsPassInOneSky() {
+        val rnd = kotlin.random.Random(7)
+        repeat(200) {
+            var t = SkyEvents.firstPassMs(rnd); var n = 0
+            while (t <= 90_000) { n++; t += SkyEvents.nextPassMs(rnd) }
+            assertTrue("$n", n in 5..9)
+        }
+    }
 }

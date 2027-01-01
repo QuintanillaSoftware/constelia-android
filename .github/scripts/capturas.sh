@@ -57,6 +57,9 @@ tap_text "Reto a un amigo" && shot 04f-reto && adb shell input keyevent 4 && sle
 for k in 1 2 3 4 5 6; do adb shell input swipe $((W/2)) $((H*25/100)) $((W/2)) $((H*80/100)) 250; sleep 0.5; done
 tap_text "Jugar" || true
 sleep 4
+# v1.10: la primera vez explica las estrellas fugaces.
+shot 05-aviso-fugaces
+tap_text "¡A atraparlas!" || true
 shot 05-juego
 tap_text "✕ Marca X" || true
 adb shell input tap $((W*20/100)) $((H*25/100))
@@ -83,8 +86,8 @@ adb shell input swipe $((W/2)) $((H*80/100)) $((W/2)) $((H*25/100)) 400; sleep 1
 shot 20-acerca-de-2
 adb shell input swipe $((W/2)) $((H*80/100)) $((W/2)) $((H*25/100)) 400; sleep 1
 shot 20-acerca-de-3
-tap_text "Leer la política de privacidad completa ›" || true
-shot 21-privacidad
+adb shell am start -W -a android.intent.action.VIEW -d "constelia://cielo?pantalla=creditos" >/dev/null; shot 21-creditos
+adb shell am start -W -a android.intent.action.VIEW -d "constelia://cielo?pantalla=privacidad" >/dev/null; shot 21-privacidad
 adb shell input keyevent 4; sleep 1
 adb shell input keyevent 4; sleep 1
 # v1.6.0: redes del estudio («Síguenos entre las estrellas») al pie de la portada.
@@ -103,10 +106,12 @@ for k in 1 2; do adb shell input swipe $((W/2)) $((H*80/100)) $((W/2)) $((H*25/1
 shot 23b-logros-2
 adb shell am start -W -a android.intent.action.VIEW -d "constelia://cielo?pantalla=estadisticas" >/dev/null
 shot 24-estadisticas
-adb shell input swipe $((W/2)) $((H*80/100)) $((W/2)) $((H*25/100)) 400; sleep 0.6
-shot 24b-estadisticas-2
-adb shell input swipe $((W/2)) $((H*80/100)) $((W/2)) $((H*25/100)) 400; sleep 0.6
-shot 24c-estadisticas-3
+tap_text "Calendario" || true; shot 24b-estadisticas-calendario
+tap_text "Tiempos" || true; shot 24c-estadisticas-tiempos
+# v1.10: final del cielo en recuadros.
+adb shell am start -W -a android.intent.action.VIEW -d "constelia://cielo?resuelto=1" >/dev/null
+sleep 16; rawshot 36-final-1
+for k in 2 3; do adb shell input swipe $((W/2)) $((H*70/100)) $((W/2)) $((H*35/100)) 500; sleep 1; rawshot 36-final-$k; done
 adb shell am start -W -a android.intent.action.VIEW -d "constelia://cielo?pantalla=ajustes" >/dev/null
 sleep 1
 for k in 1 2 3; do adb shell input swipe $((W/2)) $((H*80/100)) $((W/2)) $((H*25/100)) 400; sleep 0.6; done
@@ -125,7 +130,7 @@ adb shell input keyevent 4; sleep 1
 link() { adb shell am start -W -a android.intent.action.VIEW -d "constelia://cielo?$1" >/dev/null; sleep 2; }
 link pantalla=ajustes
 shot 27-ajustes-idioma
-for L in en pt; do
+for L in en pt fr; do
   link idioma=$L; sleep 2
   link pantalla=inicio
   shot 28-$L-inicio
@@ -137,6 +142,8 @@ for L in en pt; do
   shot 28-$L-estadisticas
   link pantalla=ajustes
   shot 28-$L-ajustes
+  link acerca=1; shot 28-$L-acerca
+  link resuelto=1; sleep 14; rawshot 28-$L-final
   link demo=7,2026,MEDIO; sleep 2
   shot 28-$L-juego
   adb shell input keyevent 4; sleep 1

@@ -56,16 +56,18 @@ object Social {
     data class Red(val name: String, val user: String, val url: String, val icon: Int, val tint: Color, val x: Float, val y: Float)
 
     val REDES = listOf(
-        Red("TikTok", "@quintanilla.softw", "https://www.tiktok.com/@quintanilla.softw", R.drawable.ic_red_tiktok, Color(0xFF25F4EE), 0.13f, 0.58f),
-        Red("Instagram", "@quintanillasoftware", "https://www.instagram.com/quintanillasoftware/", R.drawable.ic_red_instagram, Color(0xFFFF4F8B), 0.38f, 0.24f),
-        Red("Facebook", "Quintanilla Software", "https://www.facebook.com/profile.php?id=61597620839382", R.drawable.ic_red_facebook, Color(0xFF4D8BFF), 0.62f, 0.62f),
-        Red("YouTube", "@QuintanillaSoftware", "https://www.youtube.com/@QuintanillaSoftware", R.drawable.ic_red_youtube, Color(0xFFFF4B4B), 0.87f, 0.28f),
+        Red("TikTok", "@quintanilla.softw", "https://www.tiktok.com/@quintanilla.softw", R.drawable.ic_red_tiktok, Color(0xFF25F4EE), 0.10f, 0.20f),
+        Red("Instagram", "@quintanillasoftware", "https://www.instagram.com/quintanillasoftware/", R.drawable.ic_red_instagram, Color(0xFFFF4F8B), 0.30f, 0.66f),
+        // v1.10.0: la página web del estudio, en el centro de la constelación.
+        Red("Página web", "quintanillasoftware.github.io", Studio.WEB, R.drawable.ic_red_web, Color(0xFFD1F53A), 0.50f, 0.20f),
+        Red("Facebook", "Quintanilla Software", "https://www.facebook.com/profile.php?id=61597620839382", R.drawable.ic_red_facebook, Color(0xFF4D8BFF), 0.70f, 0.66f),
+        Red("YouTube", "@QuintanillaSoftware", "https://www.youtube.com/@QuintanillaSoftware", R.drawable.ic_red_youtube, Color(0xFFFF4B4B), 0.90f, 0.20f),
     )
 }
 
 /**
- * «Síguenos entre las estrellas»: cuatro estrellas unidas por líneas doradas, cada una con el
- * icono de una red. Titilan; al tocar una, se enciende con un destello y se abre la red.
+ * «Síguenos entre las estrellas»: la web y las cuatro redes, unidas por líneas doradas, cada una
+ * con su icono. Titilan; al tocar una, se enciende con un destello y se abre la red.
  */
 @Composable
 fun SocialConstellation(modifier: Modifier = Modifier, showTitle: Boolean = true) {
@@ -75,12 +77,12 @@ fun SocialConstellation(modifier: Modifier = Modifier, showTitle: Boolean = true
     val reduce = LocalCosmos.current.reduce
     val flares = remember { Social.REDES.map { Animatable(0f) } }
     val icons: List<Painter> = Social.REDES.map { painterResource(it.icon) }
-    val h = 150.dp
+    val h = 168.dp
     Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
         if (showTitle) {
             Text(tr("SÍGUENOS ENTRE LAS ESTRELLAS"), fontFamily = Cinzel, letterSpacing = 2.sp, fontSize = 15.sp, color = Night.Gold, textAlign = TextAlign.Center)
-            Text(tr("Cada red es una estrella de nuestra constelación. Toca una para abrirla."), color = Night.Mist, fontSize = 14.sp, textAlign = TextAlign.Center)
-            Spacer(Modifier.height(4.dp))
+            Text(tr("Nuestra web y nuestras redes forman una constelación. Toca una estrella para abrirla."), color = Night.Mist, fontSize = 14.sp, textAlign = TextAlign.Center)
+            Spacer(Modifier.height(8.dp))
         }
         BoxWithConstraints(Modifier.fillMaxWidth().height(h)) {
             Canvas(Modifier.fillMaxSize()) {
@@ -126,10 +128,12 @@ fun SocialConstellation(modifier: Modifier = Modifier, showTitle: Boolean = true
                         runCatching { ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(red.url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
                     }
                 }
+                // Con cinco estrellas, cada zona táctil ocupa su quinto del ancho (sin pisarse).
+                val zone = (maxWidth * 0.2f).coerceAtMost(96.dp)
                 Column(
-                    Modifier.offset(x = cx - 40.dp, y = cy - 26.dp).size(80.dp, 76.dp)
+                    Modifier.offset(x = cx - zone / 2, y = cy - 26.dp).size(zone, 78.dp)
                         .semantics(mergeDescendants = true) {
-                            contentDescription = "${red.name}: ${red.user}"; role = Role.Button
+                            contentDescription = "${tr(red.name)}: ${red.user}"; role = Role.Button
                             onClick { open(); true }
                         }
                         // v1.8.2: toque "a prueba de listas": se escucha antes que la lista
@@ -139,7 +143,7 @@ fun SocialConstellation(modifier: Modifier = Modifier, showTitle: Boolean = true
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
                     Spacer(Modifier.height(52.dp))
-                    Text(red.name, color = Night.Text, fontSize = 12.sp, maxLines = 1)
+                    Text(tr(red.name), color = Night.Text, fontSize = 11.sp, maxLines = 1, softWrap = false, overflow = androidx.compose.ui.text.style.TextOverflow.Visible)
                 }
             }
         }

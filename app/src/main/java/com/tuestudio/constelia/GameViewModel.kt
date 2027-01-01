@@ -25,6 +25,7 @@ import com.tuestudio.constelia.core.InputMode
 import com.tuestudio.constelia.core.LogicSolver
 import com.tuestudio.constelia.core.Rules
 import com.tuestudio.constelia.core.Verifier
+import com.tuestudio.constelia.core.VerifyPower
 import com.tuestudio.constelia.data.AppData
 import com.tuestudio.constelia.data.SaveStore
 import com.tuestudio.constelia.data.Telemetry
@@ -37,7 +38,7 @@ import kotlinx.coroutines.withContext
 import java.util.Calendar
 import kotlin.random.Random
 
-enum class Screen { HOME, GAME, REVEAL, ARCHIVE, SETTINGS, TUTORIAL, HOWTO, PROFILE, SHARED, RECORDS, SPECIAL, PROMO, ABOUT, PRIVACY, MAP, CULTURES, ACHIEVEMENTS, STATS }
+enum class Screen { HOME, GAME, REVEAL, ARCHIVE, SETTINGS, TUTORIAL, HOWTO, PROFILE, SHARED, RECORDS, SPECIAL, PROMO, ABOUT, PRIVACY, CREDITS, MAP, CULTURES, ACHIEVEMENTS, STATS }
 
 /** Estado de la pista gradual que se está mostrando. */
 class HintState(val hint: HintEngine.Hint, val level: Int)
@@ -49,7 +50,7 @@ class HintState(val hint: HintEngine.Hint, val level: Int)
 /** Cielos resueltos antes de pedir la reseña de Google Play. */
 private const val REVIEW_AFTER_SOLVED = 5
 
-private val SHOOTING_MSG: String get() = tr("☄ ¡Una estrella fugaz! Tócala antes de que se vaya y gana una pista.")
+private val SHOOTING_MSG: String get() = tr("🌠 ¡Una estrella fugaz! Tócala antes de que se vaya.")
 
 class GameViewModel(app: Application) : AndroidViewModel(app) {
 
@@ -122,10 +123,19 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
 
     /** Efectos sobre el tablero: titileo, nubes y estrella fugaz. */
     val fx = com.tuestudio.constelia.ui.BoardFx().also { f ->
-        f.onMissed = { if (message == SHOOTING_MSG) message = tr("La estrella fugaz se fue. Cierra otra zona para que pase otra ✦") }
+        f.onMissed = { if (message == SHOOTING_MSG) message = tr("La estrella fugaz se fue. Enseguida pasa otra ✦") }
     }
     private val closedRegions = HashSet<Int>()
     private var shootingThisSky = 0
+    /** v1.10: tiempo de juego en que pasa la próxima estrella fugaz. */
+    private var nextPassAt = 0L
+    /** v1.10: con TalkBack no se puede perseguir una estrella: se atrapa sola al pasar. */
+    var autoCatch = false
+    /** v1.10: ventana que explica, una sola vez, cómo se activa «Verificar». */
+    var verifyIntro by mutableStateOf(false)
+        private set
+
+    fun closeVerifyIntro() { verifyIntro = false; data.verifyIntroSeen = true; persist() }
 
     /** Estrellas encendidas en el mapa de viaje: de 1 a 5 por cielo según dificultad y tamaño (v1.8). */
     val mapLit: Int get() = data.mapStars.coerceAtMost(com.tuestudio.constelia.ui.StarMap.total)
@@ -194,17 +204,47 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
     /** Toque sobre el tablero: ¿atrapó la estrella fugaz? */
     fun tryCatchShootingStar(x: Float, y: Float): Boolean {
         if (!fx.tryCatch(x, y)) return false
-        val before = data.starHints
+        onStarCaught()
+        return true
+    }
+
+    /** v1.10: cada 5 estrellas fugaces atrapadas dan un uso de «Verificar». */
+    private fun onStarCaught() {
+        val st = VerifyPower.catchStar(data.verifyStars, data.verifyUses)
+        data.verifyStars = st.stars; data.verifyUses = st.uses
         data.shootingCaught++
-        data.starHints = (data.starHints + 1).coerceAtMost(com.tuestudio.constelia.core.SkyEvents.MAX_STAR_HINTS)
-        message = if (data.starHints > before) tr("☄ ¡Atrapaste la estrella fugaz! +1 pista guardada (tienes {0}).", data.starHints)
-        else tr("☄ ¡Atrapada! Ya tienes {0} pistas guardadas, el máximo.", data.starHints)
-        SoundPlayer.chime(9, 0.4); SoundPlayer.chime(7, 0.3, 120); SoundPlayer.chime(9, 0.3, 240)
+        if (BuildConfig.DEBUG) android.util.Log.i("ConsteliaDemo", "caught ${st.stars} ${st.uses}")
+        message = when {
+            st.gained -> tr("✓ ¡Verificar activado! Tócalo cuando quieras revisar tu cielo.")
+            st.full -> tr("🌠 ¡Atrapada! Ya tienes {0} Verificar guardados, el máximo.", st.uses)
+            else -> tr("🌠 ¡Atrapada! Llevas {0} de {1} para activar Verificar.", st.stars, VerifyPower.STARS_PER_USE)
+        }
+        if (st.gained) SoundPlayer.activation()
+        else { SoundPlayer.chime(9, 0.4); SoundPlayer.chime(7, 0.3, 120); SoundPlayer.chime(9, 0.3, 240) }
         checkAchievements().firstOrNull()?.let { message = message + tr("\n🏅 Logro: {0}", it.name) }
         persist()
         dataVersion++
         boardVersion++
-        return true
+    }
+
+    /** v1.10: las estrellas fugaces pasan solas cada pocos segundos de juego. */
+    private fun checkPassingStar(s: GameSession) {
+        if (s.elapsedMs < nextPassAt) return
+        // Nunca encima de una pista, del rescate o de una ventana: espera a que se cierren.
+        if (fx.shooting != null || hintState != null || offerRescue || offerRewardedHint) return
+        nextPassAt = s.elapsedMs + com.tuestudio.constelia.core.SkyEvents.nextPassMs(Random)
+        launchStar(Random.nextInt())
+    }
+
+    private fun launchStar(seed: Int) {
+        fx.launchShooting(seed)
+        if (BuildConfig.DEBUG) fx.shooting?.let { val at = it.from + (it.to - it.from) * 0.7f; android.util.Log.i("ConsteliaDemo", "star ${(at.x * 1000).toInt()} ${(at.y * 1000).toInt()}") }
+        // El aviso escrito es para quien empieza; después basta con verla pasar.
+        if (message == null && data.shootingCaught < VerifyPower.STARS_PER_USE) message = SHOOTING_MSG
+        if (autoCatch) viewModelScope.launch {
+            delay(1200)
+            if (fx.catchNow()) onStarCaught()
+        }
     }
 
     /** Revisa si se cerró una zona nueva y, si toca, lanza una estrella fugaz. */
@@ -215,8 +255,7 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
         if (fresh.isEmpty() || s.solved || fx.shooting != null) return
         if (shootingThisSky >= com.tuestudio.constelia.core.SkyEvents.MAX_SHOOTING_PER_SKY) return
         shootingThisSky++
-        fx.launchShooting(s.puzzle.code.hashCode() * 31 + fresh.first() + shootingThisSky)
-        message = SHOOTING_MSG
+        launchStar(s.puzzle.code.hashCode() * 31 + fresh.first() + shootingThisSky)
     }
     private var running = false
 
@@ -387,6 +426,7 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
     fun closeHowTo() { screen = howtoReturn }
 
     fun startGuidedSky() {
+        data.verifyIntroSeen = true // ya leyó la página de las estrellas fugaces
         tutPhase = 1
         computeTutStep()
     }
@@ -578,6 +618,7 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
 
     /** Solo pruebas: cielo fijo para grabar el video promocional ("n,semilla,dificultad"). */
     fun debugDemo(spec: String) {
+        data.verifyIntroSeen = true
         val parts = spec.split(",")
         val n = parts.getOrNull(0)?.toIntOrNull() ?: 7
         val seed = parts.getOrNull(1)?.toIntOrNull() ?: 2026
@@ -620,6 +661,7 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
 
     /** Solo pruebas: cielo 5×5 con una estrella por poner (y otra mal puesta) y el rescate ofrecido (para las capturas). */
     fun debugRescue() {
+        data.verifyIntroSeen = true
         val p = Generator.generate(5, Difficulty.FACIL, 4242)
         val s = GameSession(p)
         // Como en la vida real: una de las estrellas está mal puesta, así el final
@@ -631,8 +673,30 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
         offerRescue = true
     }
 
+    /** Solo pruebas (capturas v1.10): cielo empezado con [caught] estrellas fugaces ya atrapadas y una pasando. */
+    fun debugStars(caught: Int) {
+        data.verifyIntroSeen = caught >= 0
+        data.verifyStars = 0; data.verifyUses = 0
+        startSession("challenge", GameSession(Generator.generate(7, Difficulty.MEDIO, 2026)))
+        preSkyAdPending = false
+        repeat(caught.coerceAtLeast(0)) { onStarCaught() }
+        if (caught >= 0) { nextPassAt = 0; checkPassingStar(session ?: return) }
+    }
+
+    /** Solo pruebas (capturas v1.10): resuelve un cielo y muestra el final. */
+    fun debugSolved() {
+        data.verifyIntroSeen = true
+        val p = Generator.generate(6, Difficulty.DIFICIL, 77)
+        val s = GameSession(p, elapsedMs = 83_000)
+        startSession("free", s)
+        preSkyAdPending = false
+        for (r in 0 until p.n) s.cells[r * p.n + p.solution[r]] = Cell.STAR
+        afterChange()
+    }
+
     /** Solo pruebas (capturas v1.8): 0 = ventana "¿Otra pista?"; 1..3 = pista en ese nivel, parpadeando. */
     fun debugHint(level: Int) {
+        data.verifyIntroSeen = true
         val p = Generator.generate(7, Difficulty.MEDIO, 2026)
         startSession("free", GameSession(p))
         preSkyAdPending = false
@@ -698,6 +762,8 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
         fx.clear()
         closedRegions.clear(); closedRegions.addAll(com.tuestudio.constelia.core.SkyEvents.closedRegions(s))
         shootingThisSky = 0
+        nextPassAt = s.elapsedMs + com.tuestudio.constelia.core.SkyEvents.firstPassMs(Random)
+        verifyIntro = !data.verifyIntroSeen && !s.solved
         lastLitStar = null
         lastEarned = null
         lastChest = null
@@ -744,12 +810,13 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
                 delay(1000)
                 val now = SystemClock.elapsedRealtime()
                 val s = session
-                if (running && screen == Screen.GAME && s != null && !s.solved && !preSkyAdPending && !autoSolving) {
+                if (running && screen == Screen.GAME && s != null && !s.solved && !preSkyAdPending && !autoSolving && !verifyIntro) {
                     val dt = (now - last).coerceIn(0, 2000)
                     s.elapsedMs += dt
                     sinceSave += dt
                     if (sinceSave >= 10_000) { persist(); sinceSave = 0 }
                     checkRescue(s)
+                    checkPassingStar(s)
                 }
                 last = now
             }
@@ -831,9 +898,29 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
 
     // ---------------- Verificar ----------------
 
-    /** Primer toque: cuántos errores. Segundo toque: señala la celda. */
+    /**
+     * Primer toque: cuántos errores. Segundo toque: señala la celda.
+     * v1.10: empieza dormido; cada 5 estrellas fugaces dan un uso. El uso se gasta
+     * en el primer toque y el segundo (ver cuál es) va incluido.
+     */
     fun verify() {
         val s = session ?: return
+        if (inputLocked) return
+        if (!verifyArmed) {
+            if (data.verifyUses <= 0) {
+                val left = VerifyPower.STARS_PER_USE - data.verifyStars
+                message = if (left == 1) tr("✓ Verificar está dormido. Atrapa 1 estrella fugaz más para activarlo 🌠")
+                else tr("✓ Verificar está dormido. Atrapa {0} estrellas fugaces más para activarlo 🌠", left)
+                return
+            }
+            if (s.cells.all { it == Cell.EMPTY }) {
+                message = tr("Aún no hay nada que revisar: pon una estrella o una X y guarda tu Verificar.")
+                return
+            }
+            data.verifyUses--
+            if (BuildConfig.DEBUG) android.util.Log.i("ConsteliaDemo", "verify used ${data.verifyUses}")
+            dataVersion++; persist()
+        }
         val report = Verifier.check(s)
         if (report.ok) {
             val placed = s.stars().count { it }
@@ -868,15 +955,15 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
         when {
             freeHint -> { giveNewHint(); Telemetry.hint("gratis") }
             data.starHints > 0 -> {
-                Telemetry.hint("estrella_fugaz")
-                // Pista ganada atrapando una estrella fugaz: no hace falta vídeo.
+                Telemetry.hint("estrella_fugaz") // nombre histórico: pista guardada
+                // Pista guardada (cofres y cielos difíciles sin pistas): no hace falta vídeo.
                 val used = s.hintsUsed
                 giveNewHint()
                 if (s.hintsUsed > used) {
                     data.starHints--
                     dataVersion++
                     persist()
-                    message = tr("☄ Usaste una pista de estrella fugaz (te quedan {0}).", data.starHints)
+                    message = tr("☄ Usaste una pista guardada (te quedan {0}).", data.starHints)
                 }
             }
             else -> offerRewardedHint = true

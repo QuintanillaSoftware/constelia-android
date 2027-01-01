@@ -29,7 +29,7 @@ import kotlin.random.Random
  *
  * - Estrella bien puesta: un anillo de luz sale de la casilla y sus 8 vecinas titilan.
  * - Estrella que rompe una regla: una nube pasa sobre las estrellas en conflicto.
- * - Zona cerrada: cruza una estrella fugaz; si el jugador la toca, gana una pista.
+ * - Estrella fugaz: pasa cada pocos segundos y al cerrar una zona; cada 5 atrapadas activan «Verificar».
  *
  * Las posiciones van de 0 a 1 sobre la cuadrícula (sin el marco de las culturas).
  * Solo se anima mientras hay algún efecto: sin efectos, no gasta batería.
@@ -86,10 +86,21 @@ class BoardFx {
         val dir = (s.to - s.from).let { it / it.getDistance() }
         val near = (0..3).any { k -> ((head - dir * (k * 0.05f)) - Offset(x, y)).getDistance() < CATCH_RADIUS }
         if (!near) return false
-        shooting = null
-        effects += Effect(KIND_BURST, -1, IntArray(0), now(), 1.2f, head.x, head.y, seed = (x * 1000).toInt())
-        version++
+        burstAt(head)
         return true
+    }
+
+    /** Atrapa la que esté pasando, sin importar dónde se toque (TalkBack). */
+    fun catchNow(): Boolean {
+        val s = shooting ?: return false
+        burstAt(headOf(s, now()).first)
+        return true
+    }
+
+    private fun burstAt(head: Offset) {
+        shooting = null
+        effects += Effect(KIND_BURST, -1, IntArray(0), now(), 1.2f, head.x, head.y, seed = (head.x * 1000).toInt())
+        version++
     }
 
     /** Limpia lo que ya terminó. Devuelve true si aún hay algo que animar. */

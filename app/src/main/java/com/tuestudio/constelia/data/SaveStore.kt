@@ -99,6 +99,11 @@ class AppData {
     var achievementsSeen = 0
     /** v1.4: estrellas fugaces atrapadas en total. */
     var shootingCaught = 0
+    /** v1.10: estrellas fugaces juntadas para el próximo «Verificar» (0 a 4) y usos guardados. */
+    var verifyStars = 0
+    var verifyUses = 0
+    /** v1.10: ya se le explicó que las estrellas fugaces activan «Verificar». */
+    var verifyIntroSeen = false
     /** v1.4: cielos pasados del Archivo resueltos. */
     var archiveSolved = 0
     /** v1.4: eventos astronómicos resueltos ("geminidas-2026"). */
@@ -231,6 +236,9 @@ class SaveStore(context: Context) {
         put("achievements", JSONObject().apply { d.achievements.forEach { (k, v) -> put(k, v) } })
         put("achievementsSeen", d.achievementsSeen)
         put("shootingCaught", d.shootingCaught)
+        put("verifyStars", d.verifyStars)
+        put("verifyUses", d.verifyUses)
+        put("verifyIntroSeen", d.verifyIntroSeen)
         put("archiveSolved", d.archiveSolved)
         put("eventsSolved", JSONArray(d.eventsSolved.toList()))
         put("reviewAsked", d.reviewAsked)
@@ -289,6 +297,9 @@ class SaveStore(context: Context) {
         o.optJSONObject("achievements")?.let { b -> b.keys().forEach { k -> d.achievements[k] = b.optLong(k) } }
         d.achievementsSeen = o.optInt("achievementsSeen")
         d.shootingCaught = o.optInt("shootingCaught")
+        d.verifyStars = o.optInt("verifyStars").coerceIn(0, com.tuestudio.constelia.core.VerifyPower.STARS_PER_USE - 1)
+        d.verifyUses = o.optInt("verifyUses").coerceIn(0, com.tuestudio.constelia.core.VerifyPower.MAX_USES)
+        d.verifyIntroSeen = o.optBoolean("verifyIntroSeen")
         d.archiveSolved = o.optInt("archiveSolved")
         o.optJSONArray("eventsSolved")?.let { a -> for (i in 0 until a.length()) d.eventsSolved += a.getString(i) }
         d.reviewAsked = o.optBoolean("reviewAsked", false)

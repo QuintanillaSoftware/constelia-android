@@ -175,19 +175,9 @@ fun UpdateReadyBanner() {
 @Composable
 fun NewAchievementsNote(vm: GameViewModel, list: List<Achievements.Def>) {
     if (list.isEmpty()) return
-    Spacer(Modifier.height(8.dp))
-    Surface(
-        onClick = { vm.screen = Screen.ACHIEVEMENTS }, shape = RoundedCornerShape(14.dp),
-        color = Night.Surface.copy(alpha = 0.9f), border = BorderStroke(1.dp, Night.Gold.copy(alpha = 0.7f)),
-        modifier = Modifier.fillMaxWidth(),
-    ) {
-        Column(Modifier.padding(12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            Text(if (list.size == 1) tr("🏅 ¡Logro desbloqueado!") else tr("🏅 ¡{0} logros desbloqueados!", list.size),
-                color = Night.Gold, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
-            for (a in list.take(3)) Text("${a.icon} ${a.name}", color = Night.Text, fontSize = 16.sp, textAlign = TextAlign.Center)
-            if (list.size > 3) Text(tr("y {0} más ›", list.size - 3), color = Night.Mist, fontSize = 15.sp)
-        }
-    }
+    val names = list.take(3).joinToString(" · ") { it.name } + if (list.size > 3) " · " + tr("y {0} más ›", list.size - 3).removeSuffix(" ›") else ""
+    IconLine("🏅", (if (list.size == 1) tr("🏅 ¡Logro desbloqueado!") else tr("🏅 ¡{0} logros desbloqueados!", list.size)).removePrefix("🏅 ") + "\n" + names,
+        Night.Gold) { vm.screen = Screen.ACHIEVEMENTS }
 }
 
 /** Pide la reseña de Google Play una vez, cuando la revelación ya terminó. */
@@ -315,6 +305,7 @@ private fun AchievementRow(a: Achievements.Def, input: Achievements.Input, at: L
 // Estadísticas completas
 // ---------------------------------------------------------------------
 
+/** Ordenadas en la v1.10.0: tres pestañas y cada tema en su recuadro. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun StatsScreen(vm: GameViewModel) {
@@ -322,59 +313,72 @@ fun StatsScreen(vm: GameViewModel) {
     @Suppress("UNUSED_VARIABLE") val dv = vm.dataVersion
     val d = vm.data
     val recs = d.records
-    Column(Modifier.fillMaxSize().systemBarsPadding()) {
-        ScreenHeader(tr("ESTADÍSTICAS")) { vm.goHome() }
-        Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 20.dp)) {
-            val clean = recs.count { it.hints == 0 }
-            val playedMs = recs.sumOf { it.timeMs }
-            Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                StatBox("${d.totalSolved}", tr("cielos resueltos"), Modifier.weight(1f).fillMaxHeight())
-                StatBox(if (recs.isEmpty()) "—" else "${clean * 100 / recs.size}%", tr("sin pistas"), Modifier.weight(1f).fillMaxHeight())
-                StatBox(formatDuration(playedMs), tr("jugando"), Modifier.weight(1f).fillMaxHeight())
+    var tab by androidx.compose.runtime.saveable.rememberSaveable { mutableIntStateOf(0) }
+    PanelScreen(tr("ESTADÍSTICAS"), { vm.goHome() }) {
+        SkyTabs(listOf(tr("Resumen"), tr("Calendario"), tr("Tiempos")), tab) { tab = it }
+        when (tab) {
+            0 -> {
+                Panel(tr("TU PROGRESO")) {
+                    val clean = recs.count { it.hints == 0 }
+                    FigureRow(listOf(
+                        "${d.totalSolved}" to tr("cielos resueltos"),
+                        (if (recs.isEmpty()) "—" else "${clean * 100 / recs.size}%") to tr("sin pistas"),
+                        formatDuration(recs.sumOf { it.timeMs }) to tr("jugando"),
+                    ))
+                    PanelDivider()
+                    FigureRow(listOf(
+                        "${vm.shownStreak}" to tr("racha actual"),
+                        "${d.bestStreak}" to tr("mejor racha"),
+                        "${d.dailySolved.size}" to tr("cielos del día"),
+                    ))
+                    if (recs.size < d.totalSolved) {
+                        PanelDivider()
+                        JustifiedText(tr("Los detalles cuentan tus últimos {0} cielos con tiempo guardado.", recs.size), color = Night.Mist, size = 13)
+                    }
+                }
+                Panel(tr("POR DIFICULTAD")) {
+                    val top = Difficulty.entries.maxOf { df -> recs.count { it.difficulty == df.label } }
+                    for (df in Difficulty.entries) BarLine(df.shown, recs.count { it.difficulty == df.label }, top)
+                }
+                val modes = recs.groupingBy { modeGroup(it.mode) }.eachCount().toList().sortedByDescending { it.second }
+                if (modes.isNotEmpty()) Panel(tr("POR MODO")) {
+                    for ((m, k) in modes) BarLine(tr(m), k, modes.first().second)
+                }
+                Panel(tr("TU COLECCIÓN")) {
+                    StatLine(tr("Estrellas fugaces atrapadas"), "${d.shootingCaught}")
+                    StatLine(tr("Culturas desbloqueadas"), tr("{0} de {1}", d.unlockedCultures.size, Cultures.all.size))
+                    StatLine(tr("Constelaciones completas en el mapa"), "${StarMap.completed(vm.mapLit)}")
+                    StatLine(tr("Fichas completas"), "${d.unlockedCards.size}")
+                }
             }
-            Spacer(Modifier.height(8.dp))
-            Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                StatBox("${vm.shownStreak}", tr("racha actual"), Modifier.weight(1f).fillMaxHeight())
-                StatBox("${d.bestStreak}", tr("mejor racha"), Modifier.weight(1f).fillMaxHeight())
-                StatBox("${d.dailySolved.size}", tr("cielos del día"), Modifier.weight(1f).fillMaxHeight())
+            1 -> Panel(tr("CIELO DEL DÍA")) { DailyCalendar(vm) }
+            else -> {
+                Panel(tr("POR TAMAÑO")) { SizeTable(vm, recs) }
+                Panel(tr("TUS TIEMPOS")) {
+                    val sizes = recs.map { it.n }.distinct().sorted()
+                    if (sizes.isEmpty()) JustifiedText(tr("Resuelve un cielo para ver tus tiempos aquí."), color = Night.Mist, size = 15)
+                    else {
+                        var size by remember { mutableIntStateOf(sizes.firstOrNull { it == 7 } ?: sizes.last()) }
+                        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) { for (n in sizes) Chip("$n×$n", n == size) { size = n } }
+                        Spacer(Modifier.height(8.dp))
+                        TimesChart(vm, recs.filter { it.n == size }.takeLast(20), d.bestTimes[size])
+                    }
+                }
             }
-            if (recs.size < d.totalSolved) {
-                Text(tr("Los detalles cuentan tus últimos {0} cielos con tiempo guardado.", recs.size), color = Night.Mist, fontSize = 13.sp,
-                    modifier = Modifier.padding(top = 6.dp))
-            }
+        }
+    }
+}
 
-            SectionTitle(tr("CALENDARIO DEL CIELO DEL DÍA"))
-            DailyCalendar(vm)
-
-            SectionTitle(tr("POR TAMAÑO"))
-            SizeTable(vm, recs)
-
-            SectionTitle(tr("TUS TIEMPOS"))
-            val sizes = recs.map { it.n }.distinct().sorted()
-            if (sizes.isEmpty()) Text(tr("Resuelve un cielo para ver tus tiempos aquí."), color = Night.Mist, fontSize = 15.sp)
-            else {
-                var size by remember { mutableIntStateOf(sizes.firstOrNull { it == 7 } ?: sizes.last()) }
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) { for (n in sizes) Chip("$n×$n", n == size) { size = n } }
-                Spacer(Modifier.height(6.dp))
-                TimesChart(vm, recs.filter { it.n == size }.takeLast(20), d.bestTimes[size])
-            }
-
-            SectionTitle(tr("POR DIFICULTAD"))
-            for (df in Difficulty.entries) {
-                val k = recs.count { it.difficulty == df.label }
-                StatLine(df.shown, "$k")
-            }
-
-            SectionTitle(tr("POR MODO"))
-            val modes = recs.groupingBy { modeGroup(it.mode) }.eachCount().toList().sortedByDescending { it.second }
-            if (modes.isEmpty()) Text("—", color = Night.Mist)
-            for ((m, k) in modes) StatLine(tr(m), "$k")
-            Spacer(Modifier.height(8.dp))
-            StatLine(tr("Estrellas fugaces atrapadas"), "${d.shootingCaught}")
-            StatLine(tr("Culturas desbloqueadas"), tr("{0} de {1}", d.unlockedCultures.size, Cultures.all.size))
-            StatLine(tr("Constelaciones completas en el mapa"), "${StarMap.completed(vm.mapLit)}")
-            StatLine(tr("Fichas completas"), "${d.unlockedCards.size}")
-            Spacer(Modifier.height(24.dp))
+/** Nombre, barra proporcional y cantidad. */
+@Composable
+private fun BarLine(label: String, count: Int, top: Int) {
+    Column(Modifier.fillMaxWidth().padding(vertical = 5.dp).semantics(mergeDescendants = true) {}) {
+        Row {
+            Text(label, color = Night.Text, fontSize = 16.sp, modifier = Modifier.weight(1f))
+            Text("$count", color = Night.Gold, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+        }
+        Box(Modifier.padding(top = 4.dp).fillMaxWidth().height(5.dp).clip(CircleShape).background(Night.Mist.copy(alpha = 0.15f))) {
+            if (count > 0) Box(Modifier.fillMaxWidth(count / top.coerceAtLeast(1).toFloat()).height(5.dp).clip(CircleShape).background(Night.Gold.copy(alpha = 0.8f)))
         }
     }
 }
@@ -393,7 +397,7 @@ private fun formatDuration(ms: Long): String {
 
 @Composable
 private fun StatLine(label: String, value: String) {
-    Row(Modifier.fillMaxWidth().padding(vertical = 3.dp).semantics(mergeDescendants = true) {}) {
+    Row(Modifier.fillMaxWidth().padding(vertical = 5.dp).semantics(mergeDescendants = true) {}) {
         Text(label, color = Night.Text, modifier = Modifier.weight(1f))
         Text(value, color = Night.Gold, fontWeight = FontWeight.SemiBold)
     }
@@ -406,7 +410,7 @@ private fun SizeTable(vm: GameViewModel, recs: List<SolveRecord>) {
             Text(t, color = Night.Mist, fontSize = 13.sp, lineHeight = 15.sp, modifier = Modifier.weight(w), textAlign = TextAlign.Center)
         }
     }
-    HorizontalDivider(color = Night.Surface)
+    HorizontalDivider(color = Night.Mist.copy(alpha = 0.18f))
     val sizes = recs.map { it.n }.distinct().sorted()
     if (sizes.isEmpty()) Text("—", color = Night.Mist, modifier = Modifier.padding(vertical = 6.dp))
     for (n in sizes) {
@@ -425,7 +429,7 @@ private fun SizeTable(vm: GameViewModel, recs: List<SolveRecord>) {
             Text(vm.formatTime(avg), color = Night.Text, modifier = Modifier.weight(1.1f), textAlign = TextAlign.Center)
             Text("$clean%", color = Night.Text, modifier = Modifier.weight(1.1f), textAlign = TextAlign.Center)
         }
-        HorizontalDivider(color = Night.Surface)
+        if (n != sizes.last()) HorizontalDivider(color = Night.Mist.copy(alpha = 0.18f))
     }
 }
 
@@ -434,8 +438,8 @@ private fun SizeTable(vm: GameViewModel, recs: List<SolveRecord>) {
 private fun TimesChart(vm: GameViewModel, list: List<SolveRecord>, best: Long?) {
     if (list.isEmpty()) return
     val maxT = list.maxOf { it.timeMs }.coerceAtLeast(1)
-    Surface(color = Night.Surface.copy(alpha = 0.6f), shape = RoundedCornerShape(12.dp), modifier = Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(12.dp)) {
+    run {
+        Column(Modifier.fillMaxWidth()) {
             Canvas(
                 Modifier.fillMaxWidth().height(140.dp).semantics {
                     contentDescription = tr("Últimos {0} tiempos: ", list.size) + list.joinToString(", ") { vm.formatTime(it.timeMs) }
@@ -501,7 +505,7 @@ private fun DailyCalendar(vm: GameViewModel) {
                         val solved = k in vm.data.dailySolved
                         Box(
                             Modifier.fillMaxSize().clip(CircleShape)
-                                .background(if (solved) Night.Gold.copy(alpha = 0.85f) else Night.Surface.copy(alpha = 0.5f))
+                                .background(if (solved) Night.Gold.copy(alpha = 0.85f) else Night.Mist.copy(alpha = 0.08f))
                                 .then(if (k == today) Modifier.border(2.dp, Night.Gold, CircleShape) else Modifier)
                                 .semantics { contentDescription = tr("{0} de {1}: {2}", day, tr(monthsLong[month]), if (solved) tr("resuelto") else tr("sin resolver")) },
                             contentAlignment = Alignment.Center,
