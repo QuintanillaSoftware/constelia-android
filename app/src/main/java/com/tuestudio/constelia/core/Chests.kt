@@ -53,10 +53,10 @@ object Chests {
 }
 
 /**
- * Dificultad que sube sola (v1.8.0). Si el jugador resuelve [FAST_IN_A_ROW]
+ * Propuesta de subir de dificultad (v1.8.0). Si el jugador resuelve [FAST_IN_A_ROW]
  * cielos libres seguidos de la misma dificultad, sin pistas y por debajo del
- * tiempo de referencia, el siguiente cielo libre sube a la dificultad de arriba
- * (y la desbloquea). Siempre puede quedarse en la que estaba.
+ * tiempo de referencia, se le ofrece la dificultad de arriba (y se desbloquea al
+ * aceptarla). Desde la v1.10.2 nunca cambia sola: lo decide el jugador.
  */
 object AutoLevel {
     const val FAST_IN_A_ROW = 2

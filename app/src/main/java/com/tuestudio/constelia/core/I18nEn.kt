@@ -13,7 +13,7 @@ object I18nEn {
         p6(m)
         p7(m)
         p8(m)
-        v110(m); v110b(m); v1101(m)
+        v110(m); v110b(m); v1101(m); v1102(m)
         m
     }
 
@@ -1527,5 +1527,11 @@ object I18nEn {
         m["{0} estrellas encendidas"] = "{0} stars lit"
         m["¡Los tienes todos! No queda ningún Cielo del día por resolver."] = "You've got them all! There's no Daily Sky left to solve."
         m["{0} pistas"] = "{0} hints"
+    }
+
+    /** v1.10.2: el jugador elige el tamaño y la dificultad. */
+    private fun v1102(m: HashMap<String, String>) {
+        m["¡Vas volando! Dos cielos rápidos y sin pistas. Si quieres, ya puedes subir a {0}."] = "You're flying! Two fast skies without hints. If you like, you can move up to {0}."
+        m["El nivel se juega en {0}×{1} {2}, como elegiste en Cielo libre."] = "The level is played on {0}×{1} {2}, as you chose in Free Sky."
     }
 }

@@ -258,11 +258,8 @@ fun HomeScreen(vm: GameViewModel, ads: AdService) {
     val dailyDone = today in d.dailySolved
     val dailyInProgress = d.sessions["daily:$today"]?.let { !it.solved } ?: false
     val newbie = d.totalSolved < 3
-    // El Cielo libre recuerda el último tamaño y dificultad que se jugó.
-    val lastFree = d.sessions["free"]
-    // v1.8: solo tamaños y dificultades ya desbloqueados.
-    var size by remember { mutableIntStateOf((lastFree?.n?.takeIf { it in 5..10 } ?: if (newbie) 5 else 7).let { n -> (n downTo 5).first { vm.sizeUnlocked(it) } }) }
-    var diff by remember { mutableStateOf((lastFree?.puzzle?.difficulty ?: if (newbie) Difficulty.FACIL else Difficulty.MEDIO).let { x -> Difficulty.entries.take(x.ordinal + 1).last { vm.diffUnlocked(it) } }) }
+    // El Cielo libre guarda lo que eligió el jugador; solo él lo cambia.
+    val (size, diff) = vm.freeChoice
     var lockNote by remember { mutableStateOf<String?>(null) }
     var info by remember { mutableStateOf<String?>(null) }
     var chooseFree by remember { mutableStateOf(false) }
@@ -370,7 +367,7 @@ fun HomeScreen(vm: GameViewModel, ads: AdService) {
                 }
             }
             Text(rewardLine(size, diff), color = Night.Mist, fontSize = 15.sp, modifier = Modifier.fillMaxWidth().padding(bottom = 6.dp))
-            GoldButton(tr("Nuevo cielo")) { vm.openFree(size, diff) }
+            GoldButton(tr("Nuevo cielo")) { vm.openFree() }
         }
 
         // ---- Más: todo lo demás, en accesos compactos ----
@@ -446,7 +443,7 @@ fun HomeScreen(vm: GameViewModel, ads: AdService) {
                     Text(tr("Tamaño"), color = Night.Mist)
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         for (s in 5..10) {
-                            if (vm.sizeUnlocked(s)) Chip("$s×$s", size == s) { size = s; lockNote = null }
+                            if (vm.sizeUnlocked(s)) Chip("$s×$s", size == s) { vm.chooseFree(s, diff); lockNote = null }
                             else Chip("🔒 $s×$s", false) {
                                 lockNote = tr("Gana un cielo de {0}×{1} para abrir {2}×{3}.", s - 1, s - 1, s, s)
                             }
@@ -455,7 +452,7 @@ fun HomeScreen(vm: GameViewModel, ads: AdService) {
                     Text(tr("Dificultad"), color = Night.Mist)
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         for (x in Difficulty.entries) {
-                            if (vm.diffUnlocked(x)) Chip(x.shown, diff == x) { diff = x; lockNote = null }
+                            if (vm.diffUnlocked(x)) Chip(x.shown, diff == x) { vm.chooseFree(size, x); lockNote = null }
                             else Chip("🔒 ${x.shown}", false) {
                                 lockNote = tr("Gana un cielo {0} para abrir {1}.", com.tuestudio.constelia.core.SkyRewards.diffNeeded(x)?.shown ?: "", x.shown)
                             }
@@ -469,7 +466,7 @@ fun HomeScreen(vm: GameViewModel, ads: AdService) {
                 }
             },
             confirmButton = {
-                Button(onClick = { chooseFree = false; vm.openFree(size, diff) },
+                Button(onClick = { chooseFree = false; vm.openFree() },
                     colors = ButtonDefaults.buttonColors(containerColor = Night.Gold, contentColor = Night.BgBottom)) {
                     Text(tr("Jugar {0}×{1}", size, size), fontWeight = FontWeight.SemiBold)
                 }
@@ -704,13 +701,15 @@ fun GameScreen(vm: GameViewModel, ads: AdService) {
 
     }
     val panel: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit = {
+        // v1.10.2: en pantallas pequeñas, un aviso de tres líneas empujaba «Verificar» fuera de la vista.
+        val small = androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp < 700
+        val clash = s.conflicts().isNotEmpty()
         if (hint != null) {
             HintBubble(hint, vm.data.settings.motion, { vm.nextHintScene() }, { vm.applyHint() }, { vm.replayHint() }) { vm.dismissHint() }
         } else if (vm.offerRescue) {
             RescueCard(vm, ads, activity)
         } else {
             val placed = s.cells.count { it == com.tuestudio.constelia.core.Cell.STAR }
-            val clash = s.conflicts().isNotEmpty()
             Text(
                 tr("✦ {0} de {1} estrellas", placed, s.n),
                 color = Night.Gold, fontSize = 18.sp, fontWeight = FontWeight.SemiBold,
@@ -723,7 +722,7 @@ fun GameScreen(vm: GameViewModel, ads: AdService) {
                     else -> tr("Falta{0} {1}: una por fila, columna y zona, sin tocarse.", if (s.n - placed == 1) "" else "n", s.n - placed)
                 },
                 color = if (clash && vm.message == null) Night.Alert else Night.Mist,
-                fontSize = 16.sp, textAlign = TextAlign.Center,
+                fontSize = if (small) 14.sp else 16.sp, lineHeight = if (small) 18.sp else 22.sp, minLines = if (small) 2 else 1, textAlign = TextAlign.Center,
                 modifier = Modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite },
             )
         }
@@ -744,7 +743,7 @@ fun GameScreen(vm: GameViewModel, ads: AdService) {
                 InputMode.PENCIL -> tr("Pon un puntito de \"quizá aquí\". Es solo una nota: no cuenta.")
                 InputMode.CYCLE -> tr("Cada toque cambia: vacía → X → estrella.")
             },
-            color = Night.Text, fontSize = 15.sp, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth(),
+            color = Night.Text, fontSize = if (small) 13.sp else 15.sp, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth(),
         )
         Spacer(Modifier.height(6.dp))
         Row(Modifier.fillMaxWidth()) {
@@ -947,7 +946,7 @@ fun RevealScreen(vm: GameViewModel, ads: AdService) {
                         else best?.let { IconLine("⏱", tr("Tu récord en {0}×{1}: {2}. ¿Puedes bajarlo?", n, n, vm.formatTime(it)), Night.Mist) }
                         if (vm.streakGrew) IconLine("🔥", tr("Racha diaria: {0} ✦", vm.data.streak))
                         vm.lastPromotion?.let { up ->
-                            if (vm.sessionKey == "free") IconLine("⚡", tr("⚡ ¡Vas volando! Dos cielos rápidos y sin pistas: el siguiente sube a {0}.", up.shown).removePrefix("⚡ "), Night.Gold)
+                            if (vm.sessionKey == "free") IconLine("⚡", tr("¡Vas volando! Dos cielos rápidos y sin pistas. Si quieres, ya puedes subir a {0}.", up.shown), Night.Gold)
                         }
                     }
                     Panel(tr("TUS RECOMPENSAS")) {
@@ -976,19 +975,13 @@ fun RevealScreen(vm: GameViewModel, ads: AdService) {
                     val send = Intent(Intent.ACTION_SEND).apply { type = "text/plain"; putExtra(Intent.EXTRA_TEXT, vm.shareText()) }
                     activity?.startActivity(Intent.createChooser(send, tr("Compartir o retar a un amigo")))
                 }, modifier = Modifier.weight(1f).heightIn(min = 54.dp), contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 8.dp)) { Text(tr("Compartir / Retar"), color = Night.Text, textAlign = TextAlign.Center) }
-                val up = vm.lastPromotion
-                GoldButton(
-                    when {
-                        vm.sessionKey == "free" && up != null -> tr("Subir a {0} ⚡", up.shown).replace(" ⚡", "\u00A0⚡")
-                        vm.sessionKey == "free" -> tr("Siguiente cielo")
-                        else -> tr("Inicio")
-                    }, Modifier.weight(1f),
-                ) { vm.nextAfterReveal() }
+                GoldButton(if (vm.sessionKey == "free" || vm.currentCulture != null) tr("Siguiente cielo") else tr("Inicio"), Modifier.weight(1f)) { vm.nextAfterReveal() }
             }
-            // v1.8: subir de nivel nunca es obligatorio.
-            if (done && vm.sessionKey == "free" && vm.lastPromotion != null) {
-                TextButton(onClick = { vm.stayAtLevel() }, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
-                    Text(tr("Quedarme en {0}", s.puzzle.difficulty.shown), color = Night.Mist, fontSize = 16.sp)
+            // Subir de dificultad lo decide el jugador: el botón principal nunca la cambia (v1.10.2).
+            val up = vm.lastPromotion
+            if (done && vm.sessionKey == "free" && up != null) {
+                TextButton(onClick = { vm.acceptPromotion() }, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+                    Text(tr("Subir a {0} ⚡", up.shown), color = Night.Gold, fontSize = 16.sp, textAlign = TextAlign.Center)
                 }
             }
         }
@@ -1262,6 +1255,7 @@ fun SpecialIntroScreen(vm: GameViewModel) {
         Spacer(Modifier.height(14.dp))
         Text(c.shownTitle, fontFamily = Serif, fontSize = 32.sp, color = Night.Text, textAlign = TextAlign.Center)
         Text(tr("Bajo el cielo de {0}", c.shownPeople), color = c.accent, fontSize = 17.sp, textAlign = TextAlign.Center)
+        Text("${vm.specialN}×${vm.specialN} · ${vm.specialD.shown}", color = Night.Gold, fontSize = 17.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 4.dp))
         Spacer(Modifier.height(12.dp))
         Text(c.shownIntro, color = Night.Text, fontSize = 17.sp, lineHeight = 25.sp, textAlign = TextAlign.Center)
         Spacer(Modifier.height(8.dp))
@@ -1295,6 +1289,9 @@ private fun AncestralPanels(vm: GameViewModel, ads: AdService, onInfo: (String) 
             text = {
                 Column {
                     Text(tr("¿Qué quieres hacer?") + if (paid) tr(" Cada opción es con un vídeo opcional.") else tr(" Por ahora, gratis."))
+                    val (fn, fd) = vm.freeChoice
+                    Spacer(Modifier.height(6.dp))
+                    Text(tr("El nivel se juega en {0}×{1} {2}, como elegiste en Cielo libre.", fn, fn, fd.shown), color = Night.Mist, fontSize = 15.sp)
                     Spacer(Modifier.height(10.dp))
                     OutlinedButton(onClick = {
                         pick = null

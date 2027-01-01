@@ -47,5 +47,9 @@ link pantalla=comojugar; sleep 3; foto 21-como-se-juega
 link pantalla=estadisticas; sleep 3; toca "Calendario" && { sleep 1; foto 22-calendario; }
 link pantalla=tiempos; sleep 3; adb shell input tap 540 1050; sleep 4; foto 23-tiempo-constelacion
 link pantalla=inicio; sleep 3; bajar; bajar; foto 24-inicio-abajo
+# v1.10.2: el Cielo ancestral respeta el tamaño y la dificultad elegidos.
+link eleccion=8,EXPERTO; sleep 4; foto 25-eleccion-aviso; toca "Comenzar ✦" && { sleep 7; foto 25-eleccion-tablero; }
+link pantalla=inicio; sleep 3; bajar; foto 25-eleccion-inicio
+link pantalla=culturas; sleep 3; toca "polinesio"; sleep 2; foto 25-eleccion-ventana; adb shell input keyevent 4; sleep 1
 adb shell wm size reset; adb shell wm density reset; sleep 3
 exit 0
