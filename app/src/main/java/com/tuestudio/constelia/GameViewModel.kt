@@ -778,7 +778,17 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
         val p = Generator.generate(7, Difficulty.MEDIO, 2026)
         startSession("free", GameSession(p))
         preSkyAdPending = false
-        if (level <= 0) offerRewardedHint = true else giveNewHint(level - 1)
+        // De 11 en adelante: la tercera pista del cielo (la decena dice cuántas se aplican antes).
+        repeat((level / 10) * 2) {
+            val sess = session ?: return
+            val h = com.tuestudio.constelia.core.HintEngine.hint(sess) ?: return@repeat
+            sess.setAll(h.targets, when (h.act) {
+                com.tuestudio.constelia.core.HintEngine.Act.STAR -> com.tuestudio.constelia.core.Cell.STAR
+                com.tuestudio.constelia.core.HintEngine.Act.CROSS -> com.tuestudio.constelia.core.Cell.X
+                else -> com.tuestudio.constelia.core.Cell.EMPTY
+            })
+        }
+        if (level <= 0) offerRewardedHint = true else giveNewHint(level % 10 - 1)
     }
 
     /** Constelación que revela un cielo (oficial o de su cultura). */

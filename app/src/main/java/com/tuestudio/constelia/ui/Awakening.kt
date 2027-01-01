@@ -111,8 +111,9 @@ private const val CYCLE_S = 28f
 internal fun DrawScope.strollingCreature(list: List<Constellation>, t: Float, still: Boolean) {
     if (list.isEmpty()) return
     val w = size.width
-    val cw = 104f * density
-    val y0 = 66f * density
+    // Pequeña y por encima del título, para que no cruce las letras.
+    val cw = 82f * density
+    val y0 = 52f * density
     if (still) { drawCreature(list.first(), Offset(w * 0.3f, y0), cw, 0.6f, 0f, 0.55f); return }
     val tt = t + 4f
     val k = floor(tt / CYCLE_S).toInt()
@@ -126,9 +127,9 @@ internal fun DrawScope.strollingCreature(list: List<Constellation>, t: Float, st
     val dir = if (k % 2 == 0) 1 else -1
     val x = -cw + (w + 2 * cw) * (if (dir > 0) walk else 1f - walk)
     val float = when (Creatures.gaitOf(cons.key)) {
-        Creatures.Gait.FLY -> sin(tt * 0.7f) * 14f - 6f
-        Creatures.Gait.SWIM -> sin(tt * 0.9f) * 9f
-        Creatures.Gait.FLOAT -> sin(tt * 0.6f) * 7f
+        Creatures.Gait.FLY -> sin(tt * 0.7f) * 8f - 2f
+        Creatures.Gait.SWIM -> sin(tt * 0.9f) * 6f
+        Creatures.Gait.FLOAT -> sin(tt * 0.6f) * 5f
         Creatures.Gait.WALK -> 0f
     } * density
     drawCreature(cons, Offset(x, y0 + float), cw, tt, act, 0.8f, dir)

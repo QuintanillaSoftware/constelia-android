@@ -5,7 +5,7 @@ mkdir -p capturas
 read W H < <(adb shell wm size | grep -o '[0-9]*x[0-9]*' | tail -1 | tr 'x' ' ')
 shot() { sleep 2; adb exec-out screencap -p > "capturas/$1.png"; echo "captura $1"; }
 tap_text() {
-  for intento in 1 2 3; do
+  for intento in 1 2 3 4 5; do
     adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
     adb shell cat /sdcard/ui.xml > ui.xml 2>/dev/null
     b=$(grep -o "<node[^>]*text=\"$1\"[^>]*>" ui.xml | head -1 | grep -o 'bounds="[^"]*"' | grep -o '[0-9]\+' | tr '\n' ' ')
@@ -43,18 +43,20 @@ sleep 2
 adb shell input tap $((W*30/100)) $((H*12/100)); sleep 1
 adb shell input tap $((W*70/100)) $((H*20/100)); sleep 1
 adb shell input swipe $((W*15/100)) $((H*10/100)) $((W*85/100)) $((H*22/100)) 1200; sleep 1.5
-tap_text "Mejores tiempos" || true; sleep 2.5
-adb shell input keyevent 4; sleep 4
+# Solo se vuelve atrás si de verdad se abrió (si no, se saldría de la app).
+tap_text "Mejores tiempos" && { sleep 2.5; adb shell input keyevent 4; }; sleep 4
 wait $REC || true
 sleep 1; adb pull /sdcard/cosmos.mp4 capturas/cosmos-video.mp4 || true
 for k in 1 2 3 4 5; do adb shell input swipe $((W/2)) $((H*80/100)) $((W/2)) $((H*25/100)) 250; sleep 0.5; done
 shot 04b-inicio-abajo
+for k in 1 2 3 4 5 6; do adb shell input swipe $((W/2)) $((H*25/100)) $((W/2)) $((H*80/100)) 250; sleep 0.5; done
 tap_text "⚙" && shot 04c-ajustes && adb shell input keyevent 4 && sleep 1
 # v1.3.0: lo que salió de la portada (pantalla de culturas y ventanas cortas).
 tap_text "Cielos ancestrales" && shot 04d-ancestrales && adb shell input keyevent 4 && sleep 1
 tap_text "Cambiar ›" && shot 04e-cielo-libre && adb shell input keyevent 4 && sleep 1
 tap_text "Reto a un amigo" && shot 04f-reto && adb shell input keyevent 4 && sleep 1
 for k in 1 2 3 4 5 6; do adb shell input swipe $((W/2)) $((H*25/100)) $((W/2)) $((H*80/100)) 250; sleep 0.5; done
+adb shell am start -W -a android.intent.action.VIEW -d "constelia://cielo?pantalla=inicio" >/dev/null; sleep 2
 tap_text "Jugar" || true
 sleep 4
 # v1.10: la primera vez explica las estrellas fugaces.

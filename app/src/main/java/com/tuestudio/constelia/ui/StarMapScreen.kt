@@ -259,6 +259,7 @@ fun StarMapScreen(vm: GameViewModel) {
                         litHere > 0 -> tr("{0} de {1} estrellas. ", litHere, m.size) +
                             (if (next.isNotBlank()) tr("La próxima es {0}. ", next) else "") +
                             tr("Faltan {0} cielo{1}.", m.size - litHere, if (m.size - litHere == 1) "" else "s")
+                        m.startAt - lit + 1 == 1 -> tr("Aún apagada: llegarás a ella en tu próximo cielo.")
                         else -> tr("Aún apagada: llegarás a ella dentro de {0} cielos.", m.startAt - lit + 1)
                     },
                     color = Night.Text, fontSize = 16.sp,

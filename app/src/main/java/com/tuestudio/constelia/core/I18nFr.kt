@@ -1341,6 +1341,7 @@ object I18nFr {
 
     /** v1.10.0, segunda parte: pistas con Lucero, misiones, constelaciones vivas y tres culturas. */
     private fun v110b(m: HashMap<String, String>) {
+        m["Aún apagada: llegarás a ella en tu próximo cielo."] = "Encore éteinte : tu y arriveras à ton prochain ciel."
         m["+{0} Verificar"] = "+{0} Vérifier"
         m["+{0} estrellas"] = "+{0} étoiles"
         m["+{0} pista"] = "+{0} indice"

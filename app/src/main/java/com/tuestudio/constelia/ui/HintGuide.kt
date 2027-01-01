@@ -128,7 +128,7 @@ fun HintGuideLayer(state: HintState, puzzle: Puzzle, insetFrac: Float, motion: B
     // Dónde se para Lucero: junto a la casilla que hay que tocar o sobre lo iluminado.
     val anchor = remember(state.hint, state.step) { guideSpot(scene, n) }
     val fly = remember(state.hint) { Animatable(Offset(0.5f, 1.15f), Offset.VectorConverter) }
-    LaunchedEffect(anchor) { if (motion) fly.animateTo(anchor.first, tween(650, easing = FastOutSlowInEasing)) else fly.snapTo(anchor.first) }
+    LaunchedEffect(state.hint, state.step) { if (motion) fly.animateTo(anchor.first, tween(650, easing = FastOutSlowInEasing)) else fly.snapTo(anchor.first) }
     val hop = remember { Animatable(0f) }
     LaunchedEffect(miss) { if (miss > 0 && motion) { hop.snapTo(1f); hop.animateTo(0f, tween(700)) } }
 

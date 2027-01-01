@@ -108,7 +108,8 @@ internal fun FigureRow(items: List<Pair<String, String>>) {
                 Modifier.weight(1f).padding(horizontal = 4.dp, vertical = 4.dp).semantics(mergeDescendants = true) {},
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                Text(value, color = Night.Gold, fontSize = 21.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+                Text(value, color = Night.Gold, fontWeight = FontWeight.SemiBold, maxLines = 1,
+                    autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(minFontSize = 12.sp, maxFontSize = 21.sp, stepSize = 1.sp))
                 Text(label, color = Night.Mist, fontSize = 13.sp, lineHeight = 16.sp, textAlign = TextAlign.Center, maxLines = 2)
             }
         }

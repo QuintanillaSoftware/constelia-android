@@ -870,6 +870,8 @@ fun RevealScreen(vm: GameViewModel, ads: AdService) {
         lines.animateTo(1f, tween(1500, easing = LinearEasing))
     }
     val done = lines.value >= 1f
+    // v1.10: al terminar, la figura cede espacio para que el resultado se vea sin deslizar.
+    val settle by androidx.compose.animation.core.animateFloatAsState(if (done) 1f else 0f, tween(700), label = "figura")
     // v1.4: reseña de Google Play (una sola vez, tras el 5.º cielo sin pistas).
     ReviewRequest(vm, done)
 
@@ -885,7 +887,7 @@ fun RevealScreen(vm: GameViewModel, ads: AdService) {
                 Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()), horizontalAlignment = Alignment.CenterHorizontally,
             ) {
             Canvas(
-                Modifier.fillMaxWidth(0.86f).aspectRatio(1f).padding(8.dp).clickable {
+                Modifier.fillMaxWidth(0.86f - 0.28f * settle).aspectRatio(1f).padding(8.dp).clickable {
                     // Se puede saltar la animación.
                     if (!done) SoundPlayer.startAmbient(code.hashCode())
                     scope.launch { light.snapTo(n.toFloat()); beat.snapTo(1f); fly.snapTo(1f); lines.snapTo(1f) }
@@ -1161,6 +1163,7 @@ internal fun Card(content: @Composable () -> Unit) {
 internal fun GoldButton(text: String, modifier: Modifier = Modifier.fillMaxWidth(), onClick: () -> Unit) {
     Button(
         onClick = onClick, modifier = modifier.heightIn(min = 54.dp).cosmicButton(),
+        contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 14.dp, vertical = 8.dp),
         colors = ButtonDefaults.buttonColors(containerColor = Night.Gold, contentColor = Night.BgBottom),
     ) { Text(text, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center) }
 }
@@ -1278,15 +1281,17 @@ fun SpecialIntroScreen(vm: GameViewModel) {
     BackHandler { vm.cancelSpecial() }
     val clock = rememberSpaceClock(5000)
     Column(
-        Modifier.fillMaxSize().systemBarsPadding().verticalScroll(rememberScrollState()).padding(22.dp),
+        Modifier.fillMaxSize().systemBarsPadding().padding(horizontal = 22.dp, vertical = 12.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
+      // El texto se desliza; los botones quedan siempre a la vista.
+      Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), horizontalAlignment = Alignment.CenterHorizontally) {
         Spacer(Modifier.height(8.dp))
         Text(tr("✦ NIVEL ESPECIAL ✦"), fontFamily = Serif, letterSpacing = 2.sp, color = c.star, fontSize = 20.sp, maxLines = 1)
         Text(if (vm.specialIsReplay) tr("Cielo ancestral") else tr("¡Bono! Cielo ancestral"), color = Night.Mist, fontSize = 17.sp)
         Spacer(Modifier.height(14.dp))
         val s = 1f + 0.03f * kotlin.math.sin(clock.value)
-        Box(Modifier.fillMaxWidth(0.62f).graphicsLayer { scaleX = s; scaleY = s; rotationZ = 2f * kotlin.math.sin(clock.value * 0.5f) }) {
+        Box(Modifier.fillMaxWidth(0.46f).graphicsLayer { scaleX = s; scaleY = s; rotationZ = 2f * kotlin.math.sin(clock.value * 0.5f) }) {
             CultureEmblem(c, Modifier.fillMaxWidth())
         }
         Spacer(Modifier.height(14.dp))
@@ -1302,7 +1307,9 @@ fun SpecialIntroScreen(vm: GameViewModel) {
             else tr("Las reglas son las mismas. Resuélvelo para DESBLOQUEAR esta cultura y ver una de sus constelaciones."),
             color = c.star, fontSize = 17.sp, textAlign = TextAlign.Center, fontWeight = FontWeight.Medium,
         )
-        Spacer(Modifier.height(18.dp))
+        Spacer(Modifier.height(8.dp))
+      }
+        Spacer(Modifier.height(8.dp))
         GoldButton(tr("Comenzar ✦")) { vm.startSpecial() }
         TextButton(onClick = { vm.cancelSpecial() }, modifier = Modifier.heightIn(min = 48.dp)) { Text(tr("Ahora no"), color = Night.Mist) }
     }
